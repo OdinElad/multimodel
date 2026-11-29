@@ -1,5 +1,5 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.0.8';
+const APP_VER='2.0.9';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -42,9 +42,9 @@ function openModels(){
       <span class="dot" style="background:${m.color}"></span>
       <span class="mn"><b>${m.flag} ${m.name}</b><small>${m.org}${sk?` · <span dir="ltr">±${fDiff(sk.mae)}</span>`:''}</small></span>${tag}</label>`;
   }).join('');
-  $('#ovM').classList.add('show');
+  $('#ovM').classList.add('show');lockBg();
 }
-function closeModels(){$('#ovM').classList.remove('show')}
+function closeModels(){$('#ovM').classList.remove('show');lockBg()}
 function modelsChanged(e){
   const boxes=[...document.querySelectorAll('#mList input')];
   const ids=boxes.filter(b=>b.checked).map(b=>b.dataset.id);
@@ -54,8 +54,8 @@ function modelsChanged(e){
 
 // --- Weekly storm outlook across all models ---
 let stP=null,stMode='all',stSel=null;
-function openStorm(PA){stP=PA;stSel=null;drawStorm();$('#ovW').classList.add('show')}
-function closeStorm(){$('#ovW').classList.remove('show')}
+function openStorm(PA){stP=PA;stSel=null;drawStorm();$('#ovW').classList.add('show');lockBg()}
+function closeStorm(){$('#ovW').classList.remove('show');lockBg()}
 function hz(x){
   if(!x)return null;const r=x.rain??0;
   return {th:(x.code>=95)||(x.cape!=null&&x.cape>=1000&&r>=1),heavy:r>=20,wind:(x.gust??0)>=60,rain:r>=1};

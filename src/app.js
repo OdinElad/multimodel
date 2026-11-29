@@ -501,12 +501,12 @@ async function go(p){
 
 // ===== חלון בחירת מיקום: בחירה מרשימה ואישור =====
 let results=[],selected=null,active=-1,tmr,qid=0;
-function lockBg(on){document.documentElement.classList.toggle('lock',on)}
+function lockBg(){document.documentElement.classList.toggle('lock',!!document.querySelector('.ov.show'))}
 function openPicker(){
-  lockBg(true);$('#ov').classList.add('show');selected=null;$('#confirm').classList.remove('show');
+  $('#ov').classList.add('show');lockBg();selected=null;$('#confirm').classList.remove('show');
   $('#q').value='';renderList(defaultList(),'');setTimeout(()=>$('#q').focus(),50);
 }
-function closePicker(){$('#ov').classList.remove('show');lockBg($('#ovS').classList.contains('show'))}
+function closePicker(){$('#ov').classList.remove('show');lockBg()}
 function defaultList(){
   const recent=(load('mm_recent')||[]).slice(0,5).map(r=>({...r,recent:true}));
   const pop=LANG==='he'?['פרדס חנה-כרכור','תל אביב-יפו','ירושלים','חיפה','באר שבע','אילת'].map(n=>{const c=CITIES.find(x=>x[0]===n);return {name:c[0],lat:c[1],lon:c[2],sub:c[3]+', ישראל'}}):[];
@@ -657,9 +657,9 @@ function openSettings(){
   $('#selUnits').innerHTML=`<option value="auto">${t('unitsAuto')}</option><option value="metric">${t('metric')}</option><option value="imperial">${t('imperial')}</option>`;
   $('#selLang').value=pl;$('#selUnits').value=pu;
   $('#aboutBox').innerHTML=aboutHTML();
-  lockBg(true);$('#ovS').classList.add('show');alertsUI();
+  $('#ovS').classList.add('show');lockBg();alertsUI();
 }
-function closeSettings(){$('#ovS').classList.remove('show');lockBg($('#ov').classList.contains('show'))}
+function closeSettings(){$('#ovS').classList.remove('show');lockBg()}
 
 function applyStatic(){
   document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
