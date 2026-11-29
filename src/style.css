@@ -235,7 +235,7 @@ html.lock body{overflow:hidden}
 /* 4-hour strip */
 .strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .hc{flex:0 0 74px;scroll-snap-align:start;text-align:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:10px 4px}
-.hh{font-size:12px;color:var(--mut);white-space:nowrap}.hi{font-size:26px;margin:6px 0}.ht{font-size:19px;font-weight:600}.hr{font-size:11px;color:#bfe0ff;margin-top:4px;min-height:14px}
+.hc .hh{font-size:12px;color:var(--mut);white-space:nowrap}.hc .hic{font-size:26px;margin:6px 0}.hc .ht{font-size:19px;font-weight:600}.hc .hr{font-size:11px;color:#bfe0ff;margin-top:4px;min-height:14px}
 .bymodel{margin-top:8px}.bymodel summary{cursor:pointer;color:#cfe3ff;font-size:14px;padding:6px 0}
 /* landscape at the bottom of the sky */
 .hills{position:absolute;left:0;right:0;bottom:0;height:34vh;background-repeat:no-repeat;background-size:100% 100%;opacity:.9;transition:filter 1.5s;

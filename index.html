@@ -249,7 +249,7 @@ html.lock body{overflow:hidden}
 /* 4-hour strip */
 .strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .hc{flex:0 0 74px;scroll-snap-align:start;text-align:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:10px 4px}
-.hh{font-size:12px;color:var(--mut);white-space:nowrap}.hi{font-size:26px;margin:6px 0}.ht{font-size:19px;font-weight:600}.hr{font-size:11px;color:#bfe0ff;margin-top:4px;min-height:14px}
+.hc .hh{font-size:12px;color:var(--mut);white-space:nowrap}.hc .hic{font-size:26px;margin:6px 0}.hc .ht{font-size:19px;font-weight:600}.hc .hr{font-size:11px;color:#bfe0ff;margin-top:4px;min-height:14px}
 .bymodel{margin-top:8px}.bymodel summary{cursor:pointer;color:#cfe3ff;font-size:14px;padding:6px 0}
 /* landscape at the bottom of the sky */
 .hills{position:absolute;left:0;right:0;bottom:0;height:34vh;background-repeat:no-repeat;background-size:100% 100%;opacity:.9;transition:filter 1.5s;
@@ -864,7 +864,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.1.1';
+const APP_VER='2.1.2';
 const APP_BUILD='2026-11-29'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1412,7 +1412,7 @@ function hourStrip(P){
     const tv=at('temperature_2m',i),code=at('weather_code',i);
     let rain=0;for(let j=i;j<i+4&&j<P.H.time.length;j++)rain+=at('precipitation',j)||0;
     const lbl=i===P.ni?t('nowLbl'):newDay?`<b>${esc(dayShort(tm.slice(0,10),day))}</b> ${fmtH(tm)}`:fmtH(tm);
-    cards.push(`<div class="hc"><div class="hh">${lbl}</div><div class="hi">${code!=null?wc(Math.round(code))[0]:''}</div><div class="ht">${tv!=null?Math.round(cT(tv))+'°':'·'}</div><div class="hr">${rain>=0.2?'💧 '+nR(rain):'&nbsp;'}</div></div>`);
+    cards.push(`<div class="hc"><div class="hh">${lbl}</div><div class="hic">${code!=null?wc(Math.round(code))[0]:''}</div><div class="ht">${tv!=null?Math.round(cT(tv))+'°':'·'}</div><div class="hr">${rain>=0.2?'💧 '+nR(rain):'&nbsp;'}</div></div>`);
   }
   return `<div class="strip">${cards.join('')}</div>`;
 }

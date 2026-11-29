@@ -375,7 +375,7 @@ function hourStrip(P){
     const tv=at('temperature_2m',i),code=at('weather_code',i);
     let rain=0;for(let j=i;j<i+4&&j<P.H.time.length;j++)rain+=at('precipitation',j)||0;
     const lbl=i===P.ni?t('nowLbl'):newDay?`<b>${esc(dayShort(tm.slice(0,10),day))}</b> ${fmtH(tm)}`:fmtH(tm);
-    cards.push(`<div class="hc"><div class="hh">${lbl}</div><div class="hi">${code!=null?wc(Math.round(code))[0]:''}</div><div class="ht">${tv!=null?Math.round(cT(tv))+'°':'·'}</div><div class="hr">${rain>=0.2?'💧 '+nR(rain):'&nbsp;'}</div></div>`);
+    cards.push(`<div class="hc"><div class="hh">${lbl}</div><div class="hic">${code!=null?wc(Math.round(code))[0]:''}</div><div class="ht">${tv!=null?Math.round(cT(tv))+'°':'·'}</div><div class="hr">${rain>=0.2?'💧 '+nR(rain):'&nbsp;'}</div></div>`);
   }
   return `<div class="strip">${cards.join('')}</div>`;
 }
