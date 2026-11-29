@@ -1,16 +1,22 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.0.7';
+const APP_VER='2.0.8';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
   if(v&&/^[\w.\- ()]{1,40}$/.test(v)){sessionStorage.setItem('mm_apk',v);q.delete('apk');
     history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);return v}
   return sessionStorage.getItem('mm_apk')}catch(e){return null}})();
+const CONTACT='angel.elaad@gmail.com';
+function contactHref(){ // no location or personal data, only versions to help with bug reports
+  const info=`\n\n\n${t('appName')} ${APP_VER}${APK_VER?' / Android '+APK_VER:''} / ${LANG}`;
+  return `mailto:${CONTACT}?subject=${encodeURIComponent(t('contactSubj'))}&body=${encodeURIComponent(info)}`;
+}
 function aboutHTML(){
   return `<b>${t('about')}</b>
     <div>${t('appName')} · ${t('verWeb')} <span dir="ltr">${APP_VER}</span> · ${t('buildDate')} <span dir="ltr">${APP_BUILD}</span></div>
     ${APK_VER?`<div>${t('verApk')} <span dir="ltr">${esc(APK_VER)}</span></div>`:''}
     <div>${t('builtBy')}</div>
+    <a class="btn contact" href="${contactHref()}">${t('contactBtn')}</a>
     <div><a class="pp" href="https://github.com/OdinElad/multimodel" target="_blank" rel="noopener">${t('srcCode')}</a> · <a class="pp" href="privacy.html">${t('privacy')}</a></div>`;
 }
 
@@ -55,6 +61,9 @@ function hz(x){
   return {th:(x.code>=95)||(x.cape!=null&&x.cape>=1000&&r>=1),heavy:r>=20,wind:(x.gust??0)>=60,rain:r>=1};
 }
 function stCell(x){
+  const c=stCell0(x);return c[0]==='ok'&&c[1]===''?['ok','✓']:c;
+}
+function stCell0(x){
   const h=hz(x);if(!h)return ['na','·'];
   if(stMode==='all'){
     if(h.th)return ['th','⛈️'];if(h.heavy)return ['hv','🌊'];if(h.wind)return ['wd','💨'];if(h.rain)return ['rn','🌧️'];return ['ok',''];
@@ -84,7 +93,7 @@ function drawStorm(){
   if(stSel){const m=MODELS.find(x=>x.id===stSel[0]),d=days[stSel[1]],x=d&&get(d,m);
     det=x?t('stDet',{m:m.name,d:dayLabel(d.date,stSel[1]),x:fT1(x.max),n:fT1(x.min),r:fR(x.rain??0),g:fW(x.gust??0),c:x.cape!=null?Math.round(x.cape):'·'})+` ${wc(x.code??0).join(' ')}`:t('stNoData')}
   h+=`<div class="stdet"${det?'':' hidden'}>${det}</div>`;
-  h+=`<div class="legend st-leg"><span><i class="sw th"></i>${t('stThunder')}</span><span><i class="sw hv"></i>${t('stHeavy')}</span><span><i class="sw wd"></i>${t('stWind')}</span><span><i class="sw rn"></i>${t('stRain')}</span><span><i class="sw ok"></i>${t('stCalm')}</span></div>`;
+  h+=`<div class="legend st-leg"><span><i class="sw th"></i>${t('stThunder')}</span><span><i class="sw hv"></i>${t('stHeavy')}</span><span><i class="sw wd"></i>${t('stWind')}</span><span><i class="sw rn"></i>${t('stRain')}</span><span><i class="sw ok">✓</i>${t('stCalm')}</span><span><i class="sw na">·</i>${t('stNA')}</span></div>`;
   $('#stBody').innerHTML=h;
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stMode=b.dataset.st;drawStorm()});
   document.querySelectorAll('.stg .sc').forEach(c=>c.onclick=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()});

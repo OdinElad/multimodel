@@ -439,17 +439,43 @@ async function reverseName(lat,lon){
   const geo=near?null:await loadGeo(); // offline or missing file: falls back to the Hebrew list or "My location"
   return resolveName({lang:LANG,cities:CITIES,geo,lat,lon,t});
 }
-function getPos1(timeout,hi){
+function getPos1(timeout,hi,fresh){
   return new Promise((res,rej)=>{
     if(!navigator.geolocation)return rej(new Error('nogeo'));
-    navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:hi,timeout,maximumAge:hi?0:600000});
+    navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:hi,timeout,maximumAge:hi||fresh?0:600000});
   });
 }
 // Network location first (fast); if it times out or is unavailable, try GPS once with a longer timeout
-async function getPos(timeout=12000){
-  try{return await getPos1(timeout,false)}
+async function getPos(timeout=12000,fresh=false){
+  try{return await getPos1(timeout,false,fresh)}
   catch(e){if(e&&e.code===1)throw e;return await getPos1(Math.max(timeout,20000),true)}
 }
+// Re-checks the position on start and whenever the app returns to the foreground.
+// Auto-detected place: switches by itself when the town changes. Place picked by hand: asks first.
+let locCheckAt=0,locBusy=false,locStay=null;
+async function recheckLoc(fromStart){
+  const saved=state.place;if(!saved||locBusy)return;
+  if(!fromStart&&Date.now()-locCheckAt<120000)return;
+  locBusy=true;locCheckAt=Date.now();
+  try{
+    const st=navigator.permissions&&await navigator.permissions.query({name:'geolocation'});
+    const ok=st&&(st.state==='granted'||(fromStart&&saved.auto&&st.state==='prompt'));
+    if(!ok)return;
+    const c=await getPos(10000,true); // always fresh: a cached fix can be from before the drive
+    const d=km(c.latitude,c.longitude,saved.lat,saved.lon);
+    if(d<2)return;
+    const name=await reverseName(c.latitude,c.longitude);
+    if(state.place!==saved)return; // the user changed place meanwhile
+    const np={name,lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2),auto:true};
+    if(saved.auto){if(name!==saved.name||d>=5){hideBanner();go(np)}return}
+    if(d>=5&&name!==saved.name&&name!==locStay){
+      showBanner(`<div class="txt">${t('movedQ',{p:esc(name)})}</div><button class="btn" id="bNo">${t('stay')}</button><button class="btn pri" id="bYes">${t('switchYes')}</button>`);
+      $('#bYes').onclick=()=>{hideBanner();go(np)};
+      $('#bNo').onclick=()=>{locStay=name;hideBanner()};
+    }
+  }catch(e){}finally{locBusy=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheckLoc(false)});
 function setLocUI(p){$('#locName').textContent=p?p.name:t('pickTitle');$('#locTag').hidden=!(p&&p.auto)}
 function showBanner(html){const b=$('#banner');b.innerHTML=html;b.hidden=false}
 function hideBanner(){$('#banner').hidden=true}
@@ -707,18 +733,7 @@ async function init(){
   const saved=load('mm_place');
   if(saved){
     go(saved);
-    try{
-      const st=navigator.permissions&&await navigator.permissions.query({name:'geolocation'});
-      if(st&&st.state==='granted'){
-        const c=await getPos(8000);
-        if(km(c.latitude,c.longitude,saved.lat,saved.lon)>8){
-          const name=await reverseName(c.latitude,c.longitude);
-          showBanner(`<div class="txt">${t('movedQ',{p:esc(name)})}</div><button class="btn" id="bNo">${t('stay')}</button><button class="btn pri" id="bYes">${t('switchYes')}</button>`);
-          $('#bYes').onclick=()=>{hideBanner();go({name,lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2),auto:true})};
-          $('#bNo').onclick=hideBanner;
-        }
-      }
-    }catch(e){}
+    recheckLoc(true);
     return;
   }
   $('#locName').textContent=t('locating');
