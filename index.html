@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070b16">
 <title>Tahazit</title>
 <meta name="description" content="Compare five weather forecast models side by side, with consensus-based storm alerts.">
@@ -226,6 +226,24 @@ table.stg th small{color:var(--mut);font-weight:400}
 /* ===== v2: update banner ===== */
 .upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;background:#111a30f2;border:1px solid var(--acc);border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px #0008;font-size:14px;max-width:92vw}
 .aboutBox{border-top:1px solid var(--line);padding-top:12px;margin-top:4px;font-size:12.5px;line-height:1.6}.aboutBox b{color:var(--txt);font-size:14px}
+
+/* ===== v2.0.7: friendlier look, stable scrolling ===== */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{overflow-x:hidden;overscroll-behavior-y:none}
+html.lock,html.lock body{overflow:hidden}
+.sheet{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+:root{--bg:#1d3157;--bg2:rgba(255,255,255,.10);--line:rgba(255,255,255,.16);--txt:#f5f8ff;--mut:#d3def5}
+.sky.night{--sk:linear-gradient(180deg,#14234a 0%,#26407a 55%,#4a5a9c 100%)}
+.sky.day{--sk:linear-gradient(180deg,#2f80ed 0%,#56a8f5 50%,#a6d8ff 100%)}
+.sky.dawn{--sk:linear-gradient(180deg,#3a4a8c 0%,#c0698e 50%,#ffc07a 100%)}
+.sky.dusk{--sk:linear-gradient(180deg,#34407e 0%,#c45a7e 50%,#ff9f5a 100%)}
+.sky.wx-cloudy::after{opacity:.32;background:#5b6b86}.sky.wx-rain::after{opacity:.42;background:#46566f}.sky.wx-storm::after{opacity:.55;background:#2c3a52}
+.card{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:24px;box-shadow:0 8px 24px rgba(10,20,50,.18)}
+.sheet{background:#22396a;border-color:rgba(255,255,255,.18)}
+.day,.mi,.nm,.tab{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18)}
+.bigbox{text-align:center}
+.bigt{font-weight:200}
+.feels{font-size:14px;color:var(--mut);margin-top:4px}
 </style>
 </head>
 <body>
@@ -652,6 +670,7 @@ L.push(...L_EU);
 
 // Strings added in v2 (Tahazit). Order: he,en,ar,ru,zh,ja,fr,de,es,it,pt,nl,pl,uk
 const S2={
+feels:['מרגיש כמו {v}','Feels like {v}','يبدو كأنه {v}','Ощущается как {v}','体感 {v}','体感 {v}','Ressenti {v}','Gefühlt {v}','Sensación {v}','Percepita {v}','Sensação {v}','Voelt als {v}','Odczuwalna {v}','Відчувається як {v}'],
 appName:['תחזית','Tahazit','Tahazit','Tahazit','Tahazit','Tahazit','Tahazit','Tahazit','Tahazit','Tahazit','Tahazit','Tahazit','Tahazit','Tahazit'],
 oneModel:["תחזית {m} לשעה {t}, הכי קרוב לקונצנזוס כאן", "{m} forecast for {t}, closest to the consensus here", "توقعات {m} للساعة {t}، الأقرب إلى الإجماع هنا", "Прогноз {m} на {t}, ближе всего к консенсусу здесь", "{m} 在 {t} 的预报，这里最接近共识的模型", "{t} の {m} 予報（ここでコンセンサスに最も近いモデル）", "Prévision {m} pour {t}, le plus proche du consensus ici", "{m}-Vorhersage für {t}, hier am nächsten am Konsens", "Previsión de {m} para las {t}, la más cercana al consenso aquí", "Previsione {m} per le {t}, la più vicina al consenso qui", "Previsão {m} para as {t}, a mais próxima do consenso aqui", "{m}-verwachting voor {t}, hier het dichtst bij de consensus", "Prognoza {m} na {t}, najbliższa konsensusowi tutaj", "Прогноз {m} на {t}, найближчий до консенсусу тут"],
 oneModelPick:['תחזית {m} לשעה {t}','{m} forecast for {t}','توقعات {m} للساعة {t}','Прогноз {m} на {t}','{m} 在 {t} 的预报','{t} の {m} 予報','Prévision {m} pour {t}','{m}-Vorhersage für {t}','Previsión de {m} para las {t}','Previsione {m} per le {t}','Previsão {m} para as {t}','{m}-verwachting voor {t}','Prognoza {m} na {t}','Прогноз {m} на {t}'],
@@ -824,8 +843,8 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.0.6';
-const APP_BUILD='2026-11-26'; // replaced by build.py with the build date (UTC)
+const APP_VER='2.0.7';
+const APP_BUILD='2026-11-29'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
   if(v&&/^[\w.\- ()]{1,40}$/.test(v)){sessionStorage.setItem('mm_apk',v);q.delete('apk');
@@ -1064,7 +1083,7 @@ let state={place:null,data:null,tab:'temp',obs:null,cached:false};
 async function fetchForecast(p){
   const ids=MODELS.map(m=>m.id).join(',');
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}`+
-   `&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape`+
+   `&hourly=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape`+
    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,weather_code,sunrise,sunset`+
    `&models=${ids}&timezone=auto&forecast_days=7`;
   const r=await fetch(u);
@@ -1191,6 +1210,8 @@ function render(){
   nowPer.forEach((x,i)=>x.out=cs.out[i]);
   const nowIn=nowPer.filter(x=>!x.out),outs=nowPer.filter(x=>x.out);
   const nowT=cs.med,nowMin=cs.min,nowMax=cs.max;
+  const fl=nowIn.map(x=>pick(H,'apparent_temperature',x.m.id)?.[ni]).filter(v=>v!=null).sort((a,b)=>a-b);
+  const feelsRaw=fl.length?fl[Math.floor(fl.length/2)]:null;
   const nowCodes=nowPer.map(x=>x.c??0).sort((a,b)=>a-b);
   const nowCode=nowCodes[Math.floor(nowCodes.length/2)]||0;
   const nowC=wc(nowCode);
@@ -1232,7 +1253,7 @@ function render(){
         <div class="cond">${nowC[0]} ${nowC[1]} · ${t('wind')} ${fW(nowW)}</div>
         <div class="rangeline">${t('todayRange',{a:fT(today.min),b:fT(today.max)})}${one?'':` · <span class="pill ${ag[0]}" title="${esc(t('confHint'))}">${ag[1]}</span>`}</div>
       </div>
-      <div class="bigt">${Math.round(cT(bigT))}<sup>°</sup></div>
+      <div class="bigbox"><div class="bigt">${Math.round(cT(bigT))}<sup>°</sup></div>${feelsRaw!=null?`<div class="feels">${t('feels',{v:Math.round(cT(feelsRaw+(bigT-nowT)))+'°'})}</div>`:''}</div>
     </div>
     <div class="now-models">
       ${nowPer.map(x=>`<div class="nm"${x.out?' style="opacity:.55;border-style:dashed"':''}><span class="dot" style="background:${x.m.color}"></span>${x.m.id===skillTop?'⭐ ':''}${x.m.name} <b dir="ltr">${fT1(x.t)}</b>${x.out?' ⚠️':''}</div>`).join('')}
@@ -1425,11 +1446,16 @@ async function reverseName(lat,lon){
   const geo=near?null:await loadGeo(); // offline or missing file: falls back to the Hebrew list or "My location"
   return resolveName({lang:LANG,cities:CITIES,geo,lat,lon,t});
 }
-function getPos(timeout=12000){
+function getPos1(timeout,hi){
   return new Promise((res,rej)=>{
     if(!navigator.geolocation)return rej(new Error('nogeo'));
-    navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:false,timeout,maximumAge:600000});
+    navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:hi,timeout,maximumAge:hi?0:600000});
   });
+}
+// Network location first (fast); if it times out or is unavailable, try GPS once with a longer timeout
+async function getPos(timeout=12000){
+  try{return await getPos1(timeout,false)}
+  catch(e){if(e&&e.code===1)throw e;return await getPos1(Math.max(timeout,20000),true)}
 }
 function setLocUI(p){$('#locName').textContent=p?p.name:t('pickTitle');$('#locTag').hidden=!(p&&p.auto)}
 function showBanner(html){const b=$('#banner');b.innerHTML=html;b.hidden=false}
@@ -1456,11 +1482,12 @@ async function go(p){
 
 // ===== חלון בחירת מיקום: בחירה מרשימה ואישור =====
 let results=[],selected=null,active=-1,tmr,qid=0;
+function lockBg(on){document.documentElement.classList.toggle('lock',on)}
 function openPicker(){
-  $('#ov').classList.add('show');selected=null;$('#confirm').classList.remove('show');
+  lockBg(true);$('#ov').classList.add('show');selected=null;$('#confirm').classList.remove('show');
   $('#q').value='';renderList(defaultList(),'');setTimeout(()=>$('#q').focus(),50);
 }
-function closePicker(){$('#ov').classList.remove('show')}
+function closePicker(){$('#ov').classList.remove('show');lockBg($('#ovS').classList.contains('show'))}
 function defaultList(){
   const recent=(load('mm_recent')||[]).slice(0,5).map(r=>({...r,recent:true}));
   const pop=LANG==='he'?['פרדס חנה-כרכור','תל אביב-יפו','ירושלים','חיפה','באר שבע','אילת'].map(n=>{const c=CITIES.find(x=>x[0]===n);return {name:c[0],lat:c[1],lon:c[2],sub:c[3]+', ישראל'}}):[];
@@ -1611,9 +1638,9 @@ function openSettings(){
   $('#selUnits').innerHTML=`<option value="auto">${t('unitsAuto')}</option><option value="metric">${t('metric')}</option><option value="imperial">${t('imperial')}</option>`;
   $('#selLang').value=pl;$('#selUnits').value=pu;
   $('#aboutBox').innerHTML=aboutHTML();
-  $('#ovS').classList.add('show');alertsUI();
+  lockBg(true);$('#ovS').classList.add('show');alertsUI();
 }
-function closeSettings(){$('#ovS').classList.remove('show')}
+function closeSettings(){$('#ovS').classList.remove('show');lockBg($('#ov').classList.contains('show'))}
 
 function applyStatic(){
   document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));

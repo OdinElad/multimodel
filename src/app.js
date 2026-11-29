@@ -76,7 +76,7 @@ let state={place:null,data:null,tab:'temp',obs:null,cached:false};
 async function fetchForecast(p){
   const ids=MODELS.map(m=>m.id).join(',');
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}`+
-   `&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape`+
+   `&hourly=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape`+
    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,weather_code,sunrise,sunset`+
    `&models=${ids}&timezone=auto&forecast_days=7`;
   const r=await fetch(u);
@@ -203,6 +203,8 @@ function render(){
   nowPer.forEach((x,i)=>x.out=cs.out[i]);
   const nowIn=nowPer.filter(x=>!x.out),outs=nowPer.filter(x=>x.out);
   const nowT=cs.med,nowMin=cs.min,nowMax=cs.max;
+  const fl=nowIn.map(x=>pick(H,'apparent_temperature',x.m.id)?.[ni]).filter(v=>v!=null).sort((a,b)=>a-b);
+  const feelsRaw=fl.length?fl[Math.floor(fl.length/2)]:null;
   const nowCodes=nowPer.map(x=>x.c??0).sort((a,b)=>a-b);
   const nowCode=nowCodes[Math.floor(nowCodes.length/2)]||0;
   const nowC=wc(nowCode);
@@ -244,7 +246,7 @@ function render(){
         <div class="cond">${nowC[0]} ${nowC[1]} · ${t('wind')} ${fW(nowW)}</div>
         <div class="rangeline">${t('todayRange',{a:fT(today.min),b:fT(today.max)})}${one?'':` · <span class="pill ${ag[0]}" title="${esc(t('confHint'))}">${ag[1]}</span>`}</div>
       </div>
-      <div class="bigt">${Math.round(cT(bigT))}<sup>°</sup></div>
+      <div class="bigbox"><div class="bigt">${Math.round(cT(bigT))}<sup>°</sup></div>${feelsRaw!=null?`<div class="feels">${t('feels',{v:Math.round(cT(feelsRaw+(bigT-nowT)))+'°'})}</div>`:''}</div>
     </div>
     <div class="now-models">
       ${nowPer.map(x=>`<div class="nm"${x.out?' style="opacity:.55;border-style:dashed"':''}><span class="dot" style="background:${x.m.color}"></span>${x.m.id===skillTop?'⭐ ':''}${x.m.name} <b dir="ltr">${fT1(x.t)}</b>${x.out?' ⚠️':''}</div>`).join('')}
@@ -437,11 +439,16 @@ async function reverseName(lat,lon){
   const geo=near?null:await loadGeo(); // offline or missing file: falls back to the Hebrew list or "My location"
   return resolveName({lang:LANG,cities:CITIES,geo,lat,lon,t});
 }
-function getPos(timeout=12000){
+function getPos1(timeout,hi){
   return new Promise((res,rej)=>{
     if(!navigator.geolocation)return rej(new Error('nogeo'));
-    navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:false,timeout,maximumAge:600000});
+    navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:hi,timeout,maximumAge:hi?0:600000});
   });
+}
+// Network location first (fast); if it times out or is unavailable, try GPS once with a longer timeout
+async function getPos(timeout=12000){
+  try{return await getPos1(timeout,false)}
+  catch(e){if(e&&e.code===1)throw e;return await getPos1(Math.max(timeout,20000),true)}
 }
 function setLocUI(p){$('#locName').textContent=p?p.name:t('pickTitle');$('#locTag').hidden=!(p&&p.auto)}
 function showBanner(html){const b=$('#banner');b.innerHTML=html;b.hidden=false}
@@ -468,11 +475,12 @@ async function go(p){
 
 // ===== חלון בחירת מיקום: בחירה מרשימה ואישור =====
 let results=[],selected=null,active=-1,tmr,qid=0;
+function lockBg(on){document.documentElement.classList.toggle('lock',on)}
 function openPicker(){
-  $('#ov').classList.add('show');selected=null;$('#confirm').classList.remove('show');
+  lockBg(true);$('#ov').classList.add('show');selected=null;$('#confirm').classList.remove('show');
   $('#q').value='';renderList(defaultList(),'');setTimeout(()=>$('#q').focus(),50);
 }
-function closePicker(){$('#ov').classList.remove('show')}
+function closePicker(){$('#ov').classList.remove('show');lockBg($('#ovS').classList.contains('show'))}
 function defaultList(){
   const recent=(load('mm_recent')||[]).slice(0,5).map(r=>({...r,recent:true}));
   const pop=LANG==='he'?['פרדס חנה-כרכור','תל אביב-יפו','ירושלים','חיפה','באר שבע','אילת'].map(n=>{const c=CITIES.find(x=>x[0]===n);return {name:c[0],lat:c[1],lon:c[2],sub:c[3]+', ישראל'}}):[];
@@ -623,9 +631,9 @@ function openSettings(){
   $('#selUnits').innerHTML=`<option value="auto">${t('unitsAuto')}</option><option value="metric">${t('metric')}</option><option value="imperial">${t('imperial')}</option>`;
   $('#selLang').value=pl;$('#selUnits').value=pu;
   $('#aboutBox').innerHTML=aboutHTML();
-  $('#ovS').classList.add('show');alertsUI();
+  lockBg(true);$('#ovS').classList.add('show');alertsUI();
 }
-function closeSettings(){$('#ovS').classList.remove('show')}
+function closeSettings(){$('#ovS').classList.remove('show');lockBg($('#ov').classList.contains('show'))}
 
 function applyStatic(){
   document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
