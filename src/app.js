@@ -502,6 +502,7 @@ async function go(p){
 // ===== חלון בחירת מיקום: בחירה מרשימה ואישור =====
 let results=[],selected=null,active=-1,tmr,qid=0;
 function lockBg(){document.documentElement.classList.toggle('lock',!!document.querySelector('.ov.show'))}
+addEventListener('pageshow',lockBg);document.addEventListener('visibilitychange',lockBg);document.addEventListener('click',()=>setTimeout(lockBg,0),true);
 function openPicker(){
   $('#ov').classList.add('show');lockBg();selected=null;$('#confirm').classList.remove('show');
   $('#q').value='';renderList(defaultList(),'');setTimeout(()=>$('#q').focus(),50);

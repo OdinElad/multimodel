@@ -228,9 +228,9 @@ table.stg th small{color:var(--mut);font-weight:400}
 .aboutBox{border-top:1px solid var(--line);padding-top:12px;margin-top:4px;font-size:12.5px;line-height:1.6}.aboutBox b{color:var(--txt);font-size:14px}
 
 /* ===== v2.0.7: friendlier look, stable scrolling ===== */
-html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:hidden}
-body{overflow-x:hidden;overscroll-behavior-y:none}
-html.lock,html.lock body{overflow:hidden}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+.wrap{overflow-x:clip}
+html.lock body{overflow:hidden}
 .sheet{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 :root{--bg:#1d3157;--bg2:rgba(255,255,255,.10);--line:rgba(255,255,255,.16);--txt:#f5f8ff;--mut:#d3def5}
 .sky.night{--sk:linear-gradient(180deg,#14234a 0%,#26407a 55%,#4a5a9c 100%)}
@@ -848,7 +848,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.0.9';
+const APP_VER='2.0.10';
 const APP_BUILD='2026-11-29'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1523,6 +1523,7 @@ async function go(p){
 // ===== חלון בחירת מיקום: בחירה מרשימה ואישור =====
 let results=[],selected=null,active=-1,tmr,qid=0;
 function lockBg(){document.documentElement.classList.toggle('lock',!!document.querySelector('.ov.show'))}
+addEventListener('pageshow',lockBg);document.addEventListener('visibilitychange',lockBg);document.addEventListener('click',()=>setTimeout(lockBg,0),true);
 function openPicker(){
   $('#ov').classList.add('show');lockBg();selected=null;$('#confirm').classList.remove('show');
   $('#q').value='';renderList(defaultList(),'');setTimeout(()=>$('#q').focus(),50);
