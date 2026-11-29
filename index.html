@@ -260,6 +260,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .sky.night.wx-rain .hills,.sky.night.wx-storm .hills,.sky.night.wx-cloudy .hills{filter:brightness(.3) saturate(.4)}
 .sky.wx-snow .hills{filter:grayscale(1) brightness(1.6)}
 .moon{top:5vh;width:48px;height:48px}
+.sc.ok{background:rgba(255,255,255,.06);font-size:15px;opacity:.75}.sw.ok{background:rgba(255,255,255,.06)}
 </style>
 </head>
 <body>
@@ -686,6 +687,12 @@ L.push(...L_EU);
 
 // Strings added in v2 (Tahazit). Order: he,en,ar,ru,zh,ja,fr,de,es,it,pt,nl,pl,uk
 const S2={
+confHi:['התחזיות תואמות','Forecasts agree','التوقعات متوافقة','Прогнозы сходятся','预报一致','予報はほぼ一致','Prévisions concordantes','Vorhersagen einig','Los pronósticos coinciden','Previsioni concordi','Previsões coincidem','Verwachtingen eens','Prognozy zgodne','Прогнози збігаються'],
+confMd:['התחזיות די דומות','Forecasts mostly agree','التوقعات متقاربة','Прогнозы близки','预报大致一致','予報はおおむね一致','Prévisions assez proches','Vorhersagen ähnlich','Pronósticos parecidos','Previsioni simili','Previsões parecidas','Verwachtingen vergelijkbaar','Prognozy podobne','Прогнози схожі'],
+confLo:['התחזיות חלוקות','Forecasts differ','التوقعات متباينة','Прогнозы расходятся','预报分歧较大','予報がばらつく','Prévisions divergentes','Vorhersagen uneinig','Los pronósticos difieren','Previsioni discordi','Previsões divergem','Verwachtingen verschillen','Prognozy się różnią','Прогнози розходяться'],
+stAgree:['כמה צופים','How many','كم نموذجًا','Сколько','几个模型','モデル数','Combien','Wie viele','Cuántos','Quanti','Quantos','Hoeveel','Ile','Скільки'],
+stCalm:['רגוע','Calm','هادئ','Спокойно','平静','穏やか','Calme','Ruhig','Calma','Calmo','Calmo','Rustig','Spokojnie','Спокійно'],
+alertsSub:['מתריעים רק כשרוב התחזיות מסכימות. כשרק חלק צופות משהו, זה מסומן כסימן ראשון.','We alert only when most forecasts agree. If only some expect something, it shows as an early sign.','ننبّه فقط عندما تتفق معظم التوقعات. إذا توقع بعضها فقط شيئًا، يظهر كإشارة أولى.','Предупреждаем, только когда большинство прогнозов согласны. Если что-то ждут лишь некоторые, это первый признак.','只有大多数预报一致时才发出警报。只有部分预报预计时，显示为早期迹象。','ほとんどの予報が一致したときだけ警報を出します。一部だけの場合は初期の兆候として表示します。','Alerte seulement quand la plupart des prévisions sont d\'accord. Si seules certaines le prévoient, c\'est un premier signe.','Warnung nur, wenn die meisten Vorhersagen übereinstimmen. Erwarten es nur einige, ist es ein erstes Anzeichen.','Avisamos solo cuando la mayoría de los pronósticos coinciden. Si solo algunos lo prevén, es una primera señal.','Avvisiamo solo quando la maggior parte delle previsioni concorda. Se solo alcune lo prevedono, è un primo segnale.','Alertamos só quando a maioria das previsões concorda. Se só algumas preveem algo, é um primeiro sinal.','We waarschuwen alleen als de meeste verwachtingen het eens zijn. Verwachten enkele het, dan is het een eerste teken.','Ostrzegamy tylko, gdy większość prognoz się zgadza. Jeśli tylko część coś przewiduje, to pierwszy sygnał.','Попереджаємо, лише коли більшість прогнозів згодні. Якщо щось чекають лише деякі, це перша ознака.'],
 byModel:['פירוט לפי מודל','Details by model','التفاصيل حسب النموذج','Подробно по моделям','按模型查看详情','モデル別の詳細','Détails par modèle','Details nach Modell','Detalle por modelo','Dettagli per modello','Detalhes por modelo','Details per model','Szczegóły według modelu','Детально за моделями'],
 nowLbl:['עכשיו','Now','الآن','Сейчас','现在','今','Maint.','Jetzt','Ahora','Ora','Agora','Nu','Teraz','Зараз'],
 feels:['מרגיש כמו {v}','Feels like {v}','يبدو كأنه {v}','Ощущается как {v}','体感 {v}','体感 {v}','Ressenti {v}','Gefühlt {v}','Sensación {v}','Percepita {v}','Sensação {v}','Voelt als {v}','Odczuwalna {v}','Відчувається як {v}'],
@@ -710,8 +717,6 @@ stAll:['הכל','All','الكل','Всё','全部','すべて','Tout','Alles','T
 stThunder:['רעמים','Thunder','رعد','Грозы','雷暴','雷','Orages','Gewitter','Tormentas','Temporali','Trovoadas','Onweer','Burze','Грози'],
 stRain:['גשם','Rain','أمطار','Дождь','降雨','雨','Pluie','Regen','Lluvia','Pioggia','Chuva','Regen','Deszcz','Дощ'],
 stWind:['רוח','Wind','رياح','Ветер','风','風','Vent','Wind','Viento','Vento','Vento','Wind','Wiatr','Вітер'],
-stAgree:['הסכמה','Agree','اتفاق','Согласие','一致','一致','Accord','Einig','Acuerdo','Accordo','Acordo','Eens','Zgoda','Згода'],
-stCalm:['שקט','Calm','هادئ','Спокойно','平静','穏やか','Calme','Ruhig','Calma','Calmo','Calmo','Rustig','Spokojnie','Спокійно'],
 stHeavy:['גשם כבד','Heavy rain','أمطار غزيرة','Сильный дождь','大雨','大雨','Forte pluie','Starkregen','Lluvia fuerte','Pioggia forte','Chuva forte','Zware regen','Ulewa','Сильний дощ'],
 stDet:['{m}, {d}: מקסימום {x}, מינימום {n}, גשם {r}, משבים עד {g}, אנרגיית סערה (CAPE) {c}.','{m}, {d}: high {x}, low {n}, rain {r}, gusts up to {g}, storm energy (CAPE) {c}.','{m}، {d}: العظمى {x}، الصغرى {n}، أمطار {r}، هبات حتى {g}، طاقة العواصف (CAPE) {c}.','{m}, {d}: макс {x}, мин {n}, дождь {r}, порывы до {g}, энергия гроз (CAPE) {c}.','{m}，{d}：最高 {x}，最低 {n}，降雨 {r}，阵风最大 {g}，风暴能量 (CAPE) {c}。','{m}、{d}: 最高 {x}、最低 {n}、雨 {r}、最大瞬間風速 {g}、嵐のエネルギー (CAPE) {c}。','{m}, {d} : max {x}, min {n}, pluie {r}, rafales jusqu\'à {g}, énergie orageuse (CAPE) {c}.','{m}, {d}: Max {x}, Min {n}, Regen {r}, Böen bis {g}, Gewitterenergie (CAPE) {c}.','{m}, {d}: máx {x}, mín {n}, lluvia {r}, rachas hasta {g}, energía de tormenta (CAPE) {c}.','{m}, {d}: max {x}, min {n}, pioggia {r}, raffiche fino a {g}, energia temporalesca (CAPE) {c}.','{m}, {d}: máx {x}, mín {n}, chuva {r}, rajadas até {g}, energia de tempestade (CAPE) {c}.','{m}, {d}: max {x}, min {n}, regen {r}, windstoten tot {g}, onweersenergie (CAPE) {c}.','{m}, {d}: maks. {x}, min. {n}, deszcz {r}, porywy do {g}, energia burzowa (CAPE) {c}.','{m}, {d}: макс {x}, мін {n}, дощ {r}, пориви до {g}, енергія гроз (CAPE) {c}.'],
 stNoData:['אין נתונים למודל הזה ביום הזה.','No data for this model on this day.','لا توجد بيانات لهذا النموذج في هذا اليوم.','Нет данных этой модели на этот день.','该模型当天无数据。','このモデルのこの日のデータはありません。','Pas de données pour ce modèle ce jour-là.','Keine Daten für dieses Modell an diesem Tag.','No hay datos de este modelo para este día.','Nessun dato per questo modello in questo giorno.','Sem dados deste modelo neste dia.','Geen gegevens voor dit model op deze dag.','Brak danych tego modelu na ten dzień.','Немає даних цієї моделі на цей день.'],
@@ -864,7 +869,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.1.2';
+const APP_VER='2.1.3';
 const APP_BUILD='2026-11-29'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -926,7 +931,7 @@ function hz(x){
   return {th:(x.code>=95)||(x.cape!=null&&x.cape>=1000&&r>=1),heavy:r>=20,wind:(x.gust??0)>=60,rain:r>=1};
 }
 function stCell(x){
-  const c=stCell0(x);return c[0]==='ok'&&c[1]===''?['ok','✓']:c;
+  const c=stCell0(x);return c[0]==='ok'&&c[1]===''?['ok','🌤️']:c;
 }
 function stCell0(x){
   const h=hz(x);if(!h)return ['na','·'];
@@ -958,7 +963,7 @@ function drawStorm(){
   if(stSel){const m=MODELS.find(x=>x.id===stSel[0]),d=days[stSel[1]],x=d&&get(d,m);
     det=x?t('stDet',{m:m.name,d:dayLabel(d.date,stSel[1]),x:fT1(x.max),n:fT1(x.min),r:fR(x.rain??0),g:fW(x.gust??0),c:x.cape!=null?Math.round(x.cape):'·'})+` ${wc(x.code??0).join(' ')}`:t('stNoData')}
   h+=`<div class="stdet"${det?'':' hidden'}>${det}</div>`;
-  h+=`<div class="legend st-leg"><span><i class="sw th"></i>${t('stThunder')}</span><span><i class="sw hv"></i>${t('stHeavy')}</span><span><i class="sw wd"></i>${t('stWind')}</span><span><i class="sw rn"></i>${t('stRain')}</span><span><i class="sw ok">✓</i>${t('stCalm')}</span><span><i class="sw na">·</i>${t('stNA')}</span></div>`;
+  h+=`<div class="legend st-leg"><span><i class="sw th"></i>${t('stThunder')}</span><span><i class="sw hv"></i>${t('stHeavy')}</span><span><i class="sw wd"></i>${t('stWind')}</span><span><i class="sw rn"></i>${t('stRain')}</span><span><i class="sw ok">🌤️</i>${t('stCalm')}</span><span><i class="sw na">·</i>${t('stNA')}</span></div>`;
   ($('#stInline')||$('#stBody')).innerHTML=h;
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stMode=b.dataset.st;drawStorm()});
   document.querySelectorAll('.stg .sc').forEach(c=>c.onclick=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()});
@@ -1171,7 +1176,7 @@ function conf(d){
   if(d.n<3)c-=10;
   return Math.max(30,Math.min(97,Math.round(c)));
 }
-function agree(day){const c=conf(day);return [c>=80?'hi':c>=60?'md':'lo',t('conf',{n:c})]}
+function agree(day){const c=conf(day);return [c>=80?'hi':c>=60?'md':'lo',t(c>=80?'confHi':c>=60?'confMd':'confLo')]}
 
 function hourStats(P,i,key,thr){
   const v=P.models.map(m=>(pick(P.H,key,m.id)||[])[i]).filter(x=>x!=null);

@@ -134,7 +134,7 @@ function conf(d){
   if(d.n<3)c-=10;
   return Math.max(30,Math.min(97,Math.round(c)));
 }
-function agree(day){const c=conf(day);return [c>=80?'hi':c>=60?'md':'lo',t('conf',{n:c})]}
+function agree(day){const c=conf(day);return [c>=80?'hi':c>=60?'md':'lo',t(c>=80?'confHi':c>=60?'confMd':'confLo')]}
 
 function hourStats(P,i,key,thr){
   const v=P.models.map(m=>(pick(P.H,key,m.id)||[])[i]).filter(x=>x!=null);
