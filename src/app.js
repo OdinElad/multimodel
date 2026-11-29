@@ -311,8 +311,11 @@ function render(){
 
   <section class="card">
     <h2>${t('hourlyTitle')}</h2>
-    <p class="sub">${t('hourlySub',{w:state.tab==='temp'?t('wTemp',{u:tUnit()}):state.tab==='rain'?t('wRain',{u:rU()}):t('wGust',{u:wU()})})}</p>
-    <div class="tbl-wrap" style="max-height:420px;overflow:auto">${hourly(P)}</div>
+    ${hourStrip(P)}
+    <details class="bymodel"><summary>${t('byModel')}</summary>
+      <p class="sub">${t('hourlySub',{w:state.tab==='temp'?t('wTemp',{u:tUnit()}):state.tab==='rain'?t('wRain',{u:rU()}):t('wGust',{u:wU()})})}</p>
+      <div class="tbl-wrap" style="max-height:420px;overflow:auto;margin-top:10px">${hourly(P)}</div>
+    </details>
   </section>
 
   <section class="card">
@@ -356,6 +359,21 @@ function chart(P){
   return `<svg class="chart" viewBox="0 0 ${W} ${Hh}" style="direction:ltr">${g}</svg>`;
 }
 
+// Friendly strip: one card per 4 hours, median of all models
+function hourStrip(P){
+  const med=arr=>{const v=arr.filter(x=>x!=null).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:null};
+  const at=(k,i)=>med(P.models.map(m=>pick(P.H,k,m.id)?.[i]));
+  const cards=[];
+  for(let i=P.ni;i<Math.min(P.ni+48,P.H.time.length);i+=4){
+    const tm=P.H.time[i],day=Math.round((Date.parse(tm.slice(0,10))-Date.parse(P.H.time[P.ni].slice(0,10)))/864e5);
+    const newDay=i>P.ni&&tm.slice(0,10)!==P.H.time[i-4].slice(0,10);
+    const tv=at('temperature_2m',i),code=at('weather_code',i);
+    let rain=0;for(let j=i;j<i+4&&j<P.H.time.length;j++)rain+=at('precipitation',j)||0;
+    const lbl=i===P.ni?t('nowLbl'):newDay?`<b>${esc(dayShort(tm.slice(0,10),day))}</b> ${fmtH(tm)}`:fmtH(tm);
+    cards.push(`<div class="hc"><div class="hh">${lbl}</div><div class="hi">${code!=null?wc(Math.round(code))[0]:''}</div><div class="ht">${tv!=null?Math.round(cT(tv))+'°':'·'}</div><div class="hr">${rain>=0.2?'💧 '+nR(rain):'&nbsp;'}</div></div>`);
+  }
+  return `<div class="strip">${cards.join('')}</div>`;
+}
 function hourly(P){
   const rows=[];
   for(let i=P.ni;i<Math.min(P.ni+48,P.H.time.length);i++){
