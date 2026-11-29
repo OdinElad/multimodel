@@ -266,8 +266,13 @@ function render(){
   <section class="card alerts">
     <h2>${t('alertsTitle')}</h2>
     <p class="sub">${t('alertsSub')} ${t('alertsAll',{n:PA.models.length})}</p>
-    <button class="btn stbtn" id="stormBtn">${t('stBtn')}</button>
     ${al.map(a=>`<div class="al ${a[0]}"><div style="font-size:22px">${a[1]}</div><div><b>${a[2]}</b><span>${a[3]}</span></div></div>`).join('')}
+  </section>
+
+  <section class="card">
+    <h2>${t('stTitle')}</h2>
+    <p class="sub">${t('stSub')}</p>
+    <div id="stInline"></div>
   </section>
 
   <section class="card">
@@ -328,7 +333,7 @@ function render(){
   document.querySelectorAll('.day').forEach(el=>el.addEventListener('click',()=>el.classList.toggle('open')));
   document.querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>{state.tab=el.dataset.t;render()}));
   $('#addModel').onclick=$('#addModel2').onclick=openModels;
-  $('#stormBtn').onclick=()=>openStorm(PA);
+  stP=PA;drawStorm();
 }
 
 function seriesRaw(P,m){const k=state.tab==='temp'?'temperature_2m':state.tab==='rain'?'precipitation':'wind_gusts_10m';return pick(P.H,k,m.id)||[]}

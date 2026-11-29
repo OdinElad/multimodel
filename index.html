@@ -864,7 +864,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.1.0';
+const APP_VER='2.1.1';
 const APP_BUILD='2026-11-29'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -918,7 +918,7 @@ function modelsChanged(e){
 }
 
 // --- Weekly storm outlook across all models ---
-let stP=null,stMode='all',stSel=null;
+var stP=null,stMode='all',stSel=null;
 function openStorm(PA){stP=PA;stSel=null;drawStorm();$('#ovW').classList.add('show');lockBg()}
 function closeStorm(){$('#ovW').classList.remove('show');lockBg()}
 function hz(x){
@@ -959,7 +959,7 @@ function drawStorm(){
     det=x?t('stDet',{m:m.name,d:dayLabel(d.date,stSel[1]),x:fT1(x.max),n:fT1(x.min),r:fR(x.rain??0),g:fW(x.gust??0),c:x.cape!=null?Math.round(x.cape):'·'})+` ${wc(x.code??0).join(' ')}`:t('stNoData')}
   h+=`<div class="stdet"${det?'':' hidden'}>${det}</div>`;
   h+=`<div class="legend st-leg"><span><i class="sw th"></i>${t('stThunder')}</span><span><i class="sw hv"></i>${t('stHeavy')}</span><span><i class="sw wd"></i>${t('stWind')}</span><span><i class="sw rn"></i>${t('stRain')}</span><span><i class="sw ok">✓</i>${t('stCalm')}</span><span><i class="sw na">·</i>${t('stNA')}</span></div>`;
-  $('#stBody').innerHTML=h;
+  ($('#stInline')||$('#stBody')).innerHTML=h;
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stMode=b.dataset.st;drawStorm()});
   document.querySelectorAll('.stg .sc').forEach(c=>c.onclick=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()});
 }
@@ -1303,8 +1303,13 @@ function render(){
   <section class="card alerts">
     <h2>${t('alertsTitle')}</h2>
     <p class="sub">${t('alertsSub')} ${t('alertsAll',{n:PA.models.length})}</p>
-    <button class="btn stbtn" id="stormBtn">${t('stBtn')}</button>
     ${al.map(a=>`<div class="al ${a[0]}"><div style="font-size:22px">${a[1]}</div><div><b>${a[2]}</b><span>${a[3]}</span></div></div>`).join('')}
+  </section>
+
+  <section class="card">
+    <h2>${t('stTitle')}</h2>
+    <p class="sub">${t('stSub')}</p>
+    <div id="stInline"></div>
   </section>
 
   <section class="card">
@@ -1365,7 +1370,7 @@ function render(){
   document.querySelectorAll('.day').forEach(el=>el.addEventListener('click',()=>el.classList.toggle('open')));
   document.querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>{state.tab=el.dataset.t;render()}));
   $('#addModel').onclick=$('#addModel2').onclick=openModels;
-  $('#stormBtn').onclick=()=>openStorm(PA);
+  stP=PA;drawStorm();
 }
 
 function seriesRaw(P,m){const k=state.tab==='temp'?'temperature_2m':state.tab==='rain'?'precipitation':'wind_gusts_10m';return pick(P.H,k,m.id)||[]}

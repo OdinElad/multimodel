@@ -1,5 +1,5 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.1.0';
+const APP_VER='2.1.1';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -53,7 +53,7 @@ function modelsChanged(e){
 }
 
 // --- Weekly storm outlook across all models ---
-let stP=null,stMode='all',stSel=null;
+var stP=null,stMode='all',stSel=null;
 function openStorm(PA){stP=PA;stSel=null;drawStorm();$('#ovW').classList.add('show');lockBg()}
 function closeStorm(){$('#ovW').classList.remove('show');lockBg()}
 function hz(x){
@@ -94,7 +94,7 @@ function drawStorm(){
     det=x?t('stDet',{m:m.name,d:dayLabel(d.date,stSel[1]),x:fT1(x.max),n:fT1(x.min),r:fR(x.rain??0),g:fW(x.gust??0),c:x.cape!=null?Math.round(x.cape):'·'})+` ${wc(x.code??0).join(' ')}`:t('stNoData')}
   h+=`<div class="stdet"${det?'':' hidden'}>${det}</div>`;
   h+=`<div class="legend st-leg"><span><i class="sw th"></i>${t('stThunder')}</span><span><i class="sw hv"></i>${t('stHeavy')}</span><span><i class="sw wd"></i>${t('stWind')}</span><span><i class="sw rn"></i>${t('stRain')}</span><span><i class="sw ok">✓</i>${t('stCalm')}</span><span><i class="sw na">·</i>${t('stNA')}</span></div>`;
-  $('#stBody').innerHTML=h;
+  ($('#stInline')||$('#stBody')).innerHTML=h;
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stMode=b.dataset.st;drawStorm()});
   document.querySelectorAll('.stg .sc').forEach(c=>c.onclick=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()});
 }
