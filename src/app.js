@@ -647,7 +647,7 @@ function confirmSel(){
   rec.unshift({name:p.name,lat:p.lat,lon:p.lon,sub:p.sub});store('mm_recent',rec.slice(0,5));
   closePicker();hideBanner();go(p);
 }
-function geoErrText(e){return e&&e.code===1?t('permSteps'):e&&e.code===3?t('geoSlow'):t('geoFail')}
+function geoErrText(e){return e&&e.code===1?t('permSteps'):e&&(e.code===2||e.code===3)?t('geoSlow'):t('geoFail')}
 
 
 // ===== התראות על מזג אוויר חריג (Web Push) =====

@@ -1,5 +1,5 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.4.2';
+const APP_VER='2.4.3';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -165,6 +165,8 @@ function showUpd(){
   d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+// also on open: the browser may serve a cached index.html for up to 10 minutes after a release
+addEventListener('load',()=>setTimeout(checkUpdate,3000));
 
 function wireV2(){
   $('#closeM').onclick=closeModels;$('#ovM').addEventListener('click',e=>{if(e.target.id==='ovM')closeModels()});
