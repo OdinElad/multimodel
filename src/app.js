@@ -76,7 +76,7 @@ let state={place:null,data:null,tab:'temp',obs:null,cached:false};
 async function fetchForecast(p){
   const ids=MODELS.map(m=>m.id).join(',');
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}`+
-   `&hourly=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape`+
+   `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape`+
    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,weather_code,sunrise,sunset`+
    `&models=${ids}&timezone=auto&forecast_days=7`;
   const r=await fetch(u);
@@ -233,53 +233,40 @@ function render(){
   const srcName=x=>x==='IMS'?t('imsName'):'NOAA Aviation Weather Center (METAR)';
   const html=`
   ${state.cached?`<div class="err" style="margin-bottom:14px">${t('cached')}</div>`:''}
-  <section class="card">
-    <div class="hero">
-      <div>
-        <div class="place">📍 ${esc(place.name)}</div>
-        ${est?`<div class="updated" style="color:#6ee7a0">✅ ${t('estLine')}</div>
-          <div class="updated">${t('srcLine',{s:estSrc.map(srcName).join(', ')})}</div>
-          ${estSrc.includes('IMS')?`<div class="updated" style="font-size:11px">${t('imsDisc')}</div>`:''}
-          <div class="updated">${t('modelsSay',{v:fT(nowT)})}</div>`
-        :one?`<div class="updated">${t(models[0].id===skillTop?'oneModel':'oneModelPick',{m:models[0].name,t:fmtH(H.time[ni])})}</div>`
-        :`<div class="updated">${t('medianOf',{n:nowIn.length,t:fmtH(H.time[ni])})}${outs.length?' · '+t('excluded',{m:outs.map(x=>x.m.name).join(', ')}):''}${cs.disagree?' · '+t('highDisagree'):''}</div>`}
-        <div class="cond">${nowC[0]} ${nowC[1]} · ${t('wind')} ${fW(nowW)}</div>
-        <div class="rangeline">${t('todayRange',{a:fT(today.min),b:fT(today.max)})}${one?'':` · <span class="pill ${ag[0]}" title="${esc(t('confHint'))}">${ag[1]}</span>`}</div>
+  <section class="card hero2">
+    <div class="place">📍 ${esc(place.name)}</div>
+    <div class="bigt">${Math.round(cT(bigT))}<sup>°</sup></div>
+    <div class="cond">${nowC[0]} ${nowC[1]}</div>
+    <div class="feels">${feelsRaw!=null?t('feels',{v:Math.round(cT(feelsRaw+(bigT-nowT)))+'°'})+' · ':''}${t('todayRange',{a:fT(today.min),b:fT(today.max)})}</div>
+    <div class="headline">${rl[0]} ${rl[1]}</div>
+    <details class="bymodel"><summary>${t('byModelsNow')}${one?'':` · <span class="pill ${ag[0]}" title="${esc(t('confHint'))}">${ag[1]}</span>`}</summary>
+      ${est?`<div class="updated" style="color:#6ee7a0">✅ ${t('estLine')}</div>
+        <div class="updated">${t('srcLine',{s:estSrc.map(srcName).join(', ')})}</div>
+        ${estSrc.includes('IMS')?`<div class="updated" style="font-size:11px">${t('imsDisc')}</div>`:''}
+        <div class="updated">${t('modelsSay',{v:fT(nowT)})}</div>`
+      :one?`<div class="updated">${t(models[0].id===skillTop?'oneModel':'oneModelPick',{m:models[0].name,t:fmtH(H.time[ni])})}</div>`
+      :`<div class="updated">${t('medianOf',{n:nowIn.length,t:fmtH(H.time[ni])})}${outs.length?' · '+t('excluded',{m:outs.map(x=>x.m.name).join(', ')}):''}${cs.disagree?' · '+t('highDisagree'):''}</div>`}
+      <div class="now-models">
+        ${nowPer.map(x=>`<div class="nm"${x.out?' style="opacity:.55;border-style:dashed"':''}><span class="dot" style="background:${x.m.color}"></span>${x.m.id===skillTop?'⭐ ':''}${x.m.name} <b dir="ltr">${fT1(x.t)}</b>${x.out?' ⚠️':''}</div>`).join('')}
+        <button class="nm addm" id="addModel">${t('addModel')}</button>
       </div>
-      <div class="bigbox"><div class="bigt">${Math.round(cT(bigT))}<sup>°</sup></div>${feelsRaw!=null?`<div class="feels">${t('feels',{v:Math.round(cT(feelsRaw+(bigT-nowT)))+'°'})}</div>`:''}</div>
-    </div>
-    <div class="now-models">
-      ${nowPer.map(x=>`<div class="nm"${x.out?' style="opacity:.55;border-style:dashed"':''}><span class="dot" style="background:${x.m.color}"></span>${x.m.id===skillTop?'⭐ ':''}${x.m.name} <b dir="ltr">${fT1(x.t)}</b>${x.out?' ⚠️':''}</div>`).join('')}
-      <button class="nm addm" id="addModel">${t('addModel')}</button>
-    </div>
-    ${one?'':`<div class="rangeline">${t('spreadNow',{v:fDiff(nowMax-nowMin)})}${outs.length?' '+t('spreadEx',{v:fDiff(cs.inMax-cs.inMin)}):''}</div>`}
-    <div class="rangeline" style="font-size:11.5px"><a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:#9cc3ff" dir="ltr">Weather data by Open-Meteo.com</a></div>
-    ${nightNote?`<div class="rangeline" style="color:#fcd34d">${t('nightNote',{v:U.imp?t('range24',{a:4,b:7}):t('range24',{a:2,b:4})})}</div>`:''}
-  </section>
-
-  <section class="card" id="skillCard">${state.skill===undefined?`<h2>${t('skillTitle')}</h2><p class="sub">${t('loading')}</p>`:skillHTML(state.skill)}</section>
-
-  <section class="card">
-    <div class="rainline"><div class="e">${rl[0]}</div><div><b>${rl[1]}</b><span>${rl[2]}</span></div></div>
-  </section>
-
-  <section class="card alerts">
-    <h2>${t('alertsTitle')}</h2>
-    <p class="sub">${t('alertsSub')} ${t('alertsAll',{n:PA.models.length})}</p>
-    ${al.map(a=>`<div class="al ${a[0]}"><div style="font-size:22px">${a[1]}</div><div><b>${a[2]}</b><span>${a[3]}</span></div></div>`).join('')}
+      ${one?'':`<div class="rangeline">${t('spreadNow',{v:fDiff(nowMax-nowMin)})}${outs.length?' '+t('spreadEx',{v:fDiff(cs.inMax-cs.inMin)}):''}</div>`}
+      <div class="rangeline">${rl[2]}</div>
+      ${nightNote?`<div class="rangeline" style="color:#fcd34d">${t('nightNote',{v:U.imp?t('range24',{a:4,b:7}):t('range24',{a:2,b:4})})}</div>`:''}
+    </details>
+    <div class="attr"><a href="https://open-meteo.com/" target="_blank" rel="noopener" dir="ltr">Weather data by Open-Meteo.com</a></div>
   </section>
 
   <section class="card">
-    <h2>${t('stTitle')}</h2>
-    <p class="sub">${t('stSub')}</p>
-    <div id="stInline"></div>
+    <h2>${t('hourlyTitle')}</h2>
+    ${hourStrip(P)}
+    <details class="bymodel"><summary>${t('byModel')}</summary>
+      <p class="sub">${t('hourlySub',{w:state.tab==='temp'?t('wTemp',{u:tUnit()}):state.tab==='rain'?t('wRain',{u:rU()}):t('wGust',{u:wU()})})}</p>
+      <div class="tbl-wrap" style="max-height:420px;overflow:auto;margin-top:10px">${hourly(P)}</div>
+    </details>
   </section>
 
-  <section class="card">
-    <h2>${t('qaTitle')}</h2>
-    <p class="sub">${t('qaSub')}</p>
-    ${qa.map(q=>`<div class="qa"><div class="e">${q[0]}</div><div><b>${q[1]} <span class="pill ${q[2]}">${q[3]}</span></b><span class="t">${q[4]}</span></div></div>`).join('')}
-  </section>
+  ${tiles(P,nowW)}
 
   <section class="card">
     <h2>${t('daysTitle')}</h2>
@@ -301,6 +288,26 @@ function render(){
       </div>`}).join('')}
     </div>
   </section>
+  <section class="card alerts">
+    <h2>${t('alertsTitle')}</h2>
+    <p class="sub">${t('alertsSub')} ${t('alertsAll',{n:PA.models.length})}</p>
+    ${al.map(a=>`<div class="al ${a[0]}"><div style="font-size:22px">${a[1]}</div><div><b>${a[2]}</b><span>${a[3]}</span></div></div>`).join('')}
+  </section>
+
+  <section class="card">
+    <h2>${t('stTitle')}</h2>
+    <p class="sub">${t('stSub')}</p>
+    <div id="stInline"></div>
+  </section>
+
+  <section class="card">
+    <h2>${t('qaTitle')}</h2>
+    <p class="sub">${t('qaSub')}</p>
+    ${qa.map(q=>`<div class="qa"><div class="e">${q[0]}</div><div><b>${q[1]} <span class="pill ${q[2]}">${q[3]}</span></b><span class="t">${q[4]}</span></div></div>`).join('')}
+  </section>
+
+  <section class="card" id="skillCard">${state.skill===undefined?`<h2>${t('skillTitle')}</h2><p class="sub">${t('loading')}</p>`:skillHTML(state.skill)}</section>
+
 
   <section class="card">
     <h2>${t('chartTitle')}</h2>
@@ -314,14 +321,6 @@ function render(){
     <div class="legend">${models.map(m=>`<span${m.id===skillTop?' style="color:#fff;font-weight:700"':''}><i class="dot" style="background:${m.color}"></i>${m.id===skillTop?'⭐ ':''}${m.name}</span>`).join('')}${one?'':`<span><i class="dot" style="background:#fff"></i>${t('mean')}</span>`}</div>
   </section>
 
-  <section class="card">
-    <h2>${t('hourlyTitle')}</h2>
-    ${hourStrip(P)}
-    <details class="bymodel"><summary>${t('byModel')}</summary>
-      <p class="sub">${t('hourlySub',{w:state.tab==='temp'?t('wTemp',{u:tUnit()}):state.tab==='rain'?t('wRain',{u:rU()}):t('wGust',{u:wU()})})}</p>
-      <div class="tbl-wrap" style="max-height:420px;overflow:auto;margin-top:10px">${hourly(P)}</div>
-    </details>
-  </section>
 
   <section class="card">
     <h2>${t('modelsTitle')}</h2>
@@ -364,6 +363,22 @@ function chart(P){
   return `<svg class="chart" viewBox="0 0 ${W} ${Hh}" style="direction:ltr">${g}</svg>`;
 }
 
+// Small detail tiles (median of the models)
+function tiles(P,nowW){
+  const med=arr=>{const v=arr.filter(x=>x!=null).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:null};
+  const at=k=>med(P.models.map(m=>pick(P.H,k,m.id)?.[P.ni]));
+  const hum=at('relative_humidity_2m'),gust=at('wind_gusts_10m');
+  let uv=null;{const vals=[];for(let i=P.ni;i<Math.min(P.ni+24,P.H.time.length)&&P.H.time[i].slice(0,10)===P.H.time[P.ni].slice(0,10);i++){const v=med(P.models.map(m=>pick(P.H,'uv_index',m.id)?.[i]));if(v!=null)vals.push(v)}if(vals.length)uv=Math.max(...vals)}
+  const D=P.D||{};let sr=null,ss=null;for(const m of MODELS){const x=pick(D,'sunrise',m.id),y=pick(D,'sunset',m.id);if(x&&x[0]&&y&&y[0]){sr=x[0];ss=y[0];break}}
+  const uvW=uv==null?'':uv<3?t('uvLow'):uv<6?t('uvMod'):uv<8?t('uvHigh'):t('uvVHigh');
+  const tile=(e,l,v,s)=>`<div class="tile"><div class="tl">${e} ${l}</div><div class="tv">${v}</div>${s?`<div class="ts">${s}</div>`:''}</div>`;
+  const out=[];
+  if(hum!=null)out.push(tile('💧',t('humid'),Math.round(hum)+'%'));
+  out.push(tile('💨',t('wind'),fW(nowW),gust!=null?t('gustsUp',{v:fW(gust)}):''));
+  if(uv!=null)out.push(tile('🔆',t('uvL'),Math.round(uv),uvW));
+  if(sr&&ss)out.push(tile('🌅',t('sunL'),`<span dir="ltr" style="font-size:18px;white-space:nowrap">${sr.slice(11,16)} · ${ss.slice(11,16)}</span>`,''));
+  return `<section class="card"><div class="tiles">${out.join('')}</div></section>`;
+}
 // Friendly strip: one card per 4 hours, median of all models
 function hourStrip(P){
   const med=arr=>{const v=arr.filter(x=>x!=null).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:null};

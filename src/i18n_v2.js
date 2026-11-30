@@ -1,5 +1,14 @@
 // Strings added in v2 (Tahazit). Order: he,en,ar,ru,zh,ja,fr,de,es,it,pt,nl,pl,uk
 const S2={
+byModelsNow:['לפי המודלים','By model','حسب النماذج','По моделям','各模型','モデル別','Par modèle','Nach Modell','Por modelo','Per modello','Por modelo','Per model','Według modeli','За моделями'],
+humid:['לחות','Humidity','الرطوبة','Влажность','湿度','湿度','Humidité','Feuchte','Humedad','Umidità','Umidade','Vochtigheid','Wilgotność','Вологість'],
+gustsUp:['משבים עד {v}','Gusts up to {v}','هبات حتى {v}','Порывы до {v}','阵风可达 {v}','最大瞬間 {v}','Rafales jusqu\'à {v}','Böen bis {v}','Ráfagas hasta {v}','Raffiche fino a {v}','Rajadas até {v}','Windstoten tot {v}','Porywy do {v}','Пориви до {v}'],
+uvL:['קרינת UV','UV index','مؤشر UV','УФ-индекс','紫外线','UV指数','Indice UV','UV-Index','Índice UV','Indice UV','Índice UV','UV-index','Indeks UV','УФ-індекс'],
+uvLow:['נמוכה','Low','منخفض','Низкий','低','弱い','Faible','Niedrig','Bajo','Basso','Baixo','Laag','Niski','Низький'],
+uvMod:['בינונית','Moderate','متوسط','Умеренный','中等','中程度','Modéré','Mäßig','Moderado','Moderato','Moderado','Matig','Umiarkowany','Помірний'],
+uvHigh:['גבוהה','High','مرتفع','Высокий','高','強い','Élevé','Hoch','Alto','Alto','Alto','Hoog','Wysoki','Високий'],
+uvVHigh:['גבוהה מאוד','Very high','مرتفع جدًا','Очень высокий','很高','非常に強い','Très élevé','Sehr hoch','Muy alto','Molto alto','Muito alto','Zeer hoog','Bardzo wysoki','Дуже високий'],
+sunL:['זריחה · שקיעה','Sunrise · sunset','الشروق · الغروب','Восход · закат','日出 · 日落','日の出 · 日の入り','Lever · coucher','Aufgang · Untergang','Salida · puesta','Alba · tramonto','Nascer · pôr','Op · onder','Wschód · zachód','Схід · захід'],
 confHi:['התחזיות תואמות','Forecasts agree','التوقعات متوافقة','Прогнозы сходятся','预报一致','予報はほぼ一致','Prévisions concordantes','Vorhersagen einig','Los pronósticos coinciden','Previsioni concordi','Previsões coincidem','Verwachtingen eens','Prognozy zgodne','Прогнози збігаються'],
 confMd:['התחזיות די דומות','Forecasts mostly agree','التوقعات متقاربة','Прогнозы близки','预报大致一致','予報はおおむね一致','Prévisions assez proches','Vorhersagen ähnlich','Pronósticos parecidos','Previsioni simili','Previsões parecidas','Verwachtingen vergelijkbaar','Prognozy podobne','Прогнози схожі'],
 confLo:['התחזיות חלוקות','Forecasts differ','التوقعات متباينة','Прогнозы расходятся','预报分歧较大','予報がばらつく','Prévisions divergentes','Vorhersagen uneinig','Los pronósticos difieren','Previsioni discordi','Previsões divergem','Verwachtingen verschillen','Prognozy się różnią','Прогнози розходяться'],

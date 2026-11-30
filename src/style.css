@@ -247,3 +247,16 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .sky.wx-snow .hills{filter:grayscale(1) brightness(1.6)}
 .moon{top:5vh;width:48px;height:48px}
 .sc.ok{background:rgba(255,255,255,.06);font-size:15px;opacity:.75}.sw.ok{background:rgba(255,255,255,.06)}
+/* 2.2.0: clean first screen */
+.hero2{text-align:center;padding:22px 16px 14px}
+.hero2 .place{font-size:17px;font-weight:600}
+.hero2 .bigt{font-size:96px;font-weight:200;line-height:1;margin:8px 0 4px}
+.hero2 .bigt sup{font-size:34px}
+.hero2 .cond{font-size:18px}
+.hero2 .feels{font-size:14px;margin-top:4px}
+.hero2 .headline{margin:12px auto 4px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.12);display:inline-block;font-size:14px}
+.hero2 .bymodel{text-align:start;margin-top:10px}
+.hero2 .attr{font-size:11px;margin-top:8px;opacity:.8}.hero2 .attr a{color:#cfe3ff}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:12px}
+.tile .tl{font-size:12.5px;color:var(--mut)}.tile .tv{font-size:22px;font-weight:600;margin-top:4px}.tile .ts{font-size:12px;color:var(--mut);margin-top:2px}
