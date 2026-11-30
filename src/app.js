@@ -180,9 +180,9 @@ function practical(P){
     const sc=Math.abs(x-16)+w/4+(s.k?5:0);if(sc<bs){bs=sc;best=i}}
   out.push(['🏃',t('run'),...(best<0?['lo',t('no'),t('runNo')]:
     ['hi',t('yes'),t('runYes',{d:dph(P,best),t:fmtH(T[best]),v:fT(tm(best)),w:fW(wn(best)||0)})])]);
-  let sum=0,mh=0;
-  for(let i=P.ni;i<Math.min(P.ni+48,T.length);i++){sum+=hourStats(P,i,'precipitation',0).mean||0;if(majority(rs(i)))mh++}
-  out.push(['🌱',t('garden'),...(sum>=5&&mh?['lo',t('no'),t('gardenNo',{v:fR(sum)})]:
+  let sum=0,mh=0,tmin=Infinity;
+  for(let i=P.ni;i<Math.min(P.ni+48,T.length);i++){sum+=hourStats(P,i,'precipitation',0).mean||0;if(majority(rs(i)))mh++;const x=tm(i);if(x!=null&&x<tmin)tmin=x}
+  out.push(['🌱',t('garden'),...(tmin<=0?['lo',t('no'),t('gardenFrost',{v:fT(tmin)})]:sum>=5&&mh?['lo',t('no'),t('gardenNo',{v:fR(sum)})]:
     sum>=1?['md',t('little'),t('gardenLittle',{v:fR(sum)})]:
     ['hi',t('yes'),t('gardenYes')])]);
   return out;
@@ -235,7 +235,7 @@ function render(){
   ${state.cached?`<div class="err" style="margin-bottom:14px">${t('cached')}</div>`:''}
   <section class="card hero2">
     <div class="place">📍 ${esc(place.name)}</div>
-    <div class="bigt">${Math.round(cT(bigT))}<sup>°</sup></div>
+    <div class="bigt" dir="ltr">${Math.round(cT(bigT))}<sup>°</sup></div>
     <div class="cond">${nowC[0]} ${nowC[1]}</div>
     <div class="feels">${feelsRaw!=null?t('feels',{v:Math.round(cT(feelsRaw+(bigT-nowT)))+'°'})+' · ':''}${t('todayRange',{a:fT(today.min),b:fT(today.max)})}</div>
     <div class="headline">${rl[0]} ${rl[1]}</div>
@@ -271,13 +271,13 @@ function render(){
   <section class="card">
     <h2>${t('daysTitle')}</h2>
     <p class="sub">${t('daysSub')}</p>
-    <div class="days">
-      ${days.map((d,i)=>{const a=agree(d);const c=wc(d.code);const pct=d.nRain?Math.round(d.rainN/d.nRain*100):0;return `
+    <div class="days"${dnStyle(days)}>
+      ${days.map((d,i)=>{const a=agree(d);const c=wc(d.code);const snowy=isSnowDay(d);const pct=d.nRain?Math.round(d.rainN/d.nRain*100):0;return `
       <div class="day" data-i="${i}">
         <div><div class="dn">${dayLabel(d.date,i)}</div><div class="dd">${dmy(d.date)}</div></div>
         <div class="ico">${c[0]}</div>
         <div class="sum">${c[1]}${one?'':` · <span class="pill ${a[0]}" style="padding:1px 7px" title="${esc(t('confHint'))}">${a[1]}</span>`}<br>
-          <span class="m">${one?(d.rainMax>=0.1?t('rainAmt',{v:fR(d.rainMax)}):t('noRainD')):(d.nRain?t('rainOf',{k:d.rainN,n:d.nRain}):'·')+(d.rainN?' · '+t('upTo',{v:fR(d.rainMax)}):'')}</span>
+          <span class="m">${one?(d.rainMax>=0.1?t(snowy?'snowAmt':'rainAmt',{v:fR(d.rainMax)}):t('noRainD')):(d.nRain?t(snowy?'snowOf':'rainOf',{k:d.rainN,n:d.nRain}):'·')+(d.rainN?' · '+t('upTo',{v:fR(d.rainMax)}):'')}</span>
           <div class="bar"><i style="width:${pct}%"></i></div></div>
         <div class="tt" dir="ltr"><b>${fT(d.max)}</b> <span>${fT(d.min)}</span></div>
         <div class="detail"><div class="tbl-wrap"><table>
@@ -390,7 +390,7 @@ function hourStrip(P){
     const tv=at('temperature_2m',i),code=at('weather_code',i);
     let rain=0;for(let j=i;j<i+4&&j<P.H.time.length;j++)rain+=at('precipitation',j)||0;
     const lbl=i===P.ni?t('nowLbl'):newDay?`<b>${esc(dayShort(tm.slice(0,10),day))}</b> ${fmtH(tm)}`:fmtH(tm);
-    cards.push(`<div class="hc"><div class="hh">${lbl}</div><div class="hic">${code!=null?wc(Math.round(code))[0]:''}</div><div class="ht">${tv!=null?Math.round(cT(tv))+'°':'·'}</div><div class="hr">${rain>=0.2?'💧 '+nR(rain):'&nbsp;'}</div></div>`);
+    cards.push(`<div class="hc"><div class="hh">${lbl}</div><div class="hic">${code!=null?wc(Math.round(code))[0]:''}</div><div class="ht" dir="ltr">${tv!=null?Math.round(cT(tv))+'°':'·'}</div><div class="hr">${rain>=0.2?'💧 '+nR(rain):'&nbsp;'}</div></div>`);
   }
   return `<div class="strip">${cards.join('')}</div>`;
 }
@@ -446,14 +446,25 @@ function skillHTML(s){
   if(!s)return `<h2>${t('skillTitle')}</h2><p class="sub">${t('skillNA')}</p>`;
   const top=MODELS.find(m=>m.id===s.list[0].id);
   const worst=s.list[s.list.length-1].mae||1;
-  return `<h2>${t('skillTitle')}</h2>
-    <p class="sub">${t('skillSub',{d:s.days})}</p>
-    <div class="al green"><div style="font-size:22px">⭐</div><div><b>${t('skillBest',{m:top.name})}</b><span>${t('skillErr',{v:fDiff(s.list[0].mae)})}</span></div></div>
+  return `<div class="skbest">⭐ ${t('skillBest',{m:top.name})}</div>
+    <div class="skchips">${s.list.map((x,i)=>{const m=MODELS.find(y=>y.id===x.id);
+      return `<span class="skchip${i?'':' top'}"><span class="dot" style="background:${m.color}"></span>${m.short||m.name} <b dir="ltr">±${fDiff(x.mae)}</b></span>`}).join('')}</div>
+    <details class="skdet" id="skillDet"${state.skillOpen?' open':''}><summary>${t('skillMore')}</summary>
+    <p class="sub" style="margin-top:8px">${t('skillSub',{d:s.days})}</p>
     ${s.list.map((x,i)=>{const m=MODELS.find(y=>y.id===x.id);const b=Math.abs(x.bias)>=0.5?(x.bias>0?t('skillWarm',{v:fDiff(x.bias)}):t('skillCold',{v:fDiff(-x.bias)})):'';
       return `<div class="qa"><div class="e">${i+1}</div><div><b><span class="dot" style="background:${m.color}"></span> ${m.name} <span dir="ltr">±${fDiff(x.mae)}</span></b>
       <div class="bar"><i style="width:${Math.max(8,Math.round((1-x.mae/(worst*1.15))*100))}%;background:${m.color}"></i></div>
       ${b?`<span class="t">${b}</span>`:''}</div></div>`}).join('')}
-    <p class="sub" style="margin-top:8px;font-size:11.5px">${t('skillNote')}</p>`;
+    <p class="sub" style="margin-top:8px;font-size:11.5px">${t('skillNote')}</p></details>`;
+}
+// keep the details open/closed across re-renders
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='skillDet')state.skillOpen=e.target.open},true);
+// snow day: the typical condition is snow, or it stays below freezing with precipitation
+function isSnowDay(d){const c=d.code;return (c>=71&&c<=77)||c===85||c===86||(d.max!=null&&d.max<=0&&d.rainN>0)}
+// widen the day-name column when a weekday name is long (e.g. Russian "Воскресенье")
+function dnStyle(days){
+  const n=Math.max(...days.map((d,i)=>dayLabel(d.date,i).length));
+  return n>7?` style="--dnw:${Math.min(86,Math.round(n*7.8))}px"`:'';
 }
 async function loadSkill(p){
   const el=$('#skillCard');if(!el)return;

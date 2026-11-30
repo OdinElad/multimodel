@@ -260,3 +260,23 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .tile{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:12px}
 .tile .tl{font-size:12.5px;color:var(--mut)}.tile .tv{font-size:22px;font-weight:600;margin-top:4px}.tile .ts{font-size:12px;color:var(--mut);margin-top:2px}
+/* 2.3.0: readability on the light sky (text over translucent cards was too faint) */
+:root{--mut:#eef3ff}
+.card{background:rgba(14,38,92,.34);-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1);text-shadow:0 1px 2px rgba(8,24,60,.35)}
+.qa span.t,.al span,.hc .hh,.day .dd{color:var(--mut)}
+.pill{text-shadow:none}
+.pill.hi{background:#15803d;color:#fff}.pill.md{background:#b45309;color:#fff}.pill.lo{background:#b91c1c;color:#fff}
+.sc.ok,.sw.ok{color:#86efac}
+.sun{box-shadow:0 0 50px 16px #fbbf2433}
+.sky.cold .hills{filter:grayscale(.9) brightness(1.5)}
+.sky.night.cold .hills{filter:grayscale(.9) brightness(.45)}
+.days[style] .day{grid-template-columns:var(--dnw) 28px 1fr auto}
+.days[style] .dn{font-size:13.5px}
+.days[style] .day{gap:6px}
+.day .sum{min-width:0}
+/* compact "closest to the rest" card */
+.skbest{font-size:16px;font-weight:600}
+.skchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.skchip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);font-size:13px}
+.skchip.top{border-color:#86efac}
+.skdet summary{cursor:pointer;color:#cfe3ff;font-size:14px;padding:10px 0 0}

@@ -1,5 +1,5 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.2.0';
+const APP_VER='2.3.0';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -116,7 +116,10 @@ function sky(P){
   const phase=n<r-40||n>s+40?'night':Math.abs(n-r)<=40?'dawn':Math.abs(n-s)<=40?'dusk':'day';
   const wx=code>=95?'storm':(code>=71&&code<=77)||code===85||code===86?'snow':(code>=51&&code<=67)||(code>=80&&code<=82)?'rain':
     code===45||code===48?'fog':code===3?'cloudy':code>=1?'partly':'clear';
-  el.className=`sky ${phase} wx-${wx}`;
+  // freezing now: winter landscape instead of green hills
+  const temps=P.models.map(m=>pick(H,'temperature_2m',m.id)?.[ni]).filter(x=>x!=null).sort((a,b)=>a-b);
+  const cold=temps.length&&temps[Math.floor(temps.length/2)]<=0;
+  el.className=`sky ${phase} wx-${wx}${cold?' cold':''}`;
   if(!el.dataset.ready){
     el.dataset.ready=1;
     let st='';for(let i=0;i<90;i++)st+=`${(Math.random()*100).toFixed(1)}vw ${(Math.random()*70).toFixed(1)}vh 0 ${Math.random()<.15?1:0}px #fff${Math.random()<.5?'c':'8'},`;
