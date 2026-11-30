@@ -268,7 +268,10 @@ function render(){
 
   ${tiles(P,nowW)}
 
-  <button class="card opener" id="openD"><span>📅 ${t('daysTitle')}</span><span class="chev">›</span></button>
+  <section class="card dmini">
+    <button class="opener2" id="openD"><span>📅 ${t('daysTitle')}</span><span class="chev">›</span></button>
+    ${miniDays(P)}
+  </section>
   <section class="card alerts">
     <h2>${t('alertsTitle')}</h2>
     <p class="sub">${t('alertsSub')} ${t('alertsAll',{n:PA.models.length})}</p>
@@ -301,7 +304,8 @@ function render(){
   </section>`;
   $('#app').innerHTML=html;
   state.P=P;
-  $('#openD').onclick=openDays;$('#openC').onclick=openChart;
+  $('#openD').onclick=()=>openDays();
+  document.querySelectorAll('.dm').forEach(el=>el.onclick=()=>openDays(+el.dataset.i));$('#openC').onclick=openChart;
   drawDays();drawChart();
   $('#addModel').onclick=$('#addModel2').onclick=openModels;
   stP=PA;drawStorm();
@@ -329,9 +333,25 @@ function daysHTML(P){
     </div>
 `;
 }
+// compact week on the main page: one line per day, tap opens the full screen
+function miniDays(P){
+  const {days,models}=P,one=models.length===1;
+  const lo=Math.min(...days.map(d=>d.min)),hi=Math.max(...days.map(d=>d.max)),sp=(hi-lo)||1;
+  return `<div class="dmlist">${days.map((d,i)=>{const c=wc(d.code),a=agree(d),snowy=isSnowDay(d);
+    const pr=one?(d.rainMax>=0.1?(snowy?'❄️':'💧')+' '+fR(d.rainMax):''):(d.rainN?(snowy?'❄️':'💧')+' '+d.rainN+'/'+d.nRain:'');
+    return `<div class="dm" data-i="${i}">
+      <span class="dmn">${esc(dayShort(d.date,i))}</span>
+      <span class="dmi">${c[0]}</span>
+      <span class="dmp">${pr}</span>
+      ${one?'':`<span class="dma ${a[0]}" title="${esc(a[1])}"></span>`}
+      <span class="dmt" dir="ltr"><span class="lo">${fT(d.min)}</span><span class="rng"><i style="left:${Math.round((d.min-lo)/sp*100)}%;right:${Math.round((hi-d.max)/sp*100)}%"></i></span><b>${fT(d.max)}</b></span>
+    </div>`}).join('')}</div>`;
+}
 function drawDays(){const P=state.P,el=$('#dBody');if(!P||!el)return;el.innerHTML=daysHTML(P);
   el.querySelectorAll('.day').forEach(d=>d.addEventListener('click',()=>d.classList.toggle('open')))}
-function openDays(){drawDays();$('#ovD').classList.add('show');lockBg()}
+function openDays(open){drawDays();
+  if(open!=null){const d=$('#dBody').querySelector(`.day[data-i="${open}"]`);if(d){d.classList.add('open');setTimeout(()=>d.scrollIntoView({block:'nearest'}),50)}}
+$('#ovD').classList.add('show');lockBg()}
 function closeDays(){$('#ovD').classList.remove('show');lockBg()}
 state.chartOff=new Set(load('mm_chart_off')||[]);
 function drawChart(){

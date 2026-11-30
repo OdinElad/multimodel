@@ -303,6 +303,17 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .cf.off{opacity:.4;text-decoration:line-through}
 .cf.mean{cursor:default;background:none;border-style:dashed}
 #cBody .chart{width:100%;height:auto}
+/* 2.4.1: compact week on the main page */
+.dmini{padding:6px 16px 10px}
+.opener2{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;color:var(--txt);font:inherit;font-size:17px;font-weight:600;cursor:pointer;padding:12px 0 6px;text-align:start}
+.opener2 .chev{font-size:26px;line-height:1;opacity:.85}
+[dir=rtl] .opener2 .chev{transform:scaleX(-1)}
+.dm{display:grid;grid-template-columns:68px 30px minmax(0,1fr) 10px 104px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);cursor:pointer;font-size:15px}
+.dmn{font-weight:600;white-space:nowrap}.dmi{font-size:20px;text-align:center}
+.dmp{font-size:12px;overflow:hidden;color:var(--mut);white-space:nowrap}
+.dma{width:9px;height:9px;border-radius:50%}.dma.hi{background:#22c55e}.dma.md{background:#f59e0b}.dma.lo{background:#ef4444}
+.dmt{display:flex;align-items:center;gap:6px;justify-content:flex-end}.dmt{gap:5px}.dmt .lo{color:var(--mut);min-width:28px;text-align:right}.dmt b{min-width:28px}
+.rng{position:relative;flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.18)}.rng i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#7dd3fc,#fbbf24)}
 </style>
 </head>
 <body>
@@ -941,7 +952,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.4.0';
+const APP_VER='2.4.1';
 const APP_BUILD='2026-11-30'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1385,7 +1396,10 @@ function render(){
 
   ${tiles(P,nowW)}
 
-  <button class="card opener" id="openD"><span>📅 ${t('daysTitle')}</span><span class="chev">›</span></button>
+  <section class="card dmini">
+    <button class="opener2" id="openD"><span>📅 ${t('daysTitle')}</span><span class="chev">›</span></button>
+    ${miniDays(P)}
+  </section>
   <section class="card alerts">
     <h2>${t('alertsTitle')}</h2>
     <p class="sub">${t('alertsSub')} ${t('alertsAll',{n:PA.models.length})}</p>
@@ -1418,7 +1432,8 @@ function render(){
   </section>`;
   $('#app').innerHTML=html;
   state.P=P;
-  $('#openD').onclick=openDays;$('#openC').onclick=openChart;
+  $('#openD').onclick=()=>openDays();
+  document.querySelectorAll('.dm').forEach(el=>el.onclick=()=>openDays(+el.dataset.i));$('#openC').onclick=openChart;
   drawDays();drawChart();
   $('#addModel').onclick=$('#addModel2').onclick=openModels;
   stP=PA;drawStorm();
@@ -1446,9 +1461,25 @@ function daysHTML(P){
     </div>
 `;
 }
+// compact week on the main page: one line per day, tap opens the full screen
+function miniDays(P){
+  const {days,models}=P,one=models.length===1;
+  const lo=Math.min(...days.map(d=>d.min)),hi=Math.max(...days.map(d=>d.max)),sp=(hi-lo)||1;
+  return `<div class="dmlist">${days.map((d,i)=>{const c=wc(d.code),a=agree(d),snowy=isSnowDay(d);
+    const pr=one?(d.rainMax>=0.1?(snowy?'❄️':'💧')+' '+fR(d.rainMax):''):(d.rainN?(snowy?'❄️':'💧')+' '+d.rainN+'/'+d.nRain:'');
+    return `<div class="dm" data-i="${i}">
+      <span class="dmn">${esc(dayShort(d.date,i))}</span>
+      <span class="dmi">${c[0]}</span>
+      <span class="dmp">${pr}</span>
+      ${one?'':`<span class="dma ${a[0]}" title="${esc(a[1])}"></span>`}
+      <span class="dmt" dir="ltr"><span class="lo">${fT(d.min)}</span><span class="rng"><i style="left:${Math.round((d.min-lo)/sp*100)}%;right:${Math.round((hi-d.max)/sp*100)}%"></i></span><b>${fT(d.max)}</b></span>
+    </div>`}).join('')}</div>`;
+}
 function drawDays(){const P=state.P,el=$('#dBody');if(!P||!el)return;el.innerHTML=daysHTML(P);
   el.querySelectorAll('.day').forEach(d=>d.addEventListener('click',()=>d.classList.toggle('open')))}
-function openDays(){drawDays();$('#ovD').classList.add('show');lockBg()}
+function openDays(open){drawDays();
+  if(open!=null){const d=$('#dBody').querySelector(`.day[data-i="${open}"]`);if(d){d.classList.add('open');setTimeout(()=>d.scrollIntoView({block:'nearest'}),50)}}
+$('#ovD').classList.add('show');lockBg()}
 function closeDays(){$('#ovD').classList.remove('show');lockBg()}
 state.chartOff=new Set(load('mm_chart_off')||[]);
 function drawChart(){
