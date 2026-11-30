@@ -595,7 +595,23 @@ async function go(p){
 
 // ===== חלון בחירת מיקום: בחירה מרשימה ואישור =====
 let results=[],selected=null,active=-1,tmr,qid=0;
-function lockBg(){document.documentElement.classList.toggle('lock',!!document.querySelector('.ov.show'))}
+function lockBg(){document.documentElement.classList.toggle('lock',!!document.querySelector('.ov.show'));syncBack()}
+// Back button: every open screen gets a history entry, so Android "back" closes the screen instead of leaving the app
+var ovStack=[],ovDepth=0,ovSkip=0;
+if(history.state&&history.state.mmov)history.replaceState(null,'',location.href);
+function syncBack(){
+  const open=[...document.querySelectorAll('.ov.show')].map(e=>e.id);
+  ovStack=ovStack.filter(id=>open.includes(id));
+  open.forEach(id=>{if(!ovStack.includes(id)){ovStack.push(id);history.pushState({mmov:1},'',location.href);ovDepth++}});
+  const extra=ovDepth-ovStack.length;
+  if(extra>0){ovDepth-=extra;ovSkip++;history.go(-extra)}
+}
+addEventListener('popstate',()=>{
+  if(ovSkip>0){ovSkip--;return}
+  if(ovDepth>0)ovDepth--;
+  const id=ovStack.pop();if(id){const e=document.getElementById(id);if(e)e.classList.remove('show')}
+  lockBg();
+});
 addEventListener('pageshow',lockBg);document.addEventListener('visibilitychange',lockBg);document.addEventListener('click',()=>setTimeout(lockBg,0),true);
 function openPicker(){
   $('#ov').classList.add('show');lockBg();selected=null;$('#confirm').classList.remove('show');
