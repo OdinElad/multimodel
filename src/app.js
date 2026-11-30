@@ -536,9 +536,14 @@ function getPos1(timeout,hi,fresh){
 }
 // Network location first (fast); if it times out or is unavailable, try GPS once with a longer timeout
 async function getPos(timeout=12000,fresh=false){
-  try{return await getPos1(timeout,false,fresh)}
-  catch(e){if(e&&e.code===1)throw e;return await getPos1(Math.max(timeout,20000),true)}
+  const run=(async()=>{
+    try{return await getPos1(timeout,false,fresh)}
+    catch(e){if(e&&e.code===1)throw e;return await getPos1(Math.max(timeout,20000),true)}
+  })();
+  const cap=new Promise((_,rej)=>setTimeout(()=>rej({code:3}),timeout+25000));
+  return Promise.race([run,cap]);
 }
+async function geoState(){try{return (await navigator.permissions.query({name:'geolocation'})).state}catch(e){return null}}
 // Re-checks the position on start and whenever the app returns to the foreground.
 // Auto-detected place: switches by itself when the town changes. Place picked by hand: asks first.
 let locCheckAt=0,locBusy=false,locStay=null;
@@ -637,12 +642,12 @@ function choose(i){
 }
 function confirmSel(){
   if(!selected)return;
-  const p={name:selected.name,lat:+selected.lat,lon:+selected.lon,sub:selected.sub,auto:false};
+  const p={name:selected.name,lat:+selected.lat,lon:+selected.lon,sub:selected.sub,auto:!!selected.auto};
   const rec=(load('mm_recent')||[]).filter(r=>!(norm(r.name)===norm(p.name)&&km(r.lat,r.lon,p.lat,p.lon)<5));
   rec.unshift({name:p.name,lat:p.lat,lon:p.lon,sub:p.sub});store('mm_recent',rec.slice(0,5));
   closePicker();hideBanner();go(p);
 }
-function geoErrText(e){return e&&e.code===1?t('permDenied'):t('geoFail')}
+function geoErrText(e){return e&&e.code===1?t('permSteps'):e&&e.code===3?t('geoSlow'):t('geoFail')}
 
 
 // ===== התראות על מזג אוויר חריג (Web Push) =====
@@ -791,10 +796,12 @@ function wire(){
   $('#ok').addEventListener('click',confirmSel);
   $('#back').addEventListener('click',()=>{selected=null;$('#confirm').classList.remove('show');document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));$('#q').focus()});
   $('#geo').addEventListener('click',async()=>{
-    const b=$('#geo');b.disabled=true;b.textContent=t('detecting');
+    const b=$('#geo');
+    if(await geoState()==='denied'){$('#list').innerHTML=`<div class="hint">${t('permSteps')}</div>`;return}
+    b.disabled=true;b.textContent=t('detecting');
     try{
       const c=await getPos();const name=await reverseName(c.latitude,c.longitude);
-      selected={name,lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2),sub:t('detectedSub')};
+      selected={name,lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2),sub:t('detectedSub'),auto:true};
       results=[selected];renderList(results,'x');choose(0);
     }catch(e){$('#list').innerHTML=`<div class="hint">${geoErrText(e)}</div>`}
     finally{b.disabled=false;b.textContent=t('detectBtn')}
@@ -818,12 +825,25 @@ function wire(){
 }
 
 // ===== הפעלה =====
+// Offer once to follow the user's location (the permission prompt comes from tapping "yes")
+async function askFollow(){
+  const st=await geoState();if(st==='granted'||st==='denied'||!navigator.geolocation)return;
+  showBanner(`<div class="txt">${t('askLocQ')}</div><button class="btn" id="bLN">${t('notNow')}</button><button class="btn pri" id="bLY">${t('useLoc')}</button>`);
+  $('#bLN').onclick=()=>{store('mm_askloc_done',1);hideBanner()};
+  $('#bLY').onclick=async()=>{
+    store('mm_askloc_done',1);const b=$('#bLY');b.disabled=true;b.textContent=t('detecting');
+    try{const c=await getPos();const name=await reverseName(c.latitude,c.longitude);hideBanner();
+      go({name,lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2),auto:true})}
+    catch(e){showBanner(`<div class="txt">${geoErrText(e)}</div><button class="btn pri" id="bLOk">${t('done')}</button>`);$('#bLOk').onclick=hideBanner}
+  };
+}
 async function init(){
   applyPrefs();applyStatic();wire();setTimeout(()=>alertsPending().then(alertsHeal),3000);
   const saved=load('mm_place');
   if(saved){
     go(saved);
     recheckLoc(true);
+    if(!saved.auto&&!load('mm_askloc_done'))setTimeout(askFollow,1500);
     return;
   }
   $('#locName').textContent=t('locating');
