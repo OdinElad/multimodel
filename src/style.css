@@ -280,3 +280,12 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .skchip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);font-size:13px}
 .skchip.top{border-color:#86efac}
 .skdet summary{cursor:pointer;color:#cfe3ff;font-size:14px;padding:10px 0 0}
+/* 2.4.0: 7 days and the comparison chart open in their own screens */
+.card.opener{display:flex;width:100%;justify-content:space-between;align-items:center;cursor:pointer;color:var(--txt);font:inherit;font-size:17px;font-weight:600;text-align:start;padding:18px}
+.card.opener .chev{font-size:26px;line-height:1;opacity:.85}
+[dir=rtl] .card.opener .chev{transform:scaleX(-1)}
+.cfilter{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.cf{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:var(--txt);font:inherit;font-size:13px;cursor:pointer}
+.cf.off{opacity:.4;text-decoration:line-through}
+.cf.mean{cursor:default;background:none;border-style:dashed}
+#cBody .chart{width:100%;height:auto}

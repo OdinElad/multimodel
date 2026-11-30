@@ -268,26 +268,7 @@ function render(){
 
   ${tiles(P,nowW)}
 
-  <section class="card">
-    <h2>${t('daysTitle')}</h2>
-    <p class="sub">${t('daysSub')}</p>
-    <div class="days"${dnStyle(days)}>
-      ${days.map((d,i)=>{const a=agree(d);const c=wc(d.code);const snowy=isSnowDay(d);const pct=d.nRain?Math.round(d.rainN/d.nRain*100):0;return `
-      <div class="day" data-i="${i}">
-        <div><div class="dn">${dayLabel(d.date,i)}</div><div class="dd">${dmy(d.date)}</div></div>
-        <div class="ico">${c[0]}</div>
-        <div class="sum">${c[1]}${one?'':` · <span class="pill ${a[0]}" style="padding:1px 7px" title="${esc(t('confHint'))}">${a[1]}</span>`}<br>
-          <span class="m">${one?(d.rainMax>=0.1?t(snowy?'snowAmt':'rainAmt',{v:fR(d.rainMax)}):t('noRainD')):(d.nRain?t(snowy?'snowOf':'rainOf',{k:d.rainN,n:d.nRain}):'·')+(d.rainN?' · '+t('upTo',{v:fR(d.rainMax)}):'')}</span>
-          <div class="bar"><i style="width:${pct}%"></i></div></div>
-        <div class="tt" dir="ltr"><b>${fT(d.max)}</b> <span>${fT(d.min)}</span></div>
-        <div class="detail"><div class="tbl-wrap"><table>
-          <tr><th class="l">${t('model')}</th><th>${t('max')}</th><th>${t('min')}</th><th>${t('rainH')} (${rU()})</th><th>${t('gustH')} (${wU()})</th><th>${t('condH')}</th></tr>
-          ${d.per.map(x=>`<tr><td class="l"><span class="dot" style="background:${x.m.color}"></span> ${x.m.name}</td><td>${fT1(x.max)}</td><td>${fT1(x.min)}</td><td>${x.rain==null?'·':nR(x.rain)}</td><td>${x.gust==null?'·':Math.round(cW(x.gust))}</td><td>${wc(x.code??0)[0]}</td></tr>`).join('')}
-          ${one?'':`<tr class="cons"><td class="l">${t('mean')}</td><td>${fT1(d.max)}</td><td>${fT1(d.min)}</td><td>${d.nRain?nR(d.rainAvg):'·'}</td><td>${d.nWind?Math.round(cW(avg(d.per.filter(x=>x.gust!=null).map(x=>x.gust)))):'·'}</td><td>${c[0]}</td></tr>`}
-        </table></div></div>
-      </div>`}).join('')}
-    </div>
-  </section>
+  <button class="card opener" id="openD"><span>📅 ${t('daysTitle')}</span><span class="chev">›</span></button>
   <section class="card alerts">
     <h2>${t('alertsTitle')}</h2>
     <p class="sub">${t('alertsSub')} ${t('alertsAll',{n:PA.models.length})}</p>
@@ -309,17 +290,7 @@ function render(){
   <section class="card" id="skillCard">${state.skill===undefined?`<h2>${t('skillTitle')}</h2><p class="sub">${t('loading')}</p>`:skillHTML(state.skill)}</section>
 
 
-  <section class="card">
-    <h2>${t('chartTitle')}</h2>
-    <p class="sub">${t('chartSub')}</p>
-    <div class="tabs" id="tabs">
-      <button class="tab ${state.tab==='temp'?'on':''}" data-t="temp">${t('tabTemp')}</button>
-      <button class="tab ${state.tab==='rain'?'on':''}" data-t="rain">${t('tabRain')}</button>
-      <button class="tab ${state.tab==='gust'?'on':''}" data-t="gust">${t('tabGust')}</button>
-    </div>
-    <div id="chart">${chart(P)}</div>
-    <div class="legend">${models.map(m=>`<span${m.id===skillTop?' style="color:#fff;font-weight:700"':''}><i class="dot" style="background:${m.color}"></i>${m.id===skillTop?'⭐ ':''}${m.name}</span>`).join('')}${one?'':`<span><i class="dot" style="background:#fff"></i>${t('mean')}</span>`}</div>
-  </section>
+  <button class="card opener" id="openC"><span>📈 ${t('chartTitle')}</span><span class="chev">›</span></button>
 
 
   <section class="card">
@@ -329,17 +300,66 @@ function render(){
     <div class="models-info">${PA.models.map(m=>`<div class="mi"><b><span class="dot" style="background:${m.color}"></span>${m.flag} ${m.name}</b><span>${m.org}</span></div>`).join('')}</div>
   </section>`;
   $('#app').innerHTML=html;
-  document.querySelectorAll('.day').forEach(el=>el.addEventListener('click',()=>el.classList.toggle('open')));
-  document.querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>{state.tab=el.dataset.t;render()}));
+  state.P=P;
+  $('#openD').onclick=openDays;$('#openC').onclick=openChart;
+  drawDays();drawChart();
   $('#addModel').onclick=$('#addModel2').onclick=openModels;
   stP=PA;drawStorm();
+}
+
+// ===== 7 days and the comparison chart open in their own screens =====
+function daysHTML(P){
+  const {days,models}=P,one=models.length===1;
+  return `
+<div class="days"${dnStyle(days)}>
+      ${days.map((d,i)=>{const a=agree(d);const c=wc(d.code);const snowy=isSnowDay(d);const pct=d.nRain?Math.round(d.rainN/d.nRain*100):0;return `
+      <div class="day" data-i="${i}">
+        <div><div class="dn">${dayLabel(d.date,i)}</div><div class="dd">${dmy(d.date)}</div></div>
+        <div class="ico">${c[0]}</div>
+        <div class="sum">${c[1]}${one?'':` · <span class="pill ${a[0]}" style="padding:1px 7px" title="${esc(t('confHint'))}">${a[1]}</span>`}<br>
+          <span class="m">${one?(d.rainMax>=0.1?t(snowy?'snowAmt':'rainAmt',{v:fR(d.rainMax)}):t('noRainD')):(d.nRain?t(snowy?'snowOf':'rainOf',{k:d.rainN,n:d.nRain}):'·')+(d.rainN?' · '+t('upTo',{v:fR(d.rainMax)}):'')}</span>
+          <div class="bar"><i style="width:${pct}%"></i></div></div>
+        <div class="tt" dir="ltr"><b>${fT(d.max)}</b> <span>${fT(d.min)}</span></div>
+        <div class="detail"><div class="tbl-wrap"><table>
+          <tr><th class="l">${t('model')}</th><th>${t('max')}</th><th>${t('min')}</th><th>${t('rainH')} (${rU()})</th><th>${t('gustH')} (${wU()})</th><th>${t('condH')}</th></tr>
+          ${d.per.map(x=>`<tr><td class="l"><span class="dot" style="background:${x.m.color}"></span> ${x.m.name}</td><td>${fT1(x.max)}</td><td>${fT1(x.min)}</td><td>${x.rain==null?'·':nR(x.rain)}</td><td>${x.gust==null?'·':Math.round(cW(x.gust))}</td><td>${wc(x.code??0)[0]}</td></tr>`).join('')}
+          ${one?'':`<tr class="cons"><td class="l">${t('mean')}</td><td>${fT1(d.max)}</td><td>${fT1(d.min)}</td><td>${d.nRain?nR(d.rainAvg):'·'}</td><td>${d.nWind?Math.round(cW(avg(d.per.filter(x=>x.gust!=null).map(x=>x.gust)))):'·'}</td><td>${c[0]}</td></tr>`}
+        </table></div></div>
+      </div>`}).join('')}
+    </div>
+`;
+}
+function drawDays(){const P=state.P,el=$('#dBody');if(!P||!el)return;el.innerHTML=daysHTML(P);
+  el.querySelectorAll('.day').forEach(d=>d.addEventListener('click',()=>d.classList.toggle('open')))}
+function openDays(){drawDays();$('#ovD').classList.add('show');lockBg()}
+function closeDays(){$('#ovD').classList.remove('show');lockBg()}
+state.chartOff=new Set(load('mm_chart_off')||[]);
+function drawChart(){
+  const P=state.P,el=$('#cBody');if(!P||!el)return;
+  const on=P.models.filter(m=>!state.chartOff.has(m.id)),Q={...P,models:on.length?on:P.models};
+  const bst=bestId();
+  el.innerHTML=`<div class="tabs">${[['temp','tabTemp'],['rain','tabRain'],['gust','tabGust']].map(([k,l])=>`<button class="tab ${state.tab===k?'on':''}" data-t="${k}">${t(l)}</button>`).join('')}</div>
+    <p class="sub" style="margin:4px 0 0">${t('chartFilter')}</p>
+    <div class="cfilter">${P.models.map(m=>`<button class="cf${state.chartOff.has(m.id)?' off':''}" data-m="${m.id}"><i class="dot" style="background:${m.color}"></i>${m.id===bst?'⭐ ':''}${m.name}</button>`).join('')}
+      ${Q.models.length>1?`<span class="cf mean"><i class="dot" style="background:#fff"></i>${t('mean')}</span>`:''}</div>
+    <div id="chart">${chart(Q,true)}</div>`;
+  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.t;drawChart()});
+  el.querySelectorAll('.cf[data-m]').forEach(b=>b.onclick=()=>{const id=b.dataset.m,o=state.chartOff;
+    if(o.has(id))o.delete(id);else if(P.models.filter(m=>!o.has(m.id)).length>1)o.add(id);
+    store('mm_chart_off',[...o]);drawChart()});
+}
+function openChart(){drawChart();$('#ovC').classList.add('show');lockBg()}
+function closeChart(){$('#ovC').classList.remove('show');lockBg()}
+function wireSheets(){
+  $('#closeD').onclick=closeDays;$('#ovD').addEventListener('click',e=>{if(e.target.id==='ovD')closeDays()});
+  $('#closeC').onclick=closeChart;$('#ovC').addEventListener('click',e=>{if(e.target.id==='ovC')closeChart()});
 }
 
 function seriesRaw(P,m){const k=state.tab==='temp'?'temperature_2m':state.tab==='rain'?'precipitation':'wind_gusts_10m';return pick(P.H,k,m.id)||[]}
 const conv=v=>v==null?null:state.tab==='temp'?cT(v):state.tab==='rain'?cR(v):cW(v);
 
-function chart(P){
-  const W=720,Hh=240,pl=34,pr=8,pt=12,pb=28;
+function chart(P,big){
+  const W=big?Math.max(300,Math.min(720,Math.round(innerWidth-56))):720,Hh=big?Math.round(Math.min(320,W*0.75)):240,pl=34,pr=8,pt=12,pb=28;
   const N=P.H.time.length;
   const all=P.models.map(m=>seriesRaw(P,m).map(conv));
   const mean=P.H.time.map((_,i)=>{const v=all.map(a=>a[i]).filter(x=>x!=null);return v.length?avg(v):null});
@@ -352,7 +372,7 @@ function chart(P){
   let g='';
   for(let s=0;s<=4;s++){const v=lo+(hi-lo)*s/4;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#22305a" stroke-width="1"/><text x="${pl-5}" y="${y(v)+4}" fill="#8e9cc4" font-size="10" text-anchor="end">${state.tab==='rain'?(U.imp?Math.round(v*100)/100:r1(v)):Math.round(v)}</text>`}
   P.H.time.forEach((tm,i)=>{if(tm.endsWith('T00:00'))g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${pt}" y2="${Hh-pb}" stroke="#2c3c6c" stroke-dasharray="2 3"/>`;
-    if(tm.endsWith('T12:00'))g+=`<text x="${x(i)}" y="${Hh-8}" fill="#8e9cc4" font-size="11" text-anchor="middle">${esc(dayShort(tm.slice(0,10),Math.floor(i/24)))}</text>`});
+    if(tm.endsWith('T12:00'))g+=`<text x="${x(i)}" y="${Hh-8}" fill="#8e9cc4" font-size="11" text-anchor="middle">${esc(big?cap(wd(tm.slice(0,10),'short')):dayShort(tm.slice(0,10),Math.floor(i/24)))}</text>`});
   g+=`<line x1="${x(P.ni)}" x2="${x(P.ni)}" y1="${pt}" y2="${Hh-pb}" stroke="#4f9cf9" stroke-width="1.5"/><text x="${x(P.ni)}" y="${pt+9}" fill="#4f9cf9" font-size="10" text-anchor="middle">${t('now')}</text>`;
   const path=a=>{let d='',on=false;a.forEach((v,i)=>{if(v==null){on=false;return}d+=(on?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);on=true});return d};
   if(state.tab==='rain'){const bw=(W-pl-pr)/N;mean.forEach((v,i)=>{if(v&&v>cR(0.05))g+=`<rect x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" fill="#3b82f655"/>`})}
@@ -729,7 +749,7 @@ function rerenderAll(){
 }
 
 function wire(){
-  wireV2();
+  wireV2();wireSheets();
   $('#locBtn').addEventListener('click',openPicker);
   $('#close').addEventListener('click',closePicker);
   $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closePicker()});
