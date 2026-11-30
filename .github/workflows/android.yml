@@ -2,12 +2,18 @@ name: Build Android app
 
 on:
   workflow_dispatch:
+    inputs:
+      track:
+        description: 'Google Play track to upload to (alpha = closed testing; none = build only)'
+        default: alpha
   push:
     tags: ['v*']
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -39,6 +45,16 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/release/*.apk
+      - name: Upload to Google Play
+        # Needs the PLAY_SERVICE_ACCOUNT_JSON secret (service account github-upload@tahazit-play, testing tracks only)
+        if: ${{ env.PLAY_JSON != '' && (github.event.inputs.track || 'alpha') != 'none' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.odinelad.multimodel
+          releaseFiles: android/app/build/outputs/bundle/release/*.aab
+          track: ${{ github.event.inputs.track || 'alpha' }}
+          status: completed
       - name: Remove key
         if: always()
         run: rm -f android/app/upload.jks
