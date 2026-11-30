@@ -20,8 +20,8 @@
     "path": "./upload.jks",
     "alias": "upload"
   },
-  "appVersionName": "2.0.9",
-  "appVersionCode": 6,
+  "appVersionName": "2.1.0",
+  "appVersionCode": 7,
   "shortcuts": [],
   "generatorApp": "unknown",
   "webManifestUrl": "https://odinelad.github.io/multimodel/manifest.json",

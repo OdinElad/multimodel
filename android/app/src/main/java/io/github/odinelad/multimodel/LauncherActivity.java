@@ -15,6 +15,8 @@
  */
 package io.github.odinelad.multimodel;
 
+import android.Manifest;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -88,5 +90,39 @@ public class LauncherActivity
             // Without the version the app still opens normally.
         }
         return uri;
+    }
+
+    /*
+     * Location permission is asked here, by our own activity in the foreground, before Chrome opens.
+     * The location delegation library asks from a background service when the page requests the
+     * position, and Android 10+ blocks activity starts from the background on many phones, so that
+     * prompt never appeared and the page waited until its timeout.
+     * Asked at most twice (Android itself stops showing the dialog after the second "Don't allow").
+     */
+    private static final int REQ_LOCATION = 7;
+
+    private boolean hasLocationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    protected boolean shouldLaunchImmediately() {
+        if (hasLocationPermission()) return true;
+        SharedPreferences prefs = getSharedPreferences("tahazit", MODE_PRIVATE);
+        int asked = prefs.getInt("locationAsked", 0);
+        if (asked >= 2) return true;
+        prefs.edit().putInt("locationAsked", asked + 1).apply();
+        requestPermissions(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOCATION);
+        return false;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_LOCATION) launchTwa();
     }
 }
