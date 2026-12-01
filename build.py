@@ -9,3 +9,8 @@ import datetime
 out = ''.join(parts).replace('__BUILD__', datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'))
 (Path(__file__).parent / 'index.html').write_text(out, encoding='utf-8')
 print('index.html', len(out.encode()), 'bytes')
+
+# Guard: on 30.11.2026 sw.js was committed empty by mistake, which silently stopped every notification
+# (the push arrived but nothing showed it). Refuse to build if the service worker lost its push handler.
+_sw = (Path(__file__).parent / 'sw.js').read_text(encoding='utf-8')
+assert "addEventListener('push'" in _sw and 'showNotification' in _sw, 'sw.js is missing its push handler: notifications would not show'
