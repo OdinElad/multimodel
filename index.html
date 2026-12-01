@@ -957,8 +957,8 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.4.4';
-const APP_BUILD='2026-11-30'; // replaced by build.py with the build date (UTC)
+const APP_VER='2.4.5';
+const APP_BUILD='2026-12-01'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
   if(v&&/^[\w.\- ()]{1,40}$/.test(v)){sessionStorage.setItem('mm_apk',v);q.delete('apk');
@@ -1870,7 +1870,9 @@ async function sendTest(fresh){
   const b=$('#alertsTest');b.disabled=true;alertsMsg(t('aWorking'));
   try{
     let sub=await currentSub();
-    if(!sub){if(!(await alertsEnable()))return;sub=await currentSub()}   // subscription was lost (e.g. after an app update): renew it
+    // subscription lost, or the phone's notification permission was reset (e.g. the app was reinstalled from Google Play):
+    // ask again and renew, instead of sending a test the phone will silently drop
+    if(!sub||Notification.permission!=='granted'){if(!(await alertsEnable()))return;sub=await currentSub()}
     let j=await postSub({action:'test',endpoint:sub.endpoint}).catch(()=>null);
     if(j&&j.error==='not_found'){await sendSub(sub);j=await postSub({action:'test',endpoint:sub.endpoint}).catch(()=>null)}
     if(j&&(j.status===404||j.status===410)){ // the push service dropped this subscription (common after an app reinstall/update): make a fresh one
@@ -1891,7 +1893,8 @@ async function alertsHeal(){ // on startup: if alerts are on but the phone lost 
     if(Notification.permission==='granted'){await alertsEnable()}else{store('mm_alerts',false)}}catch(e){}
 }
 function alertsUI(){
-  const on=!!load('mm_alerts');const tg=$('#alertsTgl');if(!tg)return;
+  // alerts count as on only while the phone still allows notifications (a reinstall resets that permission)
+  const on=!!load('mm_alerts')&&pushOK()&&Notification.permission==='granted';const tg=$('#alertsTgl');if(!tg)return;
   tg.checked=on;$('#alertsTest').hidden=!on;
   if(on&&state.place)alertsMsg(t('alertsOn',{p:state.place.name}));else if(!pushOK())alertsMsg(t('alertsUnsupported'),1);else alertsMsg('');
 }
