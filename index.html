@@ -87,7 +87,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
 .qa b{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .qa span.t{color:#c9d3ef;font-size:13.5px;display:block;margin-top:3px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500}
-.pill.hi{background:#22c55e22;color:#6ee7a0}.pill.md{background:#f59e0b22;color:#fcd34d}.pill.lo{background:#ef444422;color:#fca5a5}
+.pill.hi{background:#22c55e22;color:#6ee7a0}.pill.md{background:#f59e0b22;color:#fcd34d}.pill.lt{background:#fb923c1a;color:#fed7aa}.pill.lo{background:#ef444422;color:#fca5a5}
 .now-models{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .nm{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:12px;display:flex;align-items:center;gap:6px}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
@@ -284,7 +284,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .card{background:rgba(14,38,92,.34);-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1);text-shadow:0 1px 2px rgba(8,24,60,.35)}
 .qa span.t,.al span,.hc .hh,.day .dd{color:var(--mut)}
 .pill{text-shadow:none}
-.pill.hi{background:#15803d;color:#fff}.pill.md{background:#b45309;color:#fff}.pill.lo{background:#b91c1c;color:#fff}
+.pill.hi{background:#15803d;color:#fff}.pill.md{background:#b45309;color:#fff}.pill.lt{background:#fdba74;color:#431407}.pill.lo{background:#b91c1c;color:#fff}
 .sc.ok,.sw.ok{color:#86efac}
 .sun{box-shadow:0 0 50px 16px #fbbf2433}
 .sky.cold .hills{filter:grayscale(.9) brightness(1.5)}
@@ -763,6 +763,8 @@ L.push(...L_EU);
 
 // Strings added in v2 (Tahazit). Order: he,en,ar,ru,zh,ja,fr,de,es,it,pt,nl,pl,uk
 const S2={
+likely:["כנראה","Likely","غالبًا","Скорее да","大概可以","おそらく可","Probablement","Wahrscheinlich","Probablemente","Probabilmente","Provavelmente","Waarschijnlijk","Raczej tak","Скоріше так"],
+runRainK:[" {k} מתוך {n} מודלים צופים גשם בשעה הזו."," {k} of {n} models forecast rain at that hour."," {k} من {n} نماذج تتوقع أمطارًا في تلك الساعة."," {k} из {n} моделей прогнозируют дождь в этот час.","{n}个模型中有{k}个预报该时段有雨。","{n}モデル中{k}モデルがこの時間に雨を予報しています。"," {k} modèles sur {n} prévoient de la pluie à cette heure."," {k} von {n} Modellen sagen für diese Stunde Regen voraus."," {k} de {n} modelos prevén lluvia a esa hora."," {k} modelli su {n} prevedono pioggia a quell'ora."," {k} de {n} modelos preveem chuva a essa hora."," {k} van de {n} modellen voorspellen regen op dat uur."," {k} z {n} modeli prognozuje deszcz o tej godzinie."," {k} з {n} моделей прогнозують дощ у цю годину."],
 byModelsNow:['לפי המודלים','By model','حسب النماذج','По моделям','各模型','モデル別','Par modèle','Nach Modell','Por modelo','Per modello','Por modelo','Per model','Według modeli','За моделями'],
 humid:['לחות','Humidity','الرطوبة','Влажность','湿度','湿度','Humidité','Feuchte','Humedad','Umidità','Umidade','Vochtigheid','Wilgotność','Вологість'],
 gustsUp:['משבים עד {v}','Gusts up to {v}','هبات حتى {v}','Порывы до {v}','阵风可达 {v}','最大瞬間 {v}','Rafales jusqu\'à {v}','Böen bis {v}','Ráfagas hasta {v}','Raffiche fino a {v}','Rajadas até {v}','Windstoten tot {v}','Porywy do {v}','Пориви до {v}'],
@@ -971,7 +973,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.2';
+const APP_VER='2.5.3';
 const APP_BUILD='2026-12-01'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1333,9 +1335,12 @@ function practical(P){
   for(let i=P.ni;i<Math.min(P.ni+24,T.length);i++){
     if(hr(i)<6||hr(i)>21)continue;const s=rs(i);if(majority(s))continue;
     const x=tm(i),w=wn(i)||0;if(x==null)continue;
-    const sc=Math.abs(x-16)+w/4+(s.k?5:0);if(sc<bs){bs=sc;best=i}}
+    const sc=Math.abs(x-16)+w/4+s.k*5;if(sc<bs){bs=sc;best=i}}
+  // צבע לפי כמה מודלים צופים גשם בשעה שנבחרה: 0 ירוק, 1 כתום בהיר, 2 ומעלה (בלי רוב) כתום
+  const rb=best<0?null:rs(best),runTxt=best<0?'':t('runYes',{d:dph(P,best),t:fmtH(T[best]),v:fT(tm(best)),w:fW(wn(best)||0)});
   out.push(['🏃',t('run'),...(best<0?['lo',t('no'),t('runNo')]:
-    ['hi',t('yes'),t('runYes',{d:dph(P,best),t:fmtH(T[best]),v:fT(tm(best)),w:fW(wn(best)||0)})])]);
+    rb.k===0?['hi',t('yes'),runTxt]:
+    [rb.k===1?'lt':'md',rb.k===1?t('likely'):t('maybe'),runTxt+t('runRainK',{k:rb.k,n:rb.n})])]);
   let sum=0,mh=0,tmin=Infinity;
   for(let i=P.ni;i<Math.min(P.ni+48,T.length);i++){sum+=hourStats(P,i,'precipitation',0).mean||0;if(majority(rs(i)))mh++;const x=tm(i);if(x!=null&&x<tmin)tmin=x}
   out.push(['🌱',t('garden'),...(tmin<=0?['lo',t('no'),t('gardenFrost',{v:fT(tmin)})]:sum>=5&&mh?['lo',t('no'),t('gardenNo',{v:fR(sum)})]:

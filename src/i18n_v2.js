@@ -1,5 +1,7 @@
 // Strings added in v2 (Tahazit). Order: he,en,ar,ru,zh,ja,fr,de,es,it,pt,nl,pl,uk
 const S2={
+likely:["כנראה","Likely","غالبًا","Скорее да","大概可以","おそらく可","Probablement","Wahrscheinlich","Probablemente","Probabilmente","Provavelmente","Waarschijnlijk","Raczej tak","Скоріше так"],
+runRainK:[" {k} מתוך {n} מודלים צופים גשם בשעה הזו."," {k} of {n} models forecast rain at that hour."," {k} من {n} نماذج تتوقع أمطارًا في تلك الساعة."," {k} из {n} моделей прогнозируют дождь в этот час.","{n}个模型中有{k}个预报该时段有雨。","{n}モデル中{k}モデルがこの時間に雨を予報しています。"," {k} modèles sur {n} prévoient de la pluie à cette heure."," {k} von {n} Modellen sagen für diese Stunde Regen voraus."," {k} de {n} modelos prevén lluvia a esa hora."," {k} modelli su {n} prevedono pioggia a quell'ora."," {k} de {n} modelos preveem chuva a essa hora."," {k} van de {n} modellen voorspellen regen op dat uur."," {k} z {n} modeli prognozuje deszcz o tej godzinie."," {k} з {n} моделей прогнозують дощ у цю годину."],
 byModelsNow:['לפי המודלים','By model','حسب النماذج','По моделям','各模型','モデル別','Par modèle','Nach Modell','Por modelo','Per modello','Por modelo','Per model','Według modeli','За моделями'],
 humid:['לחות','Humidity','الرطوبة','Влажность','湿度','湿度','Humidité','Feuchte','Humedad','Umidità','Umidade','Vochtigheid','Wilgotność','Вологість'],
 gustsUp:['משבים עד {v}','Gusts up to {v}','هبات حتى {v}','Порывы до {v}','阵风可达 {v}','最大瞬間 {v}','Rafales jusqu\'à {v}','Böen bis {v}','Ráfagas hasta {v}','Raffiche fino a {v}','Rajadas até {v}','Windstoten tot {v}','Porywy do {v}','Пориви до {v}'],

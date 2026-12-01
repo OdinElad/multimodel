@@ -177,9 +177,12 @@ function practical(P){
   for(let i=P.ni;i<Math.min(P.ni+24,T.length);i++){
     if(hr(i)<6||hr(i)>21)continue;const s=rs(i);if(majority(s))continue;
     const x=tm(i),w=wn(i)||0;if(x==null)continue;
-    const sc=Math.abs(x-16)+w/4+(s.k?5:0);if(sc<bs){bs=sc;best=i}}
+    const sc=Math.abs(x-16)+w/4+s.k*5;if(sc<bs){bs=sc;best=i}}
+  // צבע לפי כמה מודלים צופים גשם בשעה שנבחרה: 0 ירוק, 1 כתום בהיר, 2 ומעלה (בלי רוב) כתום
+  const rb=best<0?null:rs(best),runTxt=best<0?'':t('runYes',{d:dph(P,best),t:fmtH(T[best]),v:fT(tm(best)),w:fW(wn(best)||0)});
   out.push(['🏃',t('run'),...(best<0?['lo',t('no'),t('runNo')]:
-    ['hi',t('yes'),t('runYes',{d:dph(P,best),t:fmtH(T[best]),v:fT(tm(best)),w:fW(wn(best)||0)})])]);
+    rb.k===0?['hi',t('yes'),runTxt]:
+    [rb.k===1?'lt':'md',rb.k===1?t('likely'):t('maybe'),runTxt+t('runRainK',{k:rb.k,n:rb.n})])]);
   let sum=0,mh=0,tmin=Infinity;
   for(let i=P.ni;i<Math.min(P.ni+48,T.length);i++){sum+=hourStats(P,i,'precipitation',0).mean||0;if(majority(rs(i)))mh++;const x=tm(i);if(x!=null&&x<tmin)tmin=x}
   out.push(['🌱',t('garden'),...(tmin<=0?['lo',t('no'),t('gardenFrost',{v:fT(tmin)})]:sum>=5&&mh?['lo',t('no'),t('gardenNo',{v:fR(sum)})]:
