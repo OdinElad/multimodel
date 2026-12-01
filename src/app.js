@@ -768,20 +768,19 @@ function showBlocked(){ // only in the exact state: notifications off and Androi
   alertsMsg(t('aBlockedApp'),1);
 }
 let askTimer=null;
-// Android app 2.1.2 (versionCode 9) and later can open Tahazit's notification settings itself.
-const APK_CODE=(()=>{const m=APK_VER&&APK_VER.match(/\((\d+)\)/);return m?+m[1]:0})();
-const CAN_OPEN_SETTINGS=APK_CODE>=9;
+// Inside the Android app the page opens tahazit://notifications: the app (2.1.3+) shows Android's permission
+// dialog in the foreground, or opens Tahazit's notification screen when the dialog can no longer be shown.
+// On an older app version Chrome cannot find that screen and opens the app's Google Play page instead (update).
+const IN_APP=!!APK_VER;
 function askArrived(){
   const box=$('#alertsAsk');if(!box)return;box.hidden=true;clearTimeout(askTimer);
-  // Older app versions cannot fix anything from here, so they are not asked (no manual instructions, ever).
-  if(APK_VER&&!CAN_OPEN_SETTINGS)return;
   askTimer=setTimeout(()=>{box.hidden=false},6000);
 }
 async function answerArrived(yes){
   const box=$('#alertsAsk');if(box)box.hidden=true;clearTimeout(askTimer);
   if(yes){alertsMsg(t('aWorksOk'));return}
   // "No": the app opens what is needed itself, the user is never told to go through settings menus.
-  if(CAN_OPEN_SETTINGS){alertsMsg('');const f=$('#alertsFix');if(f){f.href=NOTIF_SETTINGS;f.hidden=false;f.click()}return}
+  if(IN_APP){alertsMsg('');const f=$('#alertsFix');if(f){f.href=NOTIF_SETTINGS;f.hidden=false;f.click()}return}
   // Website in a browser: ask the browser for the permission again (shows its own dialog when it still can).
   if(pushOK()&&Notification.permission!=='granted'){const ok=await alertsEnable();if(ok)await sendTest(true);return}
   alertsMsg(t('aFixWeb'),1); // browser only: the site cannot open the browser's settings
