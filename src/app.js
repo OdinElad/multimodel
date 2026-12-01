@@ -683,6 +683,7 @@ async function sendSub(sub){
 const syncSig=p=>[q2(p.lat),q2(p.lon),p.name,LANG,U.imp?1:0].join('|');
 async function alertsEnable(){
   if(!pushOK()){alertsMsg(t('alertsUnsupported'),1);return false}
+  if(NP_BLOCKED){showBlocked();return false}
   let perm=await Notification.requestPermission();
   // In the Android app the answer comes from the system dialog, and on the first request the browser can report it
   // a moment late. Re-read the permission briefly before treating it as refused.
@@ -754,6 +755,10 @@ async function sendTest(fresh){
 }
 // After a test is sent, ask whether it arrived. The page cannot see whether Android displayed it,
 // so on "no" the user gets the exact steps to turn notifications on (app or browser).
+function showBlocked(){ // only in the exact state: notifications off and Android will not ask again
+  const f=$('#alertsFix');if(f){f.href=NOTIF_SETTINGS;f.hidden=false}
+  alertsMsg(t('aBlockedApp'),1);
+}
 let askTimer=null;
 function askArrived(){
   const box=$('#alertsAsk');if(!box)return;box.hidden=true;clearTimeout(askTimer);
@@ -761,7 +766,7 @@ function askArrived(){
 }
 function answerArrived(yes){
   const box=$('#alertsAsk');if(box)box.hidden=true;clearTimeout(askTimer);
-  if(yes)alertsMsg(t('aWorksOk'));else alertsMsg(t(APK_VER?'aFixApp':'aFixWeb'),1);
+  if(yes)alertsMsg(t('aWorksOk'));else if(NP_BLOCKED)showBlocked();else alertsMsg(t(APK_VER?'aFixApp':'aFixWeb'),1);
 }
 async function alertsHeal(){ // on startup: if alerts are on but the phone lost its subscription, renew it quietly
   if(!load('mm_alerts')||!pushOK())return;
@@ -771,7 +776,8 @@ async function alertsHeal(){ // on startup: if alerts are on but the phone lost 
 function alertsUI(){
   // alerts count as on only while the phone still allows notifications (a reinstall resets that permission)
   const on=!!load('mm_alerts')&&pushOK()&&Notification.permission==='granted';const tg=$('#alertsTgl');if(!tg)return;
-  tg.checked=on;$('#alertsTest').hidden=!on;
+  tg.checked=on&&!NP_BLOCKED;$('#alertsTest').hidden=!on||NP_BLOCKED;const f=$('#alertsFix');if(f)f.hidden=true;
+  if(NP_BLOCKED&&load('mm_alerts')){showBlocked();return}
   if(on&&state.place)alertsMsg(t('alertsOn',{p:state.place.name}));else if(!pushOK())alertsMsg(t('alertsUnsupported'),1);else alertsMsg('');
 }
 

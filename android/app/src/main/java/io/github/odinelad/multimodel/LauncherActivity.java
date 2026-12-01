@@ -16,6 +16,7 @@
 package io.github.odinelad.multimodel;
 
 import android.Manifest;
+import android.app.NotificationManager;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
@@ -87,6 +88,9 @@ public class LauncherActivity
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? pi.getLongVersionCode() : pi.versionCode;
             uri = uri.buildUpon().appendQueryParameter("apk", pi.versionName + " (" + code + ")").build();
+            // Tell the page whether notifications are blocked in a way only the settings screen can fix
+            // (off, and Android will not show its dialog any more). Only then does the page offer that button.
+            uri = uri.buildUpon().appendQueryParameter("np", notificationsBlocked() ? "blocked" : "ok").build();
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {
             // Without the version the app still opens normally.
         }
@@ -111,6 +115,16 @@ public class LauncherActivity
     private boolean hasNotificationPermission() {
         if (Build.VERSION.SDK_INT < 33) return true; // before Android 13 notifications need no runtime permission
         return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean notificationsBlocked() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm == null || nm.areNotificationsEnabled()) return false; // minSdk 24, so always available
+        if (Build.VERSION.SDK_INT < 33) return true; // no dialog exists before Android 13: only settings can turn them on
+        int asked = getSharedPreferences("tahazit", MODE_PRIVATE).getInt("notifAsked", 0);
+        if (asked == 0) return false; // never asked yet: the dialog will be shown, not blocked
+        // After asking: blocked when we stop asking (2 times) or Android itself will not show the dialog again
+        return asked >= 2 || !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS);
     }
 
     /*

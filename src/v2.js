@@ -1,11 +1,18 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.4.6';
+const APP_VER='2.4.7';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
   if(v&&/^[\w.\- ()]{1,40}$/.test(v)){sessionStorage.setItem('mm_apk',v);q.delete('apk');
     history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);return v}
   return sessionStorage.getItem('mm_apk')}catch(e){return null}})();
+// Notification state from the Android launcher (?np=ok|blocked), fresh on every app launch.
+// "blocked" = off and Android will not show its dialog any more: only then the page offers the settings button.
+const NP_BLOCKED=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('np');
+  if(v==='ok'||v==='blocked'){sessionStorage.setItem('mm_np',v);q.delete('np');
+    history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}
+  return sessionStorage.getItem('mm_np')==='blocked'}catch(e){return false}})();
+const NOTIF_SETTINGS='intent://notifications#Intent;scheme=tahazit;package=io.github.odinelad.multimodel;end';
 const CONTACT='angel.elaad@gmail.com';
 function contactHref(){ // no location or personal data, only versions to help with bug reports
   const info=`\n\n\n${t('appName')} ${APP_VER}${APK_VER?' / Android '+APK_VER:''} / ${LANG}`;

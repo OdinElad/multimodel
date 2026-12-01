@@ -146,6 +146,8 @@ footer .made{cursor:default}
 .amsg.err{color:#fca5a5}
 .aask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;font-size:14px}
 .aask[hidden]{display:none}
+#alertsFix{display:block;text-align:center;text-decoration:none;margin:8px 0;background:#3b82f6;color:#fff;border-color:#3b82f6}
+#alertsFix[hidden]{display:none}
 .aask .btn.sm{width:auto;padding:8px 18px;margin:0}
 footer a.pp{color:#9cc3ff}
 
