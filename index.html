@@ -972,7 +972,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.4.7';
+const APP_VER='2.4.8';
 const APP_BUILD='2026-12-01'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1889,7 +1889,15 @@ async function alertsSync(force){ // update location, language and units on the 
   if(!force&&last&&last.sig===syncSig(p)&&Date.now()-last.at<7*864e5)return;
   try{const sub=await currentSub();if(sub)await sendSub(sub)}catch(e){}
 }
+// The server allows one test a minute. Instead of letting the user hit that limit (an error message),
+// the button simply stays disabled for that minute after a test is sent.
+let testLockUntil=0;
+function lockTest(){
+  testLockUntil=Date.now()+61000;const b=$('#alertsTest');if(b)b.disabled=true;
+  setTimeout(()=>{const x=$('#alertsTest');if(x&&Date.now()>=testLockUntil)x.disabled=false},61000);
+}
 async function sendTest(fresh){
+  if(Date.now()<testLockUntil)return;
   const b=$('#alertsTest');b.disabled=true;alertsMsg(t('aWorking'));
   try{
     let sub=await currentSub();
@@ -1904,11 +1912,11 @@ async function sendTest(fresh){
       if(!(await alertsEnable()))return;
       sub=await currentSub();j=sub?await postSub({action:'test',endpoint:sub.endpoint,retry:1}).catch(()=>null):null;
     }
-    if(j&&j.ok){alertsMsg(t(fresh?'aOnSent':'aSent',{p:state.place?state.place.name:''}));askArrived()}
-    else if(j&&j.error==='too_soon')alertsMsg(t('aTooSoon'),1);
+    if(j&&j.ok){alertsMsg(t(fresh?'aOnSent':'aSent',{p:state.place?state.place.name:''}));askArrived();lockTest()}
+    else if(j&&j.error==='too_soon'){alertsMsg(t('aSent'));askArrived();lockTest()} // a test went out less than a minute ago: no error, just wait for it
     else alertsMsg(t('aFail')+(j&&j.status?` (${j.status})`:''),1);
   }catch(e){alertsMsg(t('aFail'),1)}
-  finally{b.disabled=false}
+  finally{b.disabled=Date.now()<testLockUntil}
 }
 // After a test is sent, ask whether it arrived. The page cannot see whether Android displayed it,
 // so on "no" the user gets the exact steps to turn notifications on (app or browser).

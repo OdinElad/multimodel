@@ -732,7 +732,15 @@ async function alertsSync(force){ // update location, language and units on the 
   if(!force&&last&&last.sig===syncSig(p)&&Date.now()-last.at<7*864e5)return;
   try{const sub=await currentSub();if(sub)await sendSub(sub)}catch(e){}
 }
+// The server allows one test a minute. Instead of letting the user hit that limit (an error message),
+// the button simply stays disabled for that minute after a test is sent.
+let testLockUntil=0;
+function lockTest(){
+  testLockUntil=Date.now()+61000;const b=$('#alertsTest');if(b)b.disabled=true;
+  setTimeout(()=>{const x=$('#alertsTest');if(x&&Date.now()>=testLockUntil)x.disabled=false},61000);
+}
 async function sendTest(fresh){
+  if(Date.now()<testLockUntil)return;
   const b=$('#alertsTest');b.disabled=true;alertsMsg(t('aWorking'));
   try{
     let sub=await currentSub();
@@ -747,11 +755,11 @@ async function sendTest(fresh){
       if(!(await alertsEnable()))return;
       sub=await currentSub();j=sub?await postSub({action:'test',endpoint:sub.endpoint,retry:1}).catch(()=>null):null;
     }
-    if(j&&j.ok){alertsMsg(t(fresh?'aOnSent':'aSent',{p:state.place?state.place.name:''}));askArrived()}
-    else if(j&&j.error==='too_soon')alertsMsg(t('aTooSoon'),1);
+    if(j&&j.ok){alertsMsg(t(fresh?'aOnSent':'aSent',{p:state.place?state.place.name:''}));askArrived();lockTest()}
+    else if(j&&j.error==='too_soon'){alertsMsg(t('aSent'));askArrived();lockTest()} // a test went out less than a minute ago: no error, just wait for it
     else alertsMsg(t('aFail')+(j&&j.status?` (${j.status})`:''),1);
   }catch(e){alertsMsg(t('aFail'),1)}
-  finally{b.disabled=false}
+  finally{b.disabled=Date.now()<testLockUntil}
 }
 // After a test is sent, ask whether it arrived. The page cannot see whether Android displayed it,
 // so on "no" the user gets the exact steps to turn notifications on (app or browser).
