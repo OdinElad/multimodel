@@ -746,11 +746,22 @@ async function sendTest(fresh){
       if(!(await alertsEnable()))return;
       sub=await currentSub();j=sub?await postSub({action:'test',endpoint:sub.endpoint,retry:1}).catch(()=>null):null;
     }
-    if(j&&j.ok)alertsMsg(t(fresh?'aOnSent':'aSent',{p:state.place?state.place.name:''}));
+    if(j&&j.ok){alertsMsg(t(fresh?'aOnSent':'aSent',{p:state.place?state.place.name:''}));askArrived()}
     else if(j&&j.error==='too_soon')alertsMsg(t('aTooSoon'),1);
     else alertsMsg(t('aFail')+(j&&j.status?` (${j.status})`:''),1);
   }catch(e){alertsMsg(t('aFail'),1)}
   finally{b.disabled=false}
+}
+// After a test is sent, ask whether it arrived. The page cannot see whether Android displayed it,
+// so on "no" the user gets the exact steps to turn notifications on (app or browser).
+let askTimer=null;
+function askArrived(){
+  const box=$('#alertsAsk');if(!box)return;box.hidden=true;clearTimeout(askTimer);
+  askTimer=setTimeout(()=>{box.hidden=false},6000);
+}
+function answerArrived(yes){
+  const box=$('#alertsAsk');if(box)box.hidden=true;clearTimeout(askTimer);
+  if(yes)alertsMsg(t('aWorksOk'));else alertsMsg(t(APK_VER?'aFixApp':'aFixWeb'),1);
 }
 async function alertsHeal(){ // on startup: if alerts are on but the phone lost its subscription, renew it quietly
   if(!load('mm_alerts')||!pushOK())return;
@@ -773,7 +784,7 @@ function openSettings(){
   $('#aboutBox').innerHTML=aboutHTML();
   $('#ovS').classList.add('show');lockBg();alertsUI();
 }
-function closeSettings(){$('#ovS').classList.remove('show');lockBg()}
+function closeSettings(){$('#ovS').classList.remove('show');lockBg();const a=$('#alertsAsk');if(a)a.hidden=true;clearTimeout(askTimer)}
 
 function applyStatic(){
   document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
@@ -840,6 +851,8 @@ function wire(){
     tg.disabled=false;
   });
   $('#alertsTest').addEventListener('click',()=>sendTest(false));
+  $('#aYes').addEventListener('click',()=>answerArrived(true));
+  $('#aNo').addEventListener('click',()=>answerArrived(false));
   $('#doneS').addEventListener('click',closeSettings);
 }
 

@@ -144,6 +144,9 @@ footer .made{cursor:default}
 .alertsBox small{color:var(--mut);font-size:12.5px;line-height:1.5}
 .amsg{font-size:13px;color:#6ee7a0;min-height:0}
 .amsg.err{color:#fca5a5}
+.aask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;font-size:14px}
+.aask[hidden]{display:none}
+.aask .btn.sm{width:auto;padding:8px 18px;margin:0}
 footer a.pp{color:#9cc3ff}
 
 

@@ -28,6 +28,7 @@ import androidx.browser.customtabs.CustomTabsClient;
 
 import com.google.androidbrowserhelper.trusted.TwaLauncher;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -107,16 +108,36 @@ public class LauncherActivity
                 || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private boolean hasNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) return true; // before Android 13 notifications need no runtime permission
+        return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /*
+     * Notifications (Android 13+) are asked here too, in the foreground, for the same reason as location:
+     * the delegation library asks from a background service, which Android blocks, so the web page saw the
+     * permission as granted while Android dropped every notification (seen after reinstalling from Google Play).
+     * Each permission is asked at most twice; both are shown one after the other in a single request.
+     */
     @Override
     protected boolean shouldLaunchImmediately() {
-        if (hasLocationPermission()) return true;
         SharedPreferences prefs = getSharedPreferences("tahazit", MODE_PRIVATE);
-        int asked = prefs.getInt("locationAsked", 0);
-        if (asked >= 2) return true;
-        prefs.edit().putInt("locationAsked", asked + 1).apply();
-        requestPermissions(new String[]{
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOCATION);
+        List<String> ask = new ArrayList<>();
+        SharedPreferences.Editor ed = prefs.edit();
+        int locAsked = prefs.getInt("locationAsked", 0);
+        if (!hasLocationPermission() && locAsked < 2) {
+            ask.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            ask.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+            ed.putInt("locationAsked", locAsked + 1);
+        }
+        int notifAsked = prefs.getInt("notifAsked", 0);
+        if (!hasNotificationPermission() && notifAsked < 2) {
+            ask.add(Manifest.permission.POST_NOTIFICATIONS);
+            ed.putInt("notifAsked", notifAsked + 1);
+        }
+        if (ask.isEmpty()) return true;
+        ed.apply();
+        requestPermissions(ask.toArray(new String[0]), REQ_LOCATION);
         return false;
     }
 
