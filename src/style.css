@@ -49,6 +49,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
 .opt .ck{margin-inline-start:auto;color:var(--acc);font-size:18px;visibility:hidden}
 .opt.sel .ck{visibility:visible}
 .hint{color:var(--mut);font-size:13px;padding:14px;text-align:center}
+.diag{margin-top:10px;font:11px/1.4 monospace;opacity:.75;word-break:break-word;text-align:left}
 .confirm{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:11px;border-radius:13px;background:#4f9cf914;border:1px solid #4f9cf955}
 .confirm.show{display:flex}
 .confirm .txt{flex:1;font-size:14px;min-width:160px}

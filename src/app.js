@@ -531,19 +531,29 @@ async function reverseName(lat,lon){
   const geo=near?null:await loadGeo(); // offline or missing file: falls back to the Hebrew list or "My location"
   return resolveName({lang:LANG,cities:CITIES,geo,lat,lon,t});
 }
+// Temporary diagnostics (location detection in the Android app): what each attempt returned and when.
+// Shown under the error only in the Android app, so the cause can be read from a screenshot. No position is recorded.
+var geoDiag=[];
 function getPos1(timeout,hi,fresh){
+  const t0=Date.now();
   return new Promise((res,rej)=>{
-    if(!navigator.geolocation)return rej(new Error('nogeo'));
-    navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:hi,timeout,maximumAge:hi||fresh?0:600000});
+    if(!navigator.geolocation){geoDiag.push('nogeo');return rej(new Error('nogeo'))}
+    navigator.geolocation.getCurrentPosition(
+      p=>{geoDiag.push(`${hi?'gps':'net'}:ok ${((Date.now()-t0)/1000).toFixed(1)}s acc${Math.round(p.coords.accuracy||0)}`);res(p.coords)},
+      e=>{geoDiag.push(`${hi?'gps':'net'}:err${e&&e.code} ${((Date.now()-t0)/1000).toFixed(1)}s ${String(e&&e.message||'').slice(0,60)}`);rej(e)},
+      {enableHighAccuracy:hi,timeout,maximumAge:hi||fresh?0:600000});
   });
 }
+async function geoDiagStart(){geoDiag=[];let st='?';try{st=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){st='nq'}
+  geoDiag.push('perm:'+st,'apk:'+(typeof APK_VER!=='undefined'&&APK_VER||'-'),'ref:'+(document.referrer||'-').slice(0,40))}
+function geoDiagHtml(){return (typeof APK_VER!=='undefined'&&APK_VER)?`<div class="diag" dir="ltr">${esc(geoDiag.join(' | '))}</div>`:''}
 // Network location first (fast); if it times out or is unavailable, try GPS once with a longer timeout
 async function getPos(timeout=12000,fresh=false){
   const run=(async()=>{
     try{return await getPos1(timeout,false,fresh)}
     catch(e){if(e&&e.code===1)throw e;return await getPos1(Math.max(timeout,20000),true)}
   })();
-  const cap=new Promise((_,rej)=>setTimeout(()=>rej({code:3}),timeout+25000));
+  const cap=new Promise((_,rej)=>setTimeout(()=>{geoDiag.push('cap');rej({code:3})},timeout+25000));
   return Promise.race([run,cap]);
 }
 async function geoState(){try{return (await navigator.permissions.query({name:'geolocation'})).state}catch(e){return null}}
@@ -856,11 +866,12 @@ function wire(){
     const b=$('#geo');
     if(await geoState()==='denied'){$('#list').innerHTML=`<div class="hint">${t('permSteps')}</div>`;return}
     b.disabled=true;b.textContent=t('detecting');
+    await geoDiagStart();
     try{
       const c=await getPos();const name=await reverseName(c.latitude,c.longitude);
       selected={name,lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2),sub:t('detectedSub'),auto:true};
       results=[selected];renderList(results,'x');choose(0);
-    }catch(e){$('#list').innerHTML=`<div class="hint">${geoErrText(e)}</div>`}
+    }catch(e){$('#list').innerHTML=`<div class="hint">${geoErrText(e)}${geoDiagHtml()}</div>`}
     finally{b.disabled=false;b.textContent=t('detectBtn')}
   });
   $('#gear').addEventListener('click',openSettings);
