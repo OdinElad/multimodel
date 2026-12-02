@@ -20,7 +20,7 @@ Full:
 • מדידות אמת מתחנות: השירות המטאורולוגי בישראל, ותחנות METAR בעולם
 • התראה ערב קודם (בסביבות 20:00 שעון מקומי) על קור או חום חריגים לאזור שלך, ביחס לנורמה של המקום
 • 14 שפות, יחידות לפי אזור
-אפליקציה עצמאית, אינה שירות אזהרות רשמי. התראות Push נשלחות רק על חום או קור חריגים.
+אפליקציה עצמאית, אינה שירות אזהרות רשמי. התראות Push נשלחות כשצפוי מזג אוויר חריג או מסוכן. בישראל ההתראות מעבירות את האזהרות הכתומות והאדומות של השירות המטאורולוגי.
 חינמית, ללא פרסומות, קוד פתוח. נבנתה על ידי אלעד אלימלך.
 
 ## English (en-US)
@@ -32,7 +32,7 @@ Tahazit compares five forecast models (ECMWF, GFS, ICON, UKMO, Météo-France) a
 • Live station observations (Israel Meteorological Service, and METAR worldwide)
 • An evening-before alert (about 20:00 local time) when tomorrow looks unusually cold or hot for your area, compared with its normal climate
 • 14 languages, units by region
-An independent app, not an official warning service. Push notifications are sent only for unusual heat or cold.
+An independent app, not an official warning service. Push notifications are sent when unusual or dangerous weather is expected. In Israel they pass on the orange and red warnings of the Israel Meteorological Service.
 Free, no ads, open source. Built by Elad Elimelech.
 
 ## Русский (ru-RU)
