@@ -548,7 +548,7 @@ async function getPos(timeout=12000,fresh=false){
 }
 async function geoState(){try{return (await navigator.permissions.query({name:'geolocation'})).state}catch(e){return null}}
 // Re-checks the position on start and whenever the app returns to the foreground.
-// Auto-detected place: switches by itself when the town changes. Place picked by hand: asks first.
+// On opening: always switches to where the phone is. Back from background: auto place switches by itself, a place picked by hand asks first.
 let locCheckAt=0,locBusy=false,locStay=null;
 async function recheckLoc(fromStart){
   const saved=state.place;if(!saved||locBusy)return;
@@ -564,7 +564,8 @@ async function recheckLoc(fromStart){
     const name=await reverseName(c.latitude,c.longitude);
     if(state.place!==saved)return; // the user changed place meanwhile
     const np={name,lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2),auto:true};
-    if(saved.auto){if(name!==saved.name||d>=5){hideBanner();go(np)}return}
+    // On opening the app the place always follows the phone (also a place picked by hand), with no question
+    if(saved.auto||fromStart){if(name!==saved.name||d>=5){hideBanner();go(np)}return}
     if(d>=5&&name!==saved.name&&name!==locStay){
       showBanner(`<div class="txt">${t('movedQ',{p:esc(name)})}</div><button class="btn" id="bNo">${t('stay')}</button><button class="btn pri" id="bYes">${t('switchYes')}</button>`);
       $('#bYes').onclick=()=>{hideBanner();go(np)};
