@@ -56,7 +56,7 @@ run_case() {
   fi
 }
 
-ACCEPT='tap_text "Turn on|OK|Agree|Turn On|Allow|While using the app|Only this time"'
+ACCEPT='tap_text "Turn on|OK|Agree|Allow|While using the app|Allow only while using the app|Only this time"'
 
 # 1. Button, permission granted, location on: position rounded to 2 decimals
 loc_on; fix

@@ -169,7 +169,10 @@ public class LocationActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQ_RESOLVE) return;
         note(resultCode == RESULT_OK ? "set:on" : "set:no");
-        afterSettings();
+        // "Turn on" accepted: search at once. Android may still report the providers as off for a moment
+        // (seen on an Android 14 emulator), so this does not check them; LocFetcher listens to both anyway.
+        if (resultCode == RESULT_OK) fetch();
+        else afterSettings();
     }
 
     /** After the dialog: try whenever any provider is on (GPS can work without Google accuracy). */

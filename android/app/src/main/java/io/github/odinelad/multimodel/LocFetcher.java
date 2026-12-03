@@ -169,11 +169,19 @@ final class LocFetcher {
                 @Override public void onProviderEnabled(String p) { }
                 @Override public void onProviderDisabled(String p) { }
             };
+            // Registered even while a provider looks off: right after Google's "turn on" dialog Android can
+            // still report it off for a moment, and a registered listener starts receiving as soon as it is on.
             try {
-                if (net) lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000, 0, lmCb, Looper.getMainLooper());
-                if (gps && fineOk) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, lmCb, Looper.getMainLooper());
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000, 0, lmCb, Looper.getMainLooper());
             } catch (SecurityException | IllegalArgumentException e) {
-                note("lm:ex:" + e.getClass().getSimpleName());
+                note("lmnet:ex:" + e.getClass().getSimpleName());
+            }
+            if (fineOk) {
+                try {
+                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, lmCb, Looper.getMainLooper());
+                } catch (SecurityException | IllegalArgumentException e) {
+                    note("lmgps:ex:" + e.getClass().getSimpleName());
+                }
             }
         }
     }
