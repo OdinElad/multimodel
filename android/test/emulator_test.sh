@@ -1,0 +1,100 @@
+#!/bin/bash
+# Emulator test for the app's own location (2.1.7). Runs on GitHub Actions (android-test.yml).
+# The debug APK logs the URL it opens ("Tahazit: launch ..."); each case checks the fragment in it.
+set -u
+PKG=io.github.odinelad.multimodel
+APK=android/app/build/outputs/apk/debug/app-debug.apk
+FAIL=0
+API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+echo "API $API"
+
+adb install -r -g "$APK" || { echo "install failed"; exit 1; }
+
+loc_on() {
+  adb shell cmd location set-location-enabled true 2>/dev/null
+  adb shell settings put secure location_providers_allowed +gps 2>/dev/null
+  adb shell settings put secure location_providers_allowed +network 2>/dev/null
+}
+loc_off() {
+  adb shell cmd location set-location-enabled false 2>/dev/null
+  adb shell settings put secure location_providers_allowed -gps 2>/dev/null
+  adb shell settings put secure location_providers_allowed -network 2>/dev/null
+}
+fix() { for i in 1 2 3; do adb emu geo fix 34.8612 32.3291 >/dev/null; sleep 1; done; }
+
+# Taps a button whose text matches (uiautomator), used for Google's "turn on location" dialog
+tap_text() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  local xml; xml=$(adb shell cat /sdcard/ui.xml 2>/dev/null)
+  local b; b=$(echo "$xml" | tr '>' '\n' | grep -iE "text=\"($1)\"" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1)
+  [ -z "$b" ] && return 1
+  local n; n=($(echo "$b" | grep -oE '[0-9]+'))
+  adb shell input tap $(( (n[0]+n[2])/2 )) $(( (n[1]+n[3])/2 ))
+  echo "  tapped: $1"
+}
+
+# run_case NAME START_CMD EXPECT_REGEX [ACTION_WHILE_WAITING]
+run_case() {
+  local name=$1 start=$2 expect=$3 action=${4:-}
+  adb shell am force-stop $PKG
+  adb shell input keyevent KEYCODE_HOME
+  sleep 1
+  adb logcat -c
+  echo "== $name"
+  adb shell $start >/dev/null
+  local line=""
+  for i in $(seq 1 40); do
+    sleep 1
+    line=$(adb logcat -d -s Tahazit:I | grep "launch " | tail -1)
+    [ -n "$line" ] && break
+    if [ -n "$action" ] && [ $((i % 3)) -eq 0 ]; then eval "$action"; fi
+  done
+  echo "  $line"
+  if echo "$line" | grep -qE "$expect"; then echo "  PASS"; else echo "  FAIL (expected $expect)"; FAIL=1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -20; fi
+  if adb logcat -d | grep -A12 "FATAL EXCEPTION" | grep -qE "odinelad.multimodel\.(LocFetcher|LocationActivity|LauncherActivity)"; then
+    echo "  CRASH in our code:"; adb logcat -d | grep -A25 "FATAL EXCEPTION"; FAIL=1
+  fi
+}
+
+ACCEPT='tap_text "Turn on|OK|Agree|Turn On|Allow|While using the app|Only this time"'
+
+# 1. Button, permission granted, location on: position rounded to 2 decimals
+loc_on; fix
+run_case "button ok" "am start -a android.intent.action.VIEW -d tahazit://location" "#loc=32\.33,34\.86&via=btn&d=.*perm:fine" "$ACCEPT"
+
+# 2. Icon start: fresh fix passed on open
+fix
+run_case "icon open ok" "am start -n $PKG/.EntryActivity" "#loc=32\.33,34\.86&via=open"
+
+# 3. Location off, icon start: no wait, reported as off
+loc_off; sleep 2
+run_case "icon open off" "am start -n $PKG/.EntryActivity" "#locerr=off&via=open"
+
+# 4. Location off, button: Google's dialog appears; tapping "turn on" must lead to a position
+run_case "button off -> dialog -> on" "am start -a android.intent.action.VIEW -d tahazit://location" "#loc=32\.33,34\.86&via=btn.*set:ask" "fix >/dev/null; $ACCEPT"
+loc_on
+
+# 5. Location off, button, dialog refused (back): reported as off
+loc_off; sleep 2
+run_case "button off -> refused" "am start -a android.intent.action.VIEW -d tahazit://location" "#locerr=off&via=btn" "adb shell input keyevent KEYCODE_BACK"
+loc_on; fix
+
+# 6. Permission revoked, button: Android's dialog, allowing it leads to a position
+adb shell pm revoke $PKG android.permission.ACCESS_FINE_LOCATION
+adb shell pm revoke $PKG android.permission.ACCESS_COARSE_LOCATION
+adb shell pm clear-permission-flags $PKG android.permission.ACCESS_FINE_LOCATION user-set user-fixed 2>/dev/null
+adb shell pm clear-permission-flags $PKG android.permission.ACCESS_COARSE_LOCATION user-set user-fixed 2>/dev/null
+adb shell run-as $PKG rm -f shared_prefs/tahazit.xml 2>/dev/null
+run_case "button no permission -> allow" "am start -a android.intent.action.VIEW -d tahazit://location" "#loc=32\.33,34\.86&via=btn.*ask" "fix >/dev/null; $ACCEPT"
+
+# 7. Permission revoked, button, refused: reported as denied
+adb shell pm revoke $PKG android.permission.ACCESS_FINE_LOCATION
+adb shell pm revoke $PKG android.permission.ACCESS_COARSE_LOCATION
+adb shell pm clear-permission-flags $PKG android.permission.ACCESS_FINE_LOCATION user-set user-fixed 2>/dev/null
+adb shell pm clear-permission-flags $PKG android.permission.ACCESS_COARSE_LOCATION user-set user-fixed 2>/dev/null
+adb shell run-as $PKG rm -f shared_prefs/tahazit.xml 2>/dev/null
+run_case "button no permission -> refused" "am start -a android.intent.action.VIEW -d tahazit://location" "#locerr=denied&via=btn" "tap_text \"Don.t allow|Deny|DENY\""
+
+echo
+[ $FAIL -eq 0 ] && echo "ALL PASS" || echo "SOME FAILED"
+exit $FAIL

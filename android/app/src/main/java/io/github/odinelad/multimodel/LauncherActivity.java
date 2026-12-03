@@ -24,6 +24,13 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.content.pm.ApplicationInfo;
+import android.util.Log;
+import android.view.Gravity;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import androidx.browser.customtabs.CustomTabsClient;
 
@@ -94,7 +101,64 @@ public class LauncherActivity
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {
             // Without the version the app still opens normally.
         }
+        // Position found by the app itself (2.1.7), handed to the page in the fragment (never sent to a server)
+        if (launchFragment != null) uri = uri.buildUpon().encodedFragment(launchFragment).build();
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) Log.i("Tahazit", "launch " + uri);
         return uri;
+    }
+
+    /*
+     * Location for the page, found by the app (2.1.7). Chrome's location delegation did not deliver a
+     * position on some phones, so the app gets it from Android itself and passes it in the address fragment:
+     *  - after "detect my location" (LocationActivity keeps its result and restarts the app here), or
+     *  - on every start from the icon: a fix up to 2 minutes old, or a fresh one, waiting at most 4 seconds
+     *    with the splash screen shown. Without a fix the app opens normally with the saved place.
+     */
+    private String launchFragment;
+    private boolean launched;
+    private LocFetcher openFetch;
+
+    private void launchOnce() {
+        if (launched) return;
+        launched = true;
+        launchTwa();
+    }
+
+    /** Starts the open-time search; false when there is nothing to wait for (launch now). */
+    private boolean startOpenFetch() {
+        if (!LocFetcher.granted(this)) { launchFragment = LocationActivity.errFragment("noperm", "open", ""); return false; }
+        if (!LocFetcher.anyOn(this)) { launchFragment = LocationActivity.errFragment("off", "open", "gps:0,net:0"); return false; }
+        showSplash();
+        openFetch = new LocFetcher(this, 4000, 120000, false, (loc, d) -> {
+            launchFragment = loc != null ? LocationActivity.okFragment(loc, "open", d)
+                    : LocationActivity.errFragment("nofix", "open", d);
+            launchOnce();
+        });
+        // Posted, so a result is never delivered while the library is still inside onCreate
+        new Handler(Looper.getMainLooper()).post(() -> { if (!isFinishing()) openFetch.start(); });
+        return true;
+    }
+
+    /** Same look as the splash screen that follows, so the short wait looks like a normal start. */
+    private void showSplash() {
+        try {
+            FrameLayout root = new FrameLayout(this);
+            root.setBackgroundColor(getResources().getColor(R.color.backgroundColor));
+            ImageView img = new ImageView(this);
+            img.setImageResource(R.drawable.splash);
+            img.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            root.addView(img, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            setContentView(root);
+        } catch (RuntimeException e) {
+            // Only cosmetic
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (openFetch != null) openFetch.cancel();
+        super.onDestroy();
     }
 
     /*
@@ -135,6 +199,9 @@ public class LauncherActivity
      */
     @Override
     protected boolean shouldLaunchImmediately() {
+        // Back from "detect my location": hand over its result and open at once
+        launchFragment = LocationActivity.takeResult(this);
+        if (launchFragment != null) { launched = true; return true; }
         SharedPreferences prefs = getSharedPreferences("tahazit", MODE_PRIVATE);
         List<String> ask = new ArrayList<>();
         SharedPreferences.Editor ed = prefs.edit();
@@ -149,7 +216,11 @@ public class LauncherActivity
             ask.add(Manifest.permission.POST_NOTIFICATIONS);
             ed.putInt("notifAsked", notifAsked + 1);
         }
-        if (ask.isEmpty()) return true;
+        if (ask.isEmpty()) {
+            if (startOpenFetch()) return false;
+            launched = true;
+            return true;
+        }
         ed.apply();
         requestPermissions(ask.toArray(new String[0]), REQ_LOCATION);
         return false;
@@ -158,6 +229,6 @@ public class LauncherActivity
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_LOCATION) launchTwa();
+        if (requestCode == REQ_LOCATION && !launched && !startOpenFetch()) launchOnce();
     }
 }
