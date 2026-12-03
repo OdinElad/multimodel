@@ -40,12 +40,15 @@ run_case() {
   adb shell input keyevent KEYCODE_HOME
   sleep 1
   adb logcat -c
+  # A marker per case: only lines after it count (logcat -c is not always done in time on older Android)
+  local mark="MARK-$RANDOM-$RANDOM"
+  adb shell log -t Tahazit -p i "$mark"
   echo "== $name"
   adb shell $start >/dev/null
   local line=""
   for i in $(seq 1 40); do
     sleep 1
-    line=$(adb logcat -d -s Tahazit:I | grep "launch " | tail -1)
+    line=$(adb logcat -d -s Tahazit:I | sed -n "/$mark/,\$p" | grep "launch " | tail -1)
     [ -n "$line" ] && break
     if [ -n "$action" ] && [ $((i % 3)) -eq 0 ]; then eval "$action"; fi
   done
