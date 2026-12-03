@@ -320,6 +320,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .dma{width:9px;height:9px;border-radius:50%}.dma.hi{background:#22c55e}.dma.md{background:#f59e0b}.dma.lo{background:#ef4444}
 .dmt{display:flex;align-items:center;gap:6px;justify-content:flex-end}.dmt{gap:5px}.dmt .lo{color:var(--mut);min-width:28px;text-align:right}.dmt b{min-width:28px}
 .rng{position:relative;flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.18)}.rng i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#7dd3fc,#fbbf24)}
+#apkUpd{bottom:72px;width:min(92vw,460px)}#apkUpd span{flex:1}#apkUpd a.btn{text-decoration:none}
 </style>
 </head>
 <body>
@@ -809,6 +810,8 @@ stHeavy:['גשם כבד','Heavy rain','أمطار غزيرة','Сильный д
 stDet:['{m}, {d}: מקסימום {x}, מינימום {n}, גשם {r}, משבים עד {g}, אנרגיית סערה (CAPE) {c}.','{m}, {d}: high {x}, low {n}, rain {r}, gusts up to {g}, storm energy (CAPE) {c}.','{m}، {d}: العظمى {x}، الصغرى {n}، أمطار {r}، هبات حتى {g}، طاقة العواصف (CAPE) {c}.','{m}, {d}: макс {x}, мин {n}, дождь {r}, порывы до {g}, энергия гроз (CAPE) {c}.','{m}，{d}：最高 {x}，最低 {n}，降雨 {r}，阵风最大 {g}，风暴能量 (CAPE) {c}。','{m}、{d}: 最高 {x}、最低 {n}、雨 {r}、最大瞬間風速 {g}、嵐のエネルギー (CAPE) {c}。','{m}, {d} : max {x}, min {n}, pluie {r}, rafales jusqu\'à {g}, énergie orageuse (CAPE) {c}.','{m}, {d}: Max {x}, Min {n}, Regen {r}, Böen bis {g}, Gewitterenergie (CAPE) {c}.','{m}, {d}: máx {x}, mín {n}, lluvia {r}, rachas hasta {g}, energía de tormenta (CAPE) {c}.','{m}, {d}: max {x}, min {n}, pioggia {r}, raffiche fino a {g}, energia temporalesca (CAPE) {c}.','{m}, {d}: máx {x}, mín {n}, chuva {r}, rajadas até {g}, energia de tempestade (CAPE) {c}.','{m}, {d}: max {x}, min {n}, regen {r}, windstoten tot {g}, onweersenergie (CAPE) {c}.','{m}, {d}: maks. {x}, min. {n}, deszcz {r}, porywy do {g}, energia burzowa (CAPE) {c}.','{m}, {d}: макс {x}, мін {n}, дощ {r}, пориви до {g}, енергія гроз (CAPE) {c}.'],
 stNoData:['אין נתונים למודל הזה ביום הזה.','No data for this model on this day.','لا توجد بيانات لهذا النموذج في هذا اليوم.','Нет данных этой модели на этот день.','该模型当天无数据。','このモデルのこの日のデータはありません。','Pas de données pour ce modèle ce jour-là.','Keine Daten für dieses Modell an diesem Tag.','No hay datos de este modelo para este día.','Nessun dato per questo modello in questo giorno.','Sem dados deste modelo neste dia.','Geen gegevens voor dit model op deze dag.','Brak danych tego modelu na ten dzień.','Немає даних цієї моделі на цей день.'],
 updReady:['יש גרסה חדשה של האפליקציה.','A new version of the app is available.','يتوفر إصدار جديد من التطبيق.','Доступна новая версия приложения.','应用有新版本。','アプリの新しいバージョンがあります。','Une nouvelle version de l\'application est disponible.','Eine neue Version der App ist verfügbar.','Hay una nueva versión de la app.','È disponibile una nuova versione dell\'app.','Há uma nova versão da app.','Er is een nieuwe versie van de app.','Dostępna jest nowa wersja aplikacji.','Доступна нова версія застосунку.'],
+apkUpd:['גרסה חדשה של האפליקציה זמינה ב-Google Play.','A new version of the app is available on Google Play.','يتوفر إصدار جديد من التطبيق على Google Play.','В Google Play доступна новая версия приложения.','Google Play 上有应用的新版本。','Google Play にアプリの新しいバージョンがあります。','Une nouvelle version de l\'application est disponible sur Google Play.','Eine neue Version der App ist bei Google Play verfügbar.','Hay una nueva versión de la app en Google Play.','Su Google Play è disponibile una nuova versione dell\'app.','Há uma nova versão da app no Google Play.','Er is een nieuwe versie van de app in Google Play.','W Google Play dostępna jest nowa wersja aplikacji.','У Google Play доступна нова версія застосунку.'],
+apkUpdBtn:['עדכן','Update','تحديث','Обновить','更新','更新','Mettre à jour','Aktualisieren','Actualizar','Aggiorna','Atualizar','Bijwerken','Aktualizuj','Оновити'],
 updBtn:['רענן','Refresh','تحديث','Обновить','刷新','更新','Actualiser','Aktualisieren','Actualizar','Aggiorna','Atualizar','Vernieuwen','Odśwież','Оновити'],
 aWorking:["רגע...", "One moment...", "لحظة...", "Секунду...", "请稍候...", "少々お待ちください...", "Un instant...", "Einen Moment...", "Un momento...", "Un attimo...", "Um momento...", "Even geduld...", "Chwileczkę...", "Хвилинку..."],
 aOnSent:["✅ ההתראות הופעלו עבור {p}. שלחנו לטלפון התראת בדיקה, היא אמורה להגיע תוך כמה שניות.", "✅ Alerts are on for {p}. We sent a test notification to your phone; it should arrive within seconds.", "✅ تم تفعيل التنبيهات لـ {p}. أرسلنا إشعارًا تجريبيًا إلى هاتفك، وسيصل خلال ثوانٍ.", "✅ Предупреждения включены для {p}. Мы отправили тестовое уведомление, оно придёт через несколько секунд.", "✅ 已为 {p} 开启预警。我们已向手机发送测试通知，几秒内应会收到。", "✅ {p} の警報をオンにしました。テスト通知を送信しました。数秒で届くはずです。", "✅ Alertes activées pour {p}. Nous avons envoyé une notification de test, elle devrait arriver dans quelques secondes.", "✅ Warnungen für {p} sind an. Wir haben eine Testbenachrichtigung gesendet, sie sollte in Sekunden ankommen.", "✅ Alertas activadas para {p}. Enviamos una notificación de prueba; debería llegar en segundos.", "✅ Avvisi attivati per {p}. Abbiamo inviato una notifica di prova, dovrebbe arrivare in pochi secondi.", "✅ Alertas ativados para {p}. Enviámos uma notificação de teste; deve chegar em segundos.", "✅ Waarschuwingen staan aan voor {p}. We hebben een testmelding gestuurd, die binnen enkele seconden aankomt.", "✅ Ostrzeżenia włączone dla {p}. Wysłaliśmy powiadomienie testowe, powinno dotrzeć w ciągu kilku sekund.", "✅ Попередження увімкнено для {p}. Ми надіслали тестове сповіщення, воно має прийти за кілька секунд."],
@@ -974,7 +977,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.7';
+const APP_VER='2.5.8';
 const APP_BUILD='2026-12-03'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1149,6 +1152,22 @@ function showUpd(){
   d.innerHTML=`<span>${t('updReady')}</span><button class="btn pri">${t('updBtn')}</button>`;
   d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d);
 }
+// --- "Update the Android app" banner: only inside an app older than the newest one on Google Play ---
+const APK_LATEST=14; // versionCode of the newest release on Google Play; raise it with every new APK
+const PLAY_URL='intent://details?id=io.github.odinelad.multimodel#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=io.github.odinelad.multimodel')+';end';
+function apkOld(){
+  const m=/\((\d+)\)/.exec(APK_VER||'');if(m)return +m[1]<APK_LATEST;
+  try{ // very old apps do not pass ?apk=, but Chrome marks the start from the app in document.referrer
+    if(/^android-app:\/\/io\.github\.odinelad\.multimodel/.test(document.referrer))sessionStorage.setItem('mm_twa','1');
+    return sessionStorage.getItem('mm_twa')==='1'}catch(e){return false}}
+function showApkUpd(){
+  try{if(!apkOld()||$('#apkUpd')||Date.now()-(+localStorage.getItem('mm_apkupd_x')||0)<864e5)return}catch(e){return}
+  const d=document.createElement('div');d.id='apkUpd';d.className='upd';
+  d.innerHTML=`<span>${t('apkUpd')}</span><a class="btn pri" href="${PLAY_URL}">${t('apkUpdBtn')}</a><button class="btn" aria-label="✕">✕</button>`;
+  d.querySelector('button').onclick=()=>{try{localStorage.setItem('mm_apkupd_x',String(Date.now()))}catch(e){}d.remove()};
+  document.body.appendChild(d);
+}
+addEventListener('load',()=>setTimeout(showApkUpd,1500));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 // also on open: the browser may serve a cached index.html for up to 10 minutes after a release
 addEventListener('load',()=>setTimeout(checkUpdate,3000));

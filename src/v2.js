@@ -1,5 +1,5 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.7';
+const APP_VER='2.5.8';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -174,6 +174,22 @@ function showUpd(){
   d.innerHTML=`<span>${t('updReady')}</span><button class="btn pri">${t('updBtn')}</button>`;
   d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d);
 }
+// --- "Update the Android app" banner: only inside an app older than the newest one on Google Play ---
+const APK_LATEST=14; // versionCode of the newest release on Google Play; raise it with every new APK
+const PLAY_URL='intent://details?id=io.github.odinelad.multimodel#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=io.github.odinelad.multimodel')+';end';
+function apkOld(){
+  const m=/\((\d+)\)/.exec(APK_VER||'');if(m)return +m[1]<APK_LATEST;
+  try{ // very old apps do not pass ?apk=, but Chrome marks the start from the app in document.referrer
+    if(/^android-app:\/\/io\.github\.odinelad\.multimodel/.test(document.referrer))sessionStorage.setItem('mm_twa','1');
+    return sessionStorage.getItem('mm_twa')==='1'}catch(e){return false}}
+function showApkUpd(){
+  try{if(!apkOld()||$('#apkUpd')||Date.now()-(+localStorage.getItem('mm_apkupd_x')||0)<864e5)return}catch(e){return}
+  const d=document.createElement('div');d.id='apkUpd';d.className='upd';
+  d.innerHTML=`<span>${t('apkUpd')}</span><a class="btn pri" href="${PLAY_URL}">${t('apkUpdBtn')}</a><button class="btn" aria-label="✕">✕</button>`;
+  d.querySelector('button').onclick=()=>{try{localStorage.setItem('mm_apkupd_x',String(Date.now()))}catch(e){}d.remove()};
+  document.body.appendChild(d);
+}
+addEventListener('load',()=>setTimeout(showApkUpd,1500));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 // also on open: the browser may serve a cached index.html for up to 10 minutes after a release
 addEventListener('load',()=>setTimeout(checkUpdate,3000));
