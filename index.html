@@ -765,6 +765,10 @@ L.push(...L_EU);
 
 // Strings added in v2 (Tahazit). Order: he,en,ar,ru,zh,ja,fr,de,es,it,pt,nl,pl,uk
 const S2={
+locRetry:["נסה שוב", "Try again", "حاول مرة أخرى", "Ещё раз", "重试", "もう一度", "Réessayer", "Erneut versuchen", "Reintentar", "Riprova", "Tentar de novo", "Opnieuw", "Spróbuj ponownie", "Ще раз"],
+locNoFix:["לא הצלחנו למצוא את המיקום.", "Couldn't find your location.", "تعذّر العثور على موقعك.", "Не удалось определить местоположение.", "无法找到您的位置。", "現在地が見つかりませんでした。", "Position introuvable.", "Standort nicht gefunden.", "No se encontró tu ubicación.", "Posizione non trovata.", "Não foi possível encontrar a localização.", "Locatie niet gevonden.", "Nie udało się ustalić lokalizacji.", "Не вдалося визначити місцезнаходження."],
+locAllow:["אפשר מיקום", "Allow location", "السماح بالموقع", "Разрешить", "允许位置", "位置情報を許可", "Autoriser la position", "Standort erlauben", "Permitir ubicación", "Consenti posizione", "Permitir localização", "Locatie toestaan", "Zezwól na lokalizację", "Дозволити"],
+locNoPerm:["לתחזית אין הרשאה למיקום.", "Tahazit has no location permission.", "لا يملك Tahazit إذنًا بالوصول إلى الموقع.", "У Tahazit нет доступа к местоположению.", "Tahazit 没有位置权限。", "Tahazit に位置情報の許可がありません。", "Tahazit n'a pas accès à la position.", "Tahazit hat keine Standortberechtigung.", "Tahazit no tiene permiso de ubicación.", "Tahazit non ha il permesso di posizione.", "O Tahazit não tem permissão de localização.", "Tahazit heeft geen toegang tot je locatie.", "Tahazit nie ma dostępu do lokalizacji.", "Tahazit не має доступу до місцезнаходження."],
 calmNone:["לא צפוי גשם משמעותי השבוע.", "No significant rain expected this week.", "لا يُتوقع مطر يُذكر هذا الأسبوع.", "Сильного дождя на этой неделе не ожидается.", "本周预计没有明显降雨。", "今週はまとまった雨の予報はありません。", "Pas de pluie significative prévue cette semaine.", "Diese Woche ist kein nennenswerter Regen zu erwarten.", "No se espera lluvia importante esta semana.", "Nessuna pioggia significativa prevista questa settimana.", "Sem chuva significativa prevista esta semana.", "Deze week wordt geen noemenswaardige regen verwacht.", "W tym tygodniu nie przewiduje się większego deszczu.", "Цього тижня значного дощу не очікується."],
 daysSub:["לחיצה על יום מציגה את התחזית של כל מודל.", "Tap a day to see each model's forecast.", "اضغط على يوم لرؤية توقع كل نموذج.", "Нажмите на день, чтобы увидеть прогноз каждой модели.", "点击某一天查看各模型的预报。", "日をタップすると各モデルの予報が見られます。", "Touchez un jour pour voir la prévision de chaque modèle.", "Tippe auf einen Tag, um die Vorhersage jedes Modells zu sehen.", "Toca un día para ver el pronóstico de cada modelo.", "Tocca un giorno per vedere la previsione di ogni modello.", "Toque num dia para ver a previsão de cada modelo.", "Tik op een dag om de verwachting van elk model te zien.", "Dotknij dnia, aby zobaczyć prognozę każdego modelu.", "Натисніть на день, щоб побачити прогноз кожної моделі."],
 qaSub:["ל-48 השעות הקרובות.", "For the next 48 hours.", "للـ 48 ساعة القادمة.", "На ближайшие 48 часов.", "未来48小时。", "今後48時間。", "Pour les 48 prochaines heures.", "Für die nächsten 48 Stunden.", "Para las próximas 48 horas.", "Per le prossime 48 ore.", "Para as próximas 48 horas.", "Voor de komende 48 uur.", "Na najbliższe 48 godzin.", "На найближчі 48 годин."],
@@ -980,7 +984,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.10';
+const APP_VER='2.5.11';
 const APP_BUILD='2026-12-07'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1005,7 +1009,6 @@ function aboutHTML(){
   return `<b>${t('about')}</b>
     <div>${t('appName')} · ${t('verWeb')} <span dir="ltr">${APP_VER}</span> · ${t('buildDate')} <span dir="ltr">${APP_BUILD}</span></div>
     ${APK_VER?`<div>${t('verApk')} <span dir="ltr">${esc(APK_VER)}</span></div>`:''}
-    ${APK_VER&&locDiag()?`<div class="diag" dir="ltr">loc: ${esc(locDiag())}</div>`:''}
     <div>${t('builtBy')}</div>
     <a class="btn contact" href="${contactHref()}">${t('contactBtn')}</a>
     <div><a class="pp" href="https://github.com/OdinElad/multimodel" target="_blank" rel="noopener">${t('srcCode')}</a> · <a class="pp" href="privacy.html">${t('privacy')}</a></div>`;
@@ -1736,7 +1739,7 @@ function getPos1(timeout,hi,fresh){
 }
 async function geoDiagStart(){geoDiag=[];let st='?';try{st=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){st='nq'}
   geoDiag.push('perm:'+st,'apk:'+(typeof APK_VER!=='undefined'&&APK_VER||'-'),'ref:'+(document.referrer||'-').slice(0,40))}
-function geoDiagHtml(){return (typeof APK_VER!=='undefined'&&APK_VER)?`<div class="diag" dir="ltr">${esc(geoDiag.join(' | '))}</div>`:''}
+function geoDiagHtml(){return ''} // diagnostics line removed in 2.5.11 (location works since app 2.1.7)
 // ===== Location found by the Android app itself (app 2.1.7+, versionCode 14) =====
 // Chrome's location delegation did not deliver a position on some phones. From 2.1.7 the app gets it from
 // Android directly: on every start from the icon, and when "detect" opens tahazit://location. The app then
@@ -1755,6 +1758,13 @@ const APP_HASH=(()=>{try{
   try{sessionStorage.setItem('mm_locdiag',`${r.err?'err:'+r.err:'ok'} ${r.via} ${r.d}`)}catch(e){}
   return r}catch(e){return null}})();
 function appLocErrText(err){return err==='denied'||err==='noperm'?t('permSteps'):t('geoSlow')}
+// In the app: no steps to follow, one button. The app (2.1.7+) shows the permission dialog, the turn-on-location
+// dialog or Tahazit's settings screen itself, then reopens the page with the position.
+function showAppLocFix(err){
+  const den=err==='denied'||err==='noperm';
+  $('#list').innerHTML=`<div class="hint">${t(den?'locNoPerm':'locNoFix')}<br><button class="btn pri" id="locFix" style="margin-top:10px">${t(den?'locAllow':'locRetry')}</button></div>`;
+  $('#locFix').onclick=()=>appLocStart($('#locFix'));
+}
 // "Detect" inside the app: the app shows its own dialogs (permission, turn on location) and reopens the page.
 function appLocStart(b){
   if(b){b.disabled=true;b.textContent=t('detecting')}
@@ -1932,7 +1942,7 @@ async function alertsEnable(){
   // In the Android app the answer comes from the system dialog, and on the first request the browser can report it
   // a moment late. Re-read the permission briefly before treating it as refused.
   for(let i=0;perm!=='granted'&&i<6;i++){await new Promise(r=>setTimeout(r,500));perm=Notification.permission}
-  if(perm!=='granted'){alertsMsg(t('alertsDenied'),1);return false}
+  if(perm!=='granted'){if(IN_APP)showBlocked();else alertsMsg(t('alertsDenied'),1);return false}
   try{
     const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
@@ -2146,7 +2156,7 @@ async function init(){
   if(H&&H.lat!=null){applyAppLoc(H,saved);return}
   if(H&&H.err&&H.via==='btn'){ // "detect" did not get a position: say why, with the diagnostics line
     if(saved)go(saved);else{setLocUI(null);$('#app').innerHTML=''}
-    openPicker();$('#list').innerHTML=`<div class="hint">${appLocErrText(H.err)}<div class="diag" dir="ltr">${esc('err:'+H.err+' '+H.d)}</div></div>`;
+    openPicker();showAppLocFix(H.err);
     return;
   }
   if(saved){

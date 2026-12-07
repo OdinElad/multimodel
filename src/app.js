@@ -552,7 +552,7 @@ function getPos1(timeout,hi,fresh){
 }
 async function geoDiagStart(){geoDiag=[];let st='?';try{st=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){st='nq'}
   geoDiag.push('perm:'+st,'apk:'+(typeof APK_VER!=='undefined'&&APK_VER||'-'),'ref:'+(document.referrer||'-').slice(0,40))}
-function geoDiagHtml(){return (typeof APK_VER!=='undefined'&&APK_VER)?`<div class="diag" dir="ltr">${esc(geoDiag.join(' | '))}</div>`:''}
+function geoDiagHtml(){return ''} // diagnostics line removed in 2.5.11 (location works since app 2.1.7)
 // ===== Location found by the Android app itself (app 2.1.7+, versionCode 14) =====
 // Chrome's location delegation did not deliver a position on some phones. From 2.1.7 the app gets it from
 // Android directly: on every start from the icon, and when "detect" opens tahazit://location. The app then
@@ -571,6 +571,13 @@ const APP_HASH=(()=>{try{
   try{sessionStorage.setItem('mm_locdiag',`${r.err?'err:'+r.err:'ok'} ${r.via} ${r.d}`)}catch(e){}
   return r}catch(e){return null}})();
 function appLocErrText(err){return err==='denied'||err==='noperm'?t('permSteps'):t('geoSlow')}
+// In the app: no steps to follow, one button. The app (2.1.7+) shows the permission dialog, the turn-on-location
+// dialog or Tahazit's settings screen itself, then reopens the page with the position.
+function showAppLocFix(err){
+  const den=err==='denied'||err==='noperm';
+  $('#list').innerHTML=`<div class="hint">${t(den?'locNoPerm':'locNoFix')}<br><button class="btn pri" id="locFix" style="margin-top:10px">${t(den?'locAllow':'locRetry')}</button></div>`;
+  $('#locFix').onclick=()=>appLocStart($('#locFix'));
+}
 // "Detect" inside the app: the app shows its own dialogs (permission, turn on location) and reopens the page.
 function appLocStart(b){
   if(b){b.disabled=true;b.textContent=t('detecting')}
@@ -748,7 +755,7 @@ async function alertsEnable(){
   // In the Android app the answer comes from the system dialog, and on the first request the browser can report it
   // a moment late. Re-read the permission briefly before treating it as refused.
   for(let i=0;perm!=='granted'&&i<6;i++){await new Promise(r=>setTimeout(r,500));perm=Notification.permission}
-  if(perm!=='granted'){alertsMsg(t('alertsDenied'),1);return false}
+  if(perm!=='granted'){if(IN_APP)showBlocked();else alertsMsg(t('alertsDenied'),1);return false}
   try{
     const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
@@ -962,7 +969,7 @@ async function init(){
   if(H&&H.lat!=null){applyAppLoc(H,saved);return}
   if(H&&H.err&&H.via==='btn'){ // "detect" did not get a position: say why, with the diagnostics line
     if(saved)go(saved);else{setLocUI(null);$('#app').innerHTML=''}
-    openPicker();$('#list').innerHTML=`<div class="hint">${appLocErrText(H.err)}<div class="diag" dir="ltr">${esc('err:'+H.err+' '+H.d)}</div></div>`;
+    openPicker();showAppLocFix(H.err);
     return;
   }
   if(saved){
