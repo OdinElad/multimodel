@@ -902,10 +902,12 @@ function wire(){
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!opts.length)return;
       active=(active+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length;
       opts.forEach((o,i)=>o.classList.toggle('act',i===active));opts[active].scrollIntoView({block:'nearest'})}
-    if(e.key==='Enter'){e.preventDefault();if(selected)return confirmSel();if(opts.length)choose(active>=0?+opts[active].dataset.i:+opts[0].dataset.i)}
+    if(e.key==='Enter'){e.preventDefault();if(selected)return confirmSel();if(opts.length){selected=results[active>=0?+opts[active].dataset.i:+opts[0].dataset.i];$('#q').blur();confirmSel()}}
     if(e.key==='Escape')closePicker();
   });
-  $('#list').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)choose(+b.dataset.i)});
+  // A tap on a place switches at once, with no extra confirm step: on phones the confirm bar could sit under the keyboard.
+  const pickNow=i=>{selected=results[i];if(!selected)return;$('#q').blur();confirmSel()};
+  $('#list').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)pickNow(+b.dataset.i)});
   $('#ok').addEventListener('click',confirmSel);
   $('#back').addEventListener('click',()=>{selected=null;$('#confirm').classList.remove('show');document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));$('#q').focus()});
   $('#geo').addEventListener('click',async()=>{
