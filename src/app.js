@@ -70,6 +70,12 @@ const WCK={0:['☀️','clear'],1:['🌤️','mostlyClear'],2:['⛅','partly'],3
 71:['🌨️','snow'],73:['🌨️','snow'],75:['❄️','snow'],77:['🌨️','snow'],80:['🌦️','showers'],81:['🌧️','showers'],82:['⛈️','heavyRain'],
 85:['🌨️','snow'],86:['🌨️','snow'],95:['⛈️','thunder'],96:['⛈️','hail'],99:['⛈️','hail']};
 const wc=c=>{const w=WCK[c]||['🌡️','unknown'];return [w[0],t('c_'+w[1])]};
+// Night: between sunset and sunrise of that date (from the daily data), else 18:00 to 06:00. Clear and partly cloudy codes get a moon.
+function isNight(P,tm){const D=P.D||{},d=tm.slice(0,10),k=(D.time||[]).indexOf(d);
+  if(k>=0)for(const m of MODELS){const a=pick(D,'sunrise',m.id),b=pick(D,'sunset',m.id);if(a&&a[k]&&b&&b[k])return tm<a[k]||tm>=b[k]}
+  const h=+tm.slice(11,13);return h<6||h>=18}
+const NIGHT_IC={0:'🌙',1:'🌙',2:'☁️'};
+const wcAt=(c,P,tm)=>{const w=wc(c);if(tm&&NIGHT_IC[c]&&isNight(P,tm))w[0]=NIGHT_IC[c];return w};
 
 let state={place:null,data:null,tab:'temp',obs:null,cached:false};
 
@@ -210,7 +216,7 @@ function render(){
   const feelsRaw=fl.length?fl[Math.floor(fl.length/2)]:null;
   const nowCodes=nowPer.map(x=>x.c??0).sort((a,b)=>a-b);
   const nowCode=nowCodes[Math.floor(nowCodes.length/2)]||0;
-  const nowC=wc(nowCode);
+  const nowC=wcAt(nowCode,P,H.time[ni]);
   const nowW=avg(nowPer.map(x=>x.w??0));
   const today=days[0];
   const ag=agree(today);
@@ -277,7 +283,7 @@ function render(){
   </section>
   <section class="card alerts">
     <h2>${t('alertsTitle')}</h2>
-    <p class="sub">${t('alertsSub')} ${t('alertsAll',{n:PA.models.length})}</p>
+    <p class="sub">${t('alertsSub')}</p>
     ${al.map(a=>`<div class="al ${a[0]}"><div style="font-size:22px">${a[1]}</div><div><b>${a[2]}</b><span>${a[3]}</span></div></div>`).join('')}
   </section>
 
@@ -433,7 +439,7 @@ function hourStrip(P){
     const tv=at('temperature_2m',i),code=at('weather_code',i);
     let rain=0;for(let j=i;j<i+4&&j<P.H.time.length;j++)rain+=at('precipitation',j)||0;
     const lbl=i===P.ni?t('nowLbl'):newDay?`<b>${esc(dayShort(tm.slice(0,10),day))}</b> ${fmtH(tm)}`:fmtH(tm);
-    cards.push(`<div class="hc"><div class="hh">${lbl}</div><div class="hic">${code!=null?wc(Math.round(code))[0]:''}</div><div class="ht" dir="ltr">${tv!=null?Math.round(cT(tv))+'°':'·'}</div><div class="hr">${rain>=0.2?'💧 '+nR(rain):'&nbsp;'}</div></div>`);
+    cards.push(`<div class="hc"><div class="hh">${lbl}</div><div class="hic">${code!=null?wcAt(Math.round(code),P,tm)[0]:''}</div><div class="ht" dir="ltr">${tv!=null?Math.round(cT(tv))+'°':'·'}</div><div class="hr">${rain>=0.2?'💧 '+nR(rain):'&nbsp;'}</div></div>`);
   }
   return `<div class="strip">${cards.join('')}</div>`;
 }
