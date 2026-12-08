@@ -1,5 +1,5 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.11';
+const APP_VER='2.5.12';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -70,7 +70,8 @@ function hz(x){
   return {th:(x.code>=95)||(x.cape!=null&&x.cape>=1000&&r>=1),heavy:r>=20,wind:(x.gust??0)>=60,rain:r>=1};
 }
 function stCell(x){
-  const c=stCell0(x);return c[0]==='ok'&&c[1]===''?['ok','🌤️']:c;
+  const c=stCell0(x);if(c[0]!=='ok'||c[1]!=='')return c;
+  return ['ok',x&&x.sky!=null?wc(x.sky)[0]:'🌤️'];
 }
 function stCell0(x){
   const h=hz(x);if(!h)return ['na','·'];

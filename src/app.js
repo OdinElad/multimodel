@@ -115,13 +115,28 @@ function process(d,ids){
   const models=MODELS.filter(m=>(!ids||ids.includes(m.id))&&(()=>{const a=pick(H,'temperature_2m',m.id);return a&&a.some(v=>v!==null)})());
   const nowLocal=new Date(Date.now()+d.utc_offset_seconds*1000).toISOString().slice(0,13);
   let ni=H.time.findIndex(x=>x.slice(0,13)===nowLocal); if(ni<0)ni=0;
+  // Today counts only the hours still ahead (rain that already fell tonight is not "expected today").
+  const rest=(m,key,i,f)=>{const a=pick(H,key,m.id);if(!a)return undefined;const s=a.slice(i===0?ni:i*24,i*24+24).filter(v=>v!=null);return s.length?f(s):undefined};
+  const sum=s=>s.reduce((a,b)=>a+b,0),mx=s=>Math.max(...s);
+  // Typical sky of the day for quiet cells in the storm grid: median hourly code in daylight (07:00-18:00, today from now).
+  // On a day with under 0.5 mm, brief drizzle codes count as cloudy so a dry day does not show a rain icon.
+  const skyCode=(m,i,rain)=>{const a=pick(H,'weather_code',m.id);if(!a)return null;
+    let from=i*24+7,to=i*24+19;if(i===0){from=Math.max(from,ni);if(from>=to){from=ni;to=24}}
+    const s=a.slice(from,to).filter(v=>v!=null).map(c=>c>=51&&(rain??0)<0.5?3:c).sort((p,q)=>p-q);
+    return s.length?s[Math.floor((s.length-1)/2)]:null};
   const days=D.time.map((tm,i)=>{
-    const per=models.map(m=>({m,
+    const per=models.map(m=>{
+      const x={m,
       max:pick(D,'temperature_2m_max',m.id)?.[i],min:pick(D,'temperature_2m_min',m.id)?.[i],
       rain:pick(D,'precipitation_sum',m.id)?.[i],gust:pick(D,'wind_gusts_10m_max',m.id)?.[i],
       code:pick(D,'weather_code',m.id)?.[i],
-      cape:(()=>{const c=pick(H,'cape',m.id);if(!c)return null;const s=c.slice(i*24,i*24+24).filter(v=>v!==null);return s.length?Math.max(...s):null})()
-    })).filter(x=>x.max!=null);
+      cape:rest(m,'cape',i,mx)??null};
+      if(i===0&&ni>0&&x.max!=null){
+        const r=rest(m,'precipitation',0,sum),g=rest(m,'wind_gusts_10m',0,mx),c=rest(m,'weather_code',0,mx);
+        if(r!==undefined)x.rain=Math.round(r*10)/10;if(g!==undefined)x.gust=g;if(c!==undefined)x.code=c;
+      }
+      x.sky=skyCode(m,i,x.rain);
+      return x}).filter(x=>x.max!=null);
     const n=per.length;
     const maxs=per.map(x=>x.max),mins=per.map(x=>x.min);
     const dc=dayCounts(per);
@@ -162,8 +177,11 @@ function rainLine(P){
     if(majority(s)){en=i;gap=0;if(s.k>kmax){kmax=s.k;nn=s.n}}else if(++gap>2)break}
   let sum=0;for(let i=st;i<=en;i++)sum+=rs(i).mean||0;
   const e=T[en+1];
-  const endTxt=!e?t('endRange'):Math.floor((en+1)/24)===Math.floor(st/24)?fmtH(e):`${fmtH(e)} (${dph(P,en+1)})`;
-  const title=st===P.ni?t('rainNow',{e:endTxt}):t('rainAt',{d:dph(P,st),a:fmtH(T[st]),b:endTxt});
+  const same=e&&Math.floor((en+1)/24)===Math.floor(st/24);
+  // Rain that runs into another day: "tomorrow from 03:00 until Thursday 07:00", not "between 03:00 and 07:00 (Thursday)"
+  const d2=!e?'':Math.floor((en+1)/24)===1?t('tomorrow'):wd(T[en+1].slice(0,10),'long');
+  const endTxt=!e?t('endRange'):same?fmtH(e):t('untilDay',{d:d2,t:fmtH(e)});
+  const title=st===P.ni?t('rainNow',{e:endTxt}):!e||!same?t('rainSpan',{d:dph(P,st),a:fmtH(T[st]),b:endTxt}):t('rainAt',{d:dph(P,st),a:fmtH(T[st]),b:endTxt});
   return ['🌧️',title,t('rainMeta',{k:kmax,n:nn,s:fR(sum)})];
 }
 
