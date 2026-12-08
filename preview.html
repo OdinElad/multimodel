@@ -228,6 +228,8 @@ table.stg th small{color:var(--mut);font-weight:400}
 .stdet{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px;line-height:1.6}
 .sw{display:inline-block;width:14px;height:14px;border-radius:4px}
 .st-leg{margin-top:10px}
+.st-ico{margin-top:6px;gap:4px 10px}
+.stdet .stnum{font-size:12px;color:var(--mut);margin-top:4px}
 
 /* ===== v2: update banner ===== */
 .upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;background:#111a30f2;border:1px solid var(--acc);border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px #0008;font-size:14px;max-width:92vw}
@@ -818,6 +820,10 @@ stThunder:['רעמים','Thunder','رعد','Грозы','雷暴','雷','Orages',
 stRain:['גשם','Rain','أمطار','Дождь','降雨','雨','Pluie','Regen','Lluvia','Pioggia','Chuva','Regen','Deszcz','Дощ'],
 stWind:['רוח','Wind','رياح','Ветер','风','風','Vent','Wind','Viento','Vento','Vento','Wind','Wiatr','Вітер'],
 stHeavy:['גשם כבד','Heavy rain','أمطار غزيرة','Сильный дождь','大雨','大雨','Forte pluie','Starkregen','Lluvia fuerte','Pioggia forte','Chuva forte','Zware regen','Ulewa','Сильний дощ'],
+stWindStrong:["רוח חזקה", "Strong wind", "رياح قوية", "Сильный ветер", "大风", "強風", "Vent fort", "Starker Wind", "Viento fuerte", "Vento forte", "Vento forte", "Harde wind", "Silny wiatr", "Сильний вітер"],
+stGusts:["משבים עד {g}", "gusts up to {g}", "هبات حتى {g}", "порывы до {g}", "阵风最高{g}", "突風最大{g}", "rafales jusqu'à {g}", "Böen bis {g}", "rachas de hasta {g}", "raffiche fino a {g}", "rajadas até {g}", "windstoten tot {g}", "porywy do {g}", "пориви до {g}"],
+stNoStorm:["בלי סערה", "no storm", "بلا عاصفة", "без шторма", "无风暴", "嵐なし", "pas de tempête", "kein Unwetter", "sin tormenta", "nessuna tempesta", "sem tempestade", "geen storm", "bez burzy", "без шторму"],
+stFromNow:["{d} (מעכשיו)", "{d} (from now)", "{d} (من الآن)", "{d} (с этого момента)", "{d}（从现在起）", "{d}（今から）", "{d} (à partir de maintenant)", "{d} (ab jetzt)", "{d} (desde ahora)", "{d} (da adesso)", "{d} (a partir de agora)", "{d} (vanaf nu)", "{d} (od teraz)", "{d} (відтепер)"],
 stDet:['{m}, {d}: מקסימום {x}, מינימום {n}, גשם {r}, משבים עד {g}, אנרגיית סערה (CAPE) {c}.','{m}, {d}: high {x}, low {n}, rain {r}, gusts up to {g}, storm energy (CAPE) {c}.','{m}، {d}: العظمى {x}، الصغرى {n}، أمطار {r}، هبات حتى {g}، طاقة العواصف (CAPE) {c}.','{m}, {d}: макс {x}, мин {n}, дождь {r}, порывы до {g}, энергия гроз (CAPE) {c}.','{m}，{d}：最高 {x}，最低 {n}，降雨 {r}，阵风最大 {g}，风暴能量 (CAPE) {c}。','{m}、{d}: 最高 {x}、最低 {n}、雨 {r}、最大瞬間風速 {g}、嵐のエネルギー (CAPE) {c}。','{m}, {d} : max {x}, min {n}, pluie {r}, rafales jusqu\'à {g}, énergie orageuse (CAPE) {c}.','{m}, {d}: Max {x}, Min {n}, Regen {r}, Böen bis {g}, Gewitterenergie (CAPE) {c}.','{m}, {d}: máx {x}, mín {n}, lluvia {r}, rachas hasta {g}, energía de tormenta (CAPE) {c}.','{m}, {d}: max {x}, min {n}, pioggia {r}, raffiche fino a {g}, energia temporalesca (CAPE) {c}.','{m}, {d}: máx {x}, mín {n}, chuva {r}, rajadas até {g}, energia de tempestade (CAPE) {c}.','{m}, {d}: max {x}, min {n}, regen {r}, windstoten tot {g}, onweersenergie (CAPE) {c}.','{m}, {d}: maks. {x}, min. {n}, deszcz {r}, porywy do {g}, energia burzowa (CAPE) {c}.','{m}, {d}: макс {x}, мін {n}, дощ {r}, пориви до {g}, енергія гроз (CAPE) {c}.'],
 stNoData:['אין נתונים למודל הזה ביום הזה.','No data for this model on this day.','لا توجد بيانات لهذا النموذج في هذا اليوم.','Нет данных этой модели на этот день.','该模型当天无数据。','このモデルのこの日のデータはありません。','Pas de données pour ce modèle ce jour-là.','Keine Daten für dieses Modell an diesem Tag.','No hay datos de este modelo para este día.','Nessun dato per questo modello in questo giorno.','Sem dados deste modelo neste dia.','Geen gegevens voor dit model op deze dag.','Brak danych tego modelu na ten dzień.','Немає даних цієї моделі на цей день.'],
 updReady:['יש גרסה חדשה של האפליקציה.','A new version of the app is available.','يتوفر إصدار جديد من التطبيق.','Доступна новая версия приложения.','应用有新版本。','アプリの新しいバージョンがあります。','Une nouvelle version de l\'application est disponible.','Eine neue Version der App ist verfügbar.','Hay una nueva versión de la app.','È disponibile una nuova versione dell\'app.','Há uma nova versão da app.','Er is een nieuwe versie van de app.','Dostępna jest nowa wersja aplikacji.','Доступна нова версія застосунку.'],
@@ -988,7 +994,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.12';
+const APP_VER='2.5.13';
 const APP_BUILD='2026-12-08'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1060,7 +1066,18 @@ function hz(x){
 }
 function stCell(x){
   const c=stCell0(x);if(c[0]!=='ok'||c[1]!=='')return c;
-  return ['ok',x&&x.sky!=null?wc(x.sky)[0]:'🌤️'];
+  return ['ok',x&&x.sky!=null?wc(skyOf(x))[0]:'🌤️'];
+}
+// Quiet cell: rain codes below the 1 mm hazard line show as drizzle, so a blue-free cell never shows the full rain icon.
+function skyOf(x){const c=x.sky;return c>=51&&c<=67||c>=80&&c<=82?51:c}
+// Plain-words line for a tapped cell, e.g. "ECMWF, today (from now): Cloudy, no storm. No rain, gusts up to 32 km/h."
+function stSay(x,m,d,di){
+  const h=hz(x),hs=[];if(h.th)hs.push(t('c_thunder'));if(h.wind)hs.push(t('stWindStrong'));
+  const main=hs.length?hs.join(', ')+'. ':h.rain?'':`${x.sky!=null?wc(skyOf(x))[1]:t('stCalm')}, ${t('stNoStorm')}. `;
+  const r=x.rain??0,rt=h.heavy?`${t('stHeavy')}: ${fR(r)}`:r>=0.1?t('rainAmt',{v:fR(r)}):t('noRainD');
+  const g=x.gust!=null?', '+t('stGusts',{g:fW(x.gust)}):'';
+  const dl=di===0?t('stFromNow',{d:dayLabel(d.date,0)}):dayLabel(d.date,di);
+  return `<b>${esc(m.name)}, ${esc(dl)}:</b> ${esc(main)}${esc(rt)}${esc(g)}.`;
 }
 function stCell0(x){
   const h=hz(x);if(!h)return ['na','·'];
@@ -1090,9 +1107,10 @@ function drawStorm(){
     const need=needFor(n);return `<td class="${k>=need?'agr-hi':k?'agr-md':''}">${n?k+'/'+n:'·'}</td>`}).join('')}</tr></table></div>`;
   let det='';
   if(stSel){const m=MODELS.find(x=>x.id===stSel[0]),d=days[stSel[1]],x=d&&get(d,m);
-    det=x?t('stDet',{m:m.name,d:dayLabel(d.date,stSel[1]),x:fT1(x.max),n:fT1(x.min),r:fR(x.rain??0),g:fW(x.gust??0),c:x.cape!=null?Math.round(x.cape):'·'})+` ${wc(x.code??0).join(' ')}`:t('stNoData')}
+    det=x?stSay(x,m,d,stSel[1])+`<div class="stnum">${esc(t('stDet',{m:m.name,d:dayLabel(d.date,stSel[1]),x:fT1(x.max),n:fT1(x.min),r:fR(x.rain??0),g:fW(x.gust??0),c:x.cape!=null?Math.round(x.cape):'·'}).replace(/^[^:：]*[:：]\s*/,''))}</div>`:t('stNoData')}
   h+=`<div class="stdet"${det?'':' hidden'}>${det}</div>`;
   h+=`<div class="legend st-leg"><span><i class="sw th"></i>${t('stThunder')}</span><span><i class="sw hv"></i>${t('stHeavy')}</span><span><i class="sw wd"></i>${t('stWind')}</span><span><i class="sw rn"></i>${t('stRain')}</span><span><i class="sw ok">🌤️</i>${t('stCalm')}</span><span><i class="sw na">·</i>${t('stNA')}</span></div>`;
+  h+=`<div class="legend st-leg st-ico">${[[0,'c_clear'],[1,'c_mostlyClear'],[2,'c_partly'],[3,'c_cloudy'],[51,'c_drizzle']].map(([c,k])=>`<span>${wc(c)[0]} ${t(k)}</span>`).join('')}<span>🌧️ ${t('stRain')}</span><span>🌊 ${t('stHeavy')}</span><span>⛈️ ${t('stThunder')}</span><span>💨 ${t('stWindStrong')}</span></div>`;
   ($('#stInline')||$('#stBody')).innerHTML=h;
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stMode=b.dataset.st;drawStorm()});
   document.querySelectorAll('.stg .sc').forEach(c=>c.onclick=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()});

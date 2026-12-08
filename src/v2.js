@@ -1,5 +1,5 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.12';
+const APP_VER='2.5.13';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -71,7 +71,18 @@ function hz(x){
 }
 function stCell(x){
   const c=stCell0(x);if(c[0]!=='ok'||c[1]!=='')return c;
-  return ['ok',x&&x.sky!=null?wc(x.sky)[0]:'🌤️'];
+  return ['ok',x&&x.sky!=null?wc(skyOf(x))[0]:'🌤️'];
+}
+// Quiet cell: rain codes below the 1 mm hazard line show as drizzle, so a blue-free cell never shows the full rain icon.
+function skyOf(x){const c=x.sky;return c>=51&&c<=67||c>=80&&c<=82?51:c}
+// Plain-words line for a tapped cell, e.g. "ECMWF, today (from now): Cloudy, no storm. No rain, gusts up to 32 km/h."
+function stSay(x,m,d,di){
+  const h=hz(x),hs=[];if(h.th)hs.push(t('c_thunder'));if(h.wind)hs.push(t('stWindStrong'));
+  const main=hs.length?hs.join(', ')+'. ':h.rain?'':`${x.sky!=null?wc(skyOf(x))[1]:t('stCalm')}, ${t('stNoStorm')}. `;
+  const r=x.rain??0,rt=h.heavy?`${t('stHeavy')}: ${fR(r)}`:r>=0.1?t('rainAmt',{v:fR(r)}):t('noRainD');
+  const g=x.gust!=null?', '+t('stGusts',{g:fW(x.gust)}):'';
+  const dl=di===0?t('stFromNow',{d:dayLabel(d.date,0)}):dayLabel(d.date,di);
+  return `<b>${esc(m.name)}, ${esc(dl)}:</b> ${esc(main)}${esc(rt)}${esc(g)}.`;
 }
 function stCell0(x){
   const h=hz(x);if(!h)return ['na','·'];
@@ -101,9 +112,10 @@ function drawStorm(){
     const need=needFor(n);return `<td class="${k>=need?'agr-hi':k?'agr-md':''}">${n?k+'/'+n:'·'}</td>`}).join('')}</tr></table></div>`;
   let det='';
   if(stSel){const m=MODELS.find(x=>x.id===stSel[0]),d=days[stSel[1]],x=d&&get(d,m);
-    det=x?t('stDet',{m:m.name,d:dayLabel(d.date,stSel[1]),x:fT1(x.max),n:fT1(x.min),r:fR(x.rain??0),g:fW(x.gust??0),c:x.cape!=null?Math.round(x.cape):'·'})+` ${wc(x.code??0).join(' ')}`:t('stNoData')}
+    det=x?stSay(x,m,d,stSel[1])+`<div class="stnum">${esc(t('stDet',{m:m.name,d:dayLabel(d.date,stSel[1]),x:fT1(x.max),n:fT1(x.min),r:fR(x.rain??0),g:fW(x.gust??0),c:x.cape!=null?Math.round(x.cape):'·'}).replace(/^[^:：]*[:：]\s*/,''))}</div>`:t('stNoData')}
   h+=`<div class="stdet"${det?'':' hidden'}>${det}</div>`;
   h+=`<div class="legend st-leg"><span><i class="sw th"></i>${t('stThunder')}</span><span><i class="sw hv"></i>${t('stHeavy')}</span><span><i class="sw wd"></i>${t('stWind')}</span><span><i class="sw rn"></i>${t('stRain')}</span><span><i class="sw ok">🌤️</i>${t('stCalm')}</span><span><i class="sw na">·</i>${t('stNA')}</span></div>`;
+  h+=`<div class="legend st-leg st-ico">${[[0,'c_clear'],[1,'c_mostlyClear'],[2,'c_partly'],[3,'c_cloudy'],[51,'c_drizzle']].map(([c,k])=>`<span>${wc(c)[0]} ${t(k)}</span>`).join('')}<span>🌧️ ${t('stRain')}</span><span>🌊 ${t('stHeavy')}</span><span>⛈️ ${t('stThunder')}</span><span>💨 ${t('stWindStrong')}</span></div>`;
   ($('#stInline')||$('#stBody')).innerHTML=h;
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stMode=b.dataset.st;drawStorm()});
   document.querySelectorAll('.stg .sc').forEach(c=>c.onclick=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()});

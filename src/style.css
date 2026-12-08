@@ -214,6 +214,8 @@ table.stg th small{color:var(--mut);font-weight:400}
 .stdet{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px;line-height:1.6}
 .sw{display:inline-block;width:14px;height:14px;border-radius:4px}
 .st-leg{margin-top:10px}
+.st-ico{margin-top:6px;gap:4px 10px}
+.stdet .stnum{font-size:12px;color:var(--mut);margin-top:4px}
 
 /* ===== v2: update banner ===== */
 .upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;background:#111a30f2;border:1px solid var(--acc);border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px #0008;font-size:14px;max-width:92vw}
