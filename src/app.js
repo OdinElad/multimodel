@@ -297,6 +297,7 @@ function render(){
 
   <section class="card dmini">
     <button class="opener2" id="openD"><span>📅 ${t('daysTitle')}</span><span class="chev">›</span></button>
+    ${P.models.length>1?`<div class="dmleg">${t('rainLegend',{k:2,n:P.models.length})}</div>`:''}
     ${miniDays(P)}
   </section>
   <section class="card alerts">
@@ -365,7 +366,7 @@ function miniDays(P){
   const {days,models}=P,one=models.length===1;
   const lo=Math.min(...days.map(d=>d.min)),hi=Math.max(...days.map(d=>d.max)),sp=(hi-lo)||1;
   return `<div class="dmlist">${days.map((d,i)=>{const c=wc(d.code),a=agree(d),snowy=isSnowDay(d);
-    const pr=one?(d.rainMax>=0.1?(snowy?'❄️':'💧')+' '+fR(d.rainMax):''):(d.rainN?(snowy?'❄️':'💧')+' '+d.rainN+'/'+d.nRain:'');
+    const pr=one?(d.rainMax>=0.1?(snowy?'❄️':'💧')+' '+fR(d.rainMax):''):(d.nRain?`<span class="${d.rainN?'':'z'}">${snowy?'❄️':'💧'} ${d.rainN}/${d.nRain}</span>`:'');
     return `<div class="dm" data-i="${i}">
       <span class="dmn">${esc(dayShort(d.date,i))}</span>
       <span class="dmi">${c[0]}</span>

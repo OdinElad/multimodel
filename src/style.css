@@ -309,3 +309,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .dmt{display:flex;align-items:center;gap:6px;justify-content:flex-end}.dmt{gap:5px}.dmt .lo{color:var(--mut);min-width:28px;text-align:right}.dmt b{min-width:28px}
 .rng{position:relative;flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.18)}.rng i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#7dd3fc,#fbbf24)}
 #apkUpd{bottom:72px;width:min(92vw,460px)}#apkUpd span{flex:1}#apkUpd a.btn{text-decoration:none}
+
+/* 2.5.14: rain count legend, 0/n shown dimmed */
+.dmleg{font-size:12px;color:var(--mut);margin:0 0 4px}
+.dmp .z{opacity:.5}
