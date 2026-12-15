@@ -56,6 +56,43 @@ insight({id:'garden',icon:'🌱',label:'garden',compute(P){
     {lvl:'hi',word:t('yes'),text:t('gardenYes')};
 }});
 
+// ===== Stage 4 (15.12.2026): home. Solar water heater, airing the home, sleep comfort =====
+function _md(P,i,key){const v=P.models.map(m=>(pick(P.H,key,m.id)||[])[i]).filter(x=>x!=null).sort((a,b)=>a-b);return v.length?v[Math.floor((v.length-1)/2)]:null}
+
+insight({id:'boiler',icon:'♨️',label:'boiler',compute(P){
+  const R=RULES.boiler,T=P.H.time,day=_hr(P,P.ni)<R.switch_h?0:1,d=T[day*24]?T[day*24].slice(0,10):null;if(!d)return null;
+  let wh=0,n=0;for(let i=day*24;i<day*24+24&&i<T.length;i++){const v=_md(P,i,'shortwave_radiation');if(v!=null){wh+=v;n++}}
+  if(n<20)return null;const k=wh/1000,v=(Math.round(k*10)/10).toFixed(1),lab=day?t('tomorrow'):t('today');
+  return k>=R.good_kwh?{lvl:'hi',word:t('yes'),text:t('boilerYes',{d:lab,v})}:k>=R.some_kwh?{lvl:'md',word:t('maybe'),text:t('boilerMaybe',{d:lab,v})}:{lvl:'lo',word:t('no'),text:t('boilerNo',{d:lab,v})};
+}});
+
+insight({id:'vent',icon:'🪟',label:'vent',compute(P){
+  const R=RULES.vent,T=P.H.time,end=Math.min(P.ni+24,T.length),hrs=[];
+  for(let i=P.ni;i<end;i++){const x=_tm(P,i);if(x==null)continue;hrs.push({i,x,dry:!majority(_rs(P,i)),h:_hr(P,i)})}
+  if(!hrs.length)return null;
+  const day=hrs.filter(o=>o.h>=R.from_h&&o.h<R.to_h),mx=Math.max(...hrs.map(o=>o.x)),mean=day.length?day.reduce((a,o)=>a+o.x,0)/day.length:mx;
+  const hot=mx>=R.hot_max_c,cold=!hot&&mean<R.cold_mean_c,pool=hot?hrs:day;
+  let best=null;for(let k=0;k+R.hours<=pool.length;k++){const w=pool.slice(k,k+R.hours);if(w.some(o=>!o.dry)||w[R.hours-1].i-w[0].i!==R.hours-1)continue;
+    const a=w.reduce((s,o)=>s+o.x,0)/R.hours;if(!best||(hot?a<best.a:a>best.a))best={a,i:w[0].i}}
+  if(!best)return {lvl:'lo',word:t('no'),text:t('ventRain')};
+  const a=T[best.i],b=T[best.i+R.hours]||T[best.i+R.hours-1],dp=_md(P,best.i,'dew_point_2m');
+  const hum=dp!=null&&dp>=R.humid_dp_c?t('ventHumid'):'';
+  if(!hot&&!cold)return {lvl:'hi',word:t('yes'),text:t('ventMild',{v:fT(mean)})+hum};
+  return {lvl:'hi',word:fmtH(a),text:t(hot?'ventCool':'ventWarm',{d:dph(P,best.i),a:fmtH(a),b:fmtH(b),v:fT(best.a)})+hum};
+}});
+
+insight({id:'sleep',icon:'🛏️',label:'sleep',compute(P){
+  const R=RULES.sleep,T=P.H.time,h=_hr(P,P.ni);
+  // tonight: from 22:00 today to 06:00 tomorrow; after midnight, the rest of this night
+  const st=h<R.to_h?P.ni:Math.max(P.ni,Math.floor(P.ni/24)*24+R.from_h),en=h<R.to_h?Math.floor(P.ni/24)*24+R.to_h:Math.floor(P.ni/24)*24+24+R.to_h;
+  let ts=0,ds=0,n=0,nd=0;for(let i=st;i<en&&i<T.length;i++){const x=_tm(P,i),d=_md(P,i,'dew_point_2m');if(x!=null){ts+=x;n++}if(d!=null){ds+=d;nd++}}
+  if(n<3)return null;const tm=ts/n,dp=nd?ds/nd:null,v=fT(tm);
+  if(dp!=null&&dp>=R.muggy_dp_c)return {lvl:'md',word:t('slMuggy'),text:t('sleepMuggy',{v,dp:fT(dp)})};
+  if(tm>=R.warm_c)return {lvl:'md',word:t('slWarm'),text:t('sleepWarm',{v})};
+  if(tm<R.cold_c)return {lvl:'lt',word:t('slCold'),text:t('sleepCold',{v})};
+  return {lvl:'hi',word:t('slGood'),text:t('sleepOk',{v})};
+}});
+
 // The cards shown in "Everyday questions": only the ones the user chose, each computed once.
 function insights(P){
   const out=[];
@@ -82,13 +119,15 @@ function notifUI(){
   box.innerHTML=`<label class="tgl"><input type="checkbox" data-sum="eve"${sumOn('eve')?' checked':''}><span>${t('sumEve',{h:hh(RULES.summary.eve.hour)})}</span></label>
     <label class="tgl"><input type="checkbox" data-sum="morn"${sumOn('morn')?' checked':''}><span>${t('sumMorn',{h:hh(RULES.summary.morn.hour)})}</span></label>
     <small>${t('sumSub')}</small>
-    ${tp.length?`<div class="stitle">${t('topicsTitle')}</div>`+tp.map(id=>`<label class="tgl"><input type="checkbox" data-topic="${id}"${topicsChosen().includes(id)?' checked':''}><span>${esc(t('tp_'+id))}</span></label>`).join('')+`<small>${t('topicsSub')}</small>`:''}
+    ${tp.length?`<div class="stitle">${t('topicsTitle')}</div>`+tp.map(id=>{const sub=id==='rain_heavy'&&topicsChosen().includes('rain_start');
+      return `<label class="tgl${sub?' off':''}"><input type="checkbox" data-topic="${id}"${sub||topicsChosen().includes(id)?' checked':''}${sub?' disabled':''}><span>${esc(t('tp_'+id))}</span></label>`}).join('')+`<small>${t('topicsSub')}</small>`:''}
     <div class="stitle">${t('quietL')}</div>
     <div class="qh"><select id="qF" aria-label="${esc(t('quietL'))}">${opts(q.f)}</select><span>${t('quietTo')}</span><select id="qT" aria-label="${esc(t('quietL'))}">${opts(q.t)}</select></div>
     <small>${t('quietSub')}</small>`;
   const changed=()=>alertsSync(true);
   box.querySelectorAll('[data-sum]').forEach(el=>el.onchange=()=>{setSum(el.dataset.sum,el.checked);changed()});
-  box.querySelectorAll('[data-topic]').forEach(el=>el.onchange=()=>{setTopic(el.dataset.topic,el.checked);changed()});
+  // Heavy rain is already sent to whoever gets every rain start: shown checked and greyed out while "rain starting" is on (Elad, 15.12.2026)
+  box.querySelectorAll('[data-topic]').forEach(el=>el.onchange=()=>{setTopic(el.dataset.topic,el.checked);if(el.dataset.topic==='rain_start'){if(!el.checked)setTopic('rain_heavy',true);notifUI()}changed()});
   const qs=()=>{store('mm_quiet',{f:+$('#qF').value,t:+$('#qT').value});changed()};
   $('#qF').onchange=qs;$('#qT').onchange=qs;
 }

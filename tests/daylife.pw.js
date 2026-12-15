@@ -25,6 +25,8 @@ function fixture(past) {
     H['weather_code_' + m] = H['precipitation_' + m].map(v => v > 0 ? 61 : 2);
     H['wind_speed_10m_' + m] = H.time.map((_, j) => 8 + ((hi(j) + 168) % 7)); H['wind_gusts_10m_' + m] = H.time.map((_, j) => 20 + ((hi(j) + 168) % 9));
     H['cape_' + m] = H.time.map(() => 50);
+    // stage 4: sun 500 W/m2 from 08:00 to 16:00 (4.5 kWh/m2 a day), dew point 10
+    H['shortwave_radiation_' + m] = H.time.map(x => { const h = +x.slice(11, 13); return h >= 8 && h <= 16 ? 500 : 0 }); H['dew_point_2m_' + m] = H.time.map(() => 10);
     D['temperature_2m_max_' + m] = D.time.map(() => 18 + k * 0.4); D['temperature_2m_min_' + m] = D.time.map(() => 6 + k * 0.4);
     D['precipitation_sum_' + m] = D.time.map((_, j) => j + P0 / 24 === 1 && k < 3 ? 8 : 0); D['wind_gusts_10m_max_' + m] = D.time.map(() => 30);
     D['weather_code_' + m] = D.time.map(() => 2);
@@ -79,7 +81,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
 
   // 2. card switches
   await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="run"]');
-  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'date,hebdate,yday,laundry,run,garden,air', 'settings list the ready cards (stage 2: date, Hebrew date, yesterday)');
+  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'date,hebdate,yday,laundry,run,garden,air,boiler,vent,sleep', 'settings list the ready cards (stage 2 date cards, stage 4 home cards)');
   await page.uncheck('#cardsBox [data-card="run"]');
   await page.uncheck('#cardsBox [data-card="air"]');
   ok(!(await qaText()).includes('🏃'), 'run card hidden after switching it off');
@@ -187,8 +189,31 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   ok(lp && lp.topics.includes('dust') && lp.topics.includes('uv') && !lp.topics.includes('pollen'), 'chosen air topics are sent with the subscription: ' + (lp && lp.topics));
   await page.locator('#notifBox').screenshot({ path: '/tmp/pw_s3_topics.png' });
 
+  // 7. stage 4: home cards (off by default), and heavy rain greyed out while rain start is on
+  await page.goto(base + NEW); await page.waitForSelector('.qa');
+  ok(!(await qaText()).includes('♨️'), 'home cards are off by default');
+  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="boiler"]');
+  for (const c of ['boiler', 'vent', 'sleep']) await page.check(`#cardsBox [data-card="${c}"]`);
+  const s4 = await page.evaluate(() => { const r = {}; for (const x of insights(state.P)) r[x.id] = x; return r });
+  ok(s4.boiler && s4.boiler.lvl === 'hi' && s4.boiler.text.includes('4.5'), 'solar heater: 500 W/m2 for 9 hours = 4.5 kWh/m2, enough (' + (s4.boiler && s4.boiler.text) + ')');
+  ok(s4.vent && s4.vent.lvl === 'hi' && /הכי חמים בחוץ/.test(s4.vent.text), 'airing: cold day, the warmest dry hours (' + (s4.vent && s4.vent.text) + ')');
+  ok(s4.sleep && s4.sleep.text.includes('בממוצע'), 'sleep comfort line for tonight (' + (s4.sleep && s4.sleep.text) + ')');
+  const sx = await page.evaluate(() => { const P = state.P, H = P.H; for (const m of P.models) { H['shortwave_radiation_' + m.id] = H['shortwave_radiation_' + m.id].map(v => v / 5); H['dew_point_2m_' + m.id] = H['dew_point_2m_' + m.id].map(() => 21); H['temperature_2m_' + m.id] = H['temperature_2m_' + m.id].map(v => v + 15) }
+    const r = {}; for (const x of insights(P)) r[x.id] = x; return { b: r.boiler.lvl, v: r.vent.text, s: r.sleep.lvl + ' ' + r.sleep.text } });
+  ok(sx.b === 'lo' && /הכי קריר/.test(sx.v) && sx.v.includes('לחות גבוהה') && sx.s.startsWith('md') && sx.s.includes('לח ומעיק'), 'little sun, hot and humid: heater no, airing at the coolest hours, muggy night');
+  await page.goto(base + NEW); await page.waitForSelector('.qa');
+  await page.locator('#qaCard').screenshot({ path: '/tmp/pw_s4_cards.png' });
+  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="boiler"]');
+  const g = await page.evaluate(() => { localStorage.setItem('mm_alerts', 'true'); localStorage.removeItem('mm_topics'); window.postSub = async () => ({ ok: true }); window.currentSub = async () => null;
+    document.querySelector('#alertsTgl').checked = true; notifUI(); const h = document.querySelector('[data-topic="rain_heavy"]'); return { c: h.checked, d: h.disabled } });
+  ok(g.c && g.d, 'heavy rain shown checked and greyed out while rain start is on');
+  await page.uncheck('[data-topic="rain_start"]');
+  const g2 = await page.evaluate(() => { const h = document.querySelector('[data-topic="rain_heavy"]'); return { c: h.checked, d: h.disabled, sent: notifPrefs().topics } });
+  ok(g2.c && !g2.d && g2.sent.includes('rain_heavy') && !g2.sent.includes('rain_start'), 'rain start off: heavy rain stays on and can now be changed');
+  await page.locator('#notifBox').screenshot({ path: '/tmp/pw_s4_topics.png' });
+
   // 4. all 14 languages have the new texts; English layout
-  const miss = await page.evaluate(() => { const k = ['polIlNote', 'tp_dust', 'tp_pollen', 'tp_uv', 'cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'shabOut', 'chagIn', 'chagOut', 'ydWarm', 'ydCold', 'ydSame', 'moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5', 'moon6', 'moon7', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub', 'tp_rain_start', 'tp_rain_heavy', 'tp_rain_stop', 'tp_laundry_in', 'tp_laundry', 'topicsSub']; const out = [];
+  const miss = await page.evaluate(() => { const k = ['boiler', 'boilerYes', 'boilerMaybe', 'boilerNo', 'vent', 'ventWarm', 'ventCool', 'ventMild', 'ventRain', 'ventHumid', 'sleep', 'sleepOk', 'sleepWarm', 'sleepCold', 'sleepMuggy', 'slGood', 'slWarm', 'slCold', 'slMuggy', 'polIlNote', 'tp_dust', 'tp_pollen', 'tp_uv', 'cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'shabOut', 'chagIn', 'chagOut', 'ydWarm', 'ydCold', 'ydSame', 'moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5', 'moon6', 'moon7', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub', 'tp_rain_start', 'tp_rain_heavy', 'tp_rain_stop', 'tp_laundry_in', 'tp_laundry', 'topicsSub']; const out = [];
     for (const x of k) { if (!S[x] || S[x].length !== 14 || S[x].some(v => !v)) out.push(x) } return out; });
   ok(miss.length === 0, '14 languages for every new text' + (miss.length ? ': ' + miss : ''));
   ok(await page.evaluate(() => !/[–—]/.test(['polIlNote', 'tp_dust', 'tp_pollen', 'tp_uv', 'cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'chagIn', 'ydWarm', 'ydCold', 'ydSame', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub'].map(k => S[k].join('')).join(''))), 'no long dashes in the new texts');

@@ -129,6 +129,21 @@
     "air": {
       "default": true,
       "ready": true
+    },
+    "boiler": {
+      "default": false,
+      "ready": true,
+      "stage": 4
+    },
+    "vent": {
+      "default": false,
+      "ready": true,
+      "stage": 4
+    },
+    "sleep": {
+      "default": false,
+      "ready": true,
+      "stage": 4
     }
   },
   "laundry": {
@@ -240,5 +255,28 @@
     "pollen_alert_level": 2,
     "uv_high": 8,
     "uv_extreme": 11
+  },
+  "boiler": {
+    "_about": "Solar water heater: sunshine energy on a flat surface over the day, kWh per square metre (median of the models each hour). Today until switch_h, then tomorrow. An estimate: collectors are tilted and get more.",
+    "switch_h": 14,
+    "good_kwh": 3.0,
+    "some_kwh": 1.8
+  },
+  "vent": {
+    "_about": "Airing the home: when it is cold, the warmest dry hours of the day; when it is hot, the coolest hours. Window of `hours` hours within the next 24.",
+    "hours": 2,
+    "from_h": 7,
+    "to_h": 21,
+    "cold_mean_c": 18,
+    "hot_max_c": 26,
+    "humid_dp_c": 20
+  },
+  "sleep": {
+    "_about": "Tonight 22:00 to 06:00, outside: mean temperature and dew point (median of the models).",
+    "from_h": 22,
+    "to_h": 6,
+    "cold_c": 10,
+    "warm_c": 23,
+    "muggy_dp_c": 19
   }
 }

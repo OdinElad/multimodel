@@ -82,7 +82,7 @@ let state={place:null,data:null,tab:'temp',obs:null,cached:false};
 async function fetchForecast(p){
   const ids=MODELS.map(m=>m.id).join(',');
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}`+
-   `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape`+
+   `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape,shortwave_radiation,dew_point_2m`+
    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,weather_code,sunrise,sunset`+
    `&models=${ids}&timezone=auto&forecast_days=7&past_days=1`;
   const r=await fetch(u);
