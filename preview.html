@@ -1165,7 +1165,7 @@ function _md(P,i,key){const v=P.models.map(m=>(pick(P.H,key,m.id)||[])[i]).filte
 insight({id:'boiler',icon:'♨️',label:'boiler',compute(P){
   const R=RULES.boiler,T=P.H.time,day=_hr(P,P.ni)<R.switch_h?0:1,d=T[day*24]?T[day*24].slice(0,10):null;if(!d)return null;
   let wh=0,n=0;for(let i=day*24;i<day*24+24&&i<T.length;i++){const v=_md(P,i,'shortwave_radiation');if(v!=null){wh+=v;n++}}
-  if(n<20)return null;const k=wh/1000,v=(Math.round(k*10)/10).toFixed(1),lab=day?t('tomorrow'):t('today');
+  if(n<20)return null;const k=Math.round(wh/100)/10,v=k.toFixed(1),l0=day?t('tomorrow'):t('today'),lab=l0.charAt(0).toUpperCase()+l0.slice(1); // compare what is shown
   return k>=R.good_kwh?{lvl:'hi',word:t('yes'),text:t('boilerYes',{d:lab,v})}:k>=R.some_kwh?{lvl:'md',word:t('maybe'),text:t('boilerMaybe',{d:lab,v})}:{lvl:'lo',word:t('no'),text:t('boilerNo',{d:lab,v})};
 }});
 
