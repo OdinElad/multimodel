@@ -8,7 +8,7 @@ function insight(def){INS.push(def)}
 
 // Which cards the user shows. Stored on the device only (localStorage mm_cards); unset = the default of rules.json.
 function cardIds(){return Object.keys(RULES.cards).filter(id=>RULES.cards[id].ready)}
-function cardOn(id){const c=RULES.cards[id];if(!c||!c.ready)return false;const st=load('mm_cards')||{};return id in st?!!st[id]:!!c.default}
+function cardOn(id){const c=RULES.cards[id];if(!c||!c.ready)return false;const st=load('mm_cards')||{};return id in st?!!st[id]:Array.isArray(c.default)?c.default.includes(LANG):!!c.default}
 function setCard(id,on){const st=load('mm_cards')||{};st[id]=!!on;store('mm_cards',st)}
 
 // Notification topics and the two summaries. Stored on the device and sent with the subscription.
@@ -69,7 +69,7 @@ function practical(P){return insights(P).map(r=>[r.icon,r.label,r.lvl,r.word,r.t
 function hh(h){return U.imp?((h%12)||12)+(h<12?' AM':' PM'):String(h).padStart(2,'0')+':00'}
 function dayUI(){
   const box=$('#cardsBox');if(!box)return;
-  const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle'};
+  const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle',date:'cd_date',hebdate:'cd_heb',yday:'cd_yday'};
   box.innerHTML=`<div class="stitle">${t('cardsTitle')}</div>`+cardIds().map(id=>
     `<label class="tgl"><input type="checkbox" data-card="${id}"${cardOn(id)?' checked':''}><span>${esc(t(lab[id]||id))}</span></label>`).join('');
   box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);if(state.data)render()});

@@ -97,6 +97,23 @@
     }
   },
   "cards": {
+    "date": {
+      "default": true,
+      "ready": true,
+      "stage": 2
+    },
+    "hebdate": {
+      "default": [
+        "he"
+      ],
+      "ready": true,
+      "stage": 2
+    },
+    "yday": {
+      "default": true,
+      "ready": true,
+      "stage": 2
+    },
     "laundry": {
       "default": true,
       "ready": true
@@ -143,5 +160,44 @@
     "laundry_in_ahead_h": 2,
     "laundry_in_from_h": 8,
     "laundry_in_to_h": 18
+  },
+  "shabbat": {
+    "_about": "Candle lighting by local custom (Hebcal, MyZmanim): minutes before sunset. local: [name, lat, lon, radius km, minutes]. Exit when the sun is exit_deg below the horizon.",
+    "local": [
+      [
+        "Jerusalem",
+        31.778,
+        35.235,
+        12,
+        40
+      ],
+      [
+        "Haifa",
+        32.794,
+        34.99,
+        10,
+        30
+      ],
+      [
+        "Zikhron Ya'akov",
+        32.57,
+        34.952,
+        4,
+        30
+      ],
+      [
+        "Tzfat",
+        32.965,
+        35.496,
+        5,
+        30
+      ]
+    ],
+    "il_min": 20,
+    "abroad_min": 18,
+    "exit_deg": 8.5
+  },
+  "yday": {
+    "same_c": 1
   }
 }

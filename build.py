@@ -9,7 +9,7 @@ _rules = json.loads((Path(__file__).parent / 'server' / 'rules.json').read_text(
 _rules.pop('_about', None)
 RULES_JS = 'const RULES=' + json.dumps(_rules, ensure_ascii=False, separators=(',', ':')) + ';\n'
 parts = [r('top.html'), '<style>\n', r('style.css'), '</style>\n', r('body.html'), '<script>\n',
-         r('i18n.js'), r('i18n_v2.js'), r('cities.js'), r('geo.js'), r('calc.js'), RULES_JS, r('insights.js'), r('v2.js'), r('app.js'), r('bottom.html')]
+         r('i18n.js'), r('i18n_v2.js'), r('cities.js'), r('geo.js'), r('calc.js'), RULES_JS, r('insights.js'), r('daylife.js'), r('v2.js'), r('app.js'), r('bottom.html')]
 import datetime
 out = ''.join(parts).replace('__BUILD__', datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'))
 (Path(__file__).parent / 'index.html').write_text(out, encoding='utf-8')

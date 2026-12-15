@@ -339,6 +339,13 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .aq .aqsub{font-size:12.5px;color:var(--mut);margin:12px 0 6px}.aq .aqpol{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .aq .aqp{display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 10px;font-size:13.5px}
 .aq .aqdust{margin:8px 0;line-height:1.5}.aq .attr{font-size:11px;margin-top:6px;opacity:.8;text-align:start}.aq .attr a{color:#cfe3ff}
+/* Stage 2: date line and comparison to yesterday */
+.card.dline{padding:10px 14px;margin-bottom:12px}
+.dline .dl1{font-weight:600;font-size:15px}
+.dline .heb{font-weight:400;opacity:.8}
+.dline .dl2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;opacity:.9;margin-top:4px}
+.dline .dl3{font-size:13px;margin-top:4px;color:#fcd34d}
+.hero2 .yday{font-size:13px;opacity:.85;margin-top:4px}
 </style>
 </head>
 <body>
@@ -922,7 +929,25 @@ tp_rain_heavy:["גשם חזק (גם בלי התראה על כל גשם)", "Heavy
 tp_rain_stop:["גשם נפסק", "Rain stopping", "توقف المطر", "Конец дождя", "雨停", "雨がやんだとき", "Fin de pluie", "Regenende", "Deja de llover", "Fine pioggia", "Fim da chuva", "Regen stopt", "Koniec deszczu", "Кінець дощу"],
 tp_laundry_in:["להוריד כביסה, גשם בדרך", "Take the laundry in, rain is coming", "أدخل الغسيل، المطر قادم", "Снять бельё, идёт дождь", "快收衣服，要下雨了", "洗濯物を取り込む（雨が近い）", "Rentrer le linge, la pluie arrive", "Wäsche reinholen, Regen kommt", "Recoger la ropa, viene lluvia", "Ritirare il bucato, arriva la pioggia", "Recolher a roupa, vem chuva", "Was binnenhalen, er komt regen", "Zdjąć pranie, nadchodzi deszcz", "Зняти білизну, іде дощ"],
 tp_laundry:["חלון כביסה (בסיכום)", "Laundry window (in the summary)", "نافذة نشر الغسيل (في الملخص)", "Окно для сушки белья (в сводке)", "晾衣时段（在摘要中）", "洗濯日和（まとめに含む）", "Créneau pour le linge (dans le résumé)", "Wäschefenster (in der Übersicht)", "Ventana para tender (en el resumen)", "Finestra per il bucato (nel riepilogo)", "Janela para estender roupa (no resumo)", "Wasvenster (in het overzicht)", "Okno na pranie (w podsumowaniu)", "Вікно для сушіння білизни (у зведенні)"],
-topicsSub:["גשם בישראל: לפי מדידה בתחנה הקרובה של השירות המטאורולוגי (השירות אינו אחראי למידע ואינו צד לפרסומו). אם אין מדידה, ובשאר העולם: לפי התחזית לשעה הנוכחית.", "Rain in Israel: by the reading at the nearest Israel Meteorological Service station (the IMS is not responsible for the information and is not a party to its publication). Without a reading, and elsewhere: by the forecast for the current hour.", "المطر في إسرائيل: حسب قياس أقرب محطة لخدمة الأرصاد الجوية الإسرائيلية (الخدمة ليست مسؤولة عن المعلومات وليست طرفًا في نشرها). عند غياب القياس وفي باقي العالم: حسب توقعات الساعة الحالية.", "Дождь в Израиле: по замеру ближайшей станции Метеослужбы Израиля (служба не отвечает за данные и не является стороной их публикации). Без замера и в остальном мире: по прогнозу на текущий час.", "以色列的降雨：依据以色列气象局最近站点的实测（该局不对信息负责，也不是发布方）。无实测时及其他地区：依据当前小时的预报。", "イスラエルの雨：イスラエル気象局の最寄り観測所の観測値による（同局は情報に責任を負わず、公開の当事者ではありません）。観測値がない場合と他の地域：現在の時間の予報による。", "Pluie en Israël : selon la mesure de la station la plus proche du Service météorologique israélien (qui n'est pas responsable des informations ni partie à leur publication). Sans mesure, et ailleurs : selon la prévision de l'heure en cours.", "Regen in Israel: nach der Messung der nächsten Station des Israelischen Wetterdienstes (der nicht für die Angaben verantwortlich und nicht an ihrer Veröffentlichung beteiligt ist). Ohne Messung und anderswo: nach der Vorhersage für die aktuelle Stunde.", "Lluvia en Israel: según la medición de la estación más cercana del Servicio Meteorológico de Israel (que no es responsable de la información ni parte en su publicación). Sin medición, y en el resto del mundo: según el pronóstico de la hora actual.", "Pioggia in Israele: in base alla misura della stazione più vicina del Servizio meteorologico israeliano (che non è responsabile delle informazioni né parte della loro pubblicazione). Senza misura, e altrove: in base alla previsione per l'ora in corso.", "Chuva em Israel: pela medição da estação mais próxima do Serviço Meteorológico de Israel (que não é responsável pela informação nem parte na sua publicação). Sem medição, e no resto do mundo: pela previsão para a hora atual.", "Regen in Israël: volgens de meting van het dichtstbijzijnde station van de Israëlische weerdienst (die niet verantwoordelijk is voor de informatie en geen partij is bij de publicatie). Zonder meting, en elders: volgens de verwachting voor het huidige uur.", "Deszcz w Izraelu: według pomiaru najbliższej stacji Izraelskiej Służby Meteorologicznej (która nie odpowiada za informacje i nie jest stroną ich publikacji). Bez pomiaru i gdzie indziej: według prognozy na bieżącą godzinę.", "Дощ в Ізраїлі: за вимірюванням найближчої станції Метеослужби Ізраїлю (служба не відповідає за дані й не є стороною їх публікації). Без вимірювання та в решті світу: за прогнозом на поточну годину."]
+topicsSub:["גשם בישראל: לפי מדידה בתחנה הקרובה של השירות המטאורולוגי (השירות אינו אחראי למידע ואינו צד לפרסומו). אם אין מדידה, ובשאר העולם: לפי התחזית לשעה הנוכחית.", "Rain in Israel: by the reading at the nearest Israel Meteorological Service station (the IMS is not responsible for the information and is not a party to its publication). Without a reading, and elsewhere: by the forecast for the current hour.", "المطر في إسرائيل: حسب قياس أقرب محطة لخدمة الأرصاد الجوية الإسرائيلية (الخدمة ليست مسؤولة عن المعلومات وليست طرفًا في نشرها). عند غياب القياس وفي باقي العالم: حسب توقعات الساعة الحالية.", "Дождь в Израиле: по замеру ближайшей станции Метеослужбы Израиля (служба не отвечает за данные и не является стороной их публикации). Без замера и в остальном мире: по прогнозу на текущий час.", "以色列的降雨：依据以色列气象局最近站点的实测（该局不对信息负责，也不是发布方）。无实测时及其他地区：依据当前小时的预报。", "イスラエルの雨：イスラエル気象局の最寄り観測所の観測値による（同局は情報に責任を負わず、公開の当事者ではありません）。観測値がない場合と他の地域：現在の時間の予報による。", "Pluie en Israël : selon la mesure de la station la plus proche du Service météorologique israélien (qui n'est pas responsable des informations ni partie à leur publication). Sans mesure, et ailleurs : selon la prévision de l'heure en cours.", "Regen in Israel: nach der Messung der nächsten Station des Israelischen Wetterdienstes (der nicht für die Angaben verantwortlich und nicht an ihrer Veröffentlichung beteiligt ist). Ohne Messung und anderswo: nach der Vorhersage für die aktuelle Stunde.", "Lluvia en Israel: según la medición de la estación más cercana del Servicio Meteorológico de Israel (que no es responsable de la información ni parte en su publicación). Sin medición, y en el resto del mundo: según el pronóstico de la hora actual.", "Pioggia in Israele: in base alla misura della stazione più vicina del Servizio meteorologico israeliano (che non è responsabile delle informazioni né parte della loro pubblicazione). Senza misura, e altrove: in base alla previsione per l'ora in corso.", "Chuva em Israel: pela medição da estação mais próxima do Serviço Meteorológico de Israel (que não é responsável pela informação nem parte na sua publicação). Sem medição, e no resto do mundo: pela previsão para a hora atual.", "Regen in Israël: volgens de meting van het dichtstbijzijnde station van de Israëlische weerdienst (die niet verantwoordelijk is voor de informatie en geen partij is bij de publicatie). Zonder meting, en elders: volgens de verwachting voor het huidige uur.", "Deszcz w Izraelu: według pomiaru najbliższej stacji Izraelskiej Służby Meteorologicznej (która nie odpowiada za informacje i nie jest stroną ich publikacji). Bez pomiaru i gdzie indziej: według prognozy na bieżącą godzinę.", "Дощ в Ізраїлі: за вимірюванням найближчої станції Метеослужби Ізраїлю (служба не відповідає за дані й не є стороною їх публікації). Без вимірювання та в решті світу: за прогнозом на поточну годину."],
+cd_date:["תאריך, זריחה ושקיעה, ירח", "Date, sunrise and sunset, moon", "التاريخ، الشروق والغروب، القمر", "Дата, восход и закат, луна", "日期、日出日落、月相", "日付、日の出と日の入り、月", "Date, lever et coucher, lune", "Datum, Sonnenauf- und -untergang, Mond", "Fecha, salida y puesta del sol, luna", "Data, alba e tramonto, luna", "Data, nascer e pôr do sol, lua", "Datum, zonsopkomst en -ondergang, maan", "Data, wschód i zachód słońca, księżyc", "Дата, схід і захід сонця, місяць"],
+cd_heb:["תאריך עברי וזמני שבת וחג", "Hebrew date, Shabbat and holiday times", "التاريخ العبري ومواعيد السبت والأعياد", "Еврейская дата, время шаббата и праздников", "希伯来历日期、安息日和节日时间", "ヘブライ暦の日付、安息日と祝日の時刻", "Date hébraïque, horaires du Chabbat et des fêtes", "Hebräisches Datum, Schabbat- und Feiertagszeiten", "Fecha hebrea, horarios de Shabat y festividades", "Data ebraica, orari di Shabbat e feste", "Data hebraica, horários do Shabat e feriados", "Hebreeuwse datum, sjabbat- en feestdagtijden", "Data hebrajska, godziny szabatu i świąt", "Єврейська дата, час шабату і свят"],
+cd_yday:["השוואה לאתמול", "Compared with yesterday", "مقارنة بالأمس", "Сравнение со вчера", "与昨天比较", "昨日との比較", "Comparaison avec hier", "Vergleich mit gestern", "Comparación con ayer", "Confronto con ieri", "Comparação com ontem", "Vergelijking met gisteren", "Porównanie z wczoraj", "Порівняння з учора"],
+shabIn:["כניסת שבת {d} {t}", "Shabbat begins {d} {t}", "يبدأ السبت {d} {t}", "Начало шаббата {d} {t}", "安息日开始 {d} {t}", "安息日の開始 {d} {t}", "Début du Chabbat {d} {t}", "Schabbatbeginn {d} {t}", "Comienzo de Shabat {d} {t}", "Inizio di Shabbat {d} {t}", "Início do Shabat {d} {t}", "Begin sjabbat {d} {t}", "Początek szabatu {d} {t}", "Початок шабату {d} {t}"],
+shabOut:["יציאה {d} {t}", "ends {d} {t}", "ينتهي {d} {t}", "окончание {d} {t}", "结束 {d} {t}", "終了 {d} {t}", "fin {d} {t}", "Ende {d} {t}", "fin {d} {t}", "fine {d} {t}", "fim {d} {t}", "einde {d} {t}", "koniec {d} {t}", "кінець {d} {t}"],
+chagIn:["כניסת חג {d} {t}", "Holiday begins {d} {t}", "يبدأ العيد {d} {t}", "Начало праздника {d} {t}", "节日开始 {d} {t}", "祝日の開始 {d} {t}", "Début de la fête {d} {t}", "Feiertagsbeginn {d} {t}", "Comienzo de la fiesta {d} {t}", "Inizio della festa {d} {t}", "Início da festa {d} {t}", "Begin feestdag {d} {t}", "Początek święta {d} {t}", "Початок свята {d} {t}"],
+chagOut:["צאת החג {d} {t}", "ends {d} {t}", "ينتهي {d} {t}", "окончание {d} {t}", "结束 {d} {t}", "終了 {d} {t}", "fin {d} {t}", "Ende {d} {t}", "fin {d} {t}", "fine {d} {t}", "fim {d} {t}", "einde {d} {t}", "koniec {d} {t}", "кінець {d} {t}"],
+ydWarm:["חם מאתמול ב-{v} בשעה הזו", "{v} warmer than yesterday at this hour", "أدفأ من الأمس بـ {v} في هذه الساعة", "На {v} теплее, чем вчера в это время", "比昨天同一时间暖 {v}", "昨日の同じ時刻より {v} 暖かい", "{v} de plus qu'hier à la même heure", "{v} wärmer als gestern um diese Zeit", "{v} más cálido que ayer a esta hora", "{v} più caldo di ieri a quest'ora", "{v} mais quente do que ontem a esta hora", "{v} warmer dan gisteren rond deze tijd", "O {v} cieplej niż wczoraj o tej porze", "На {v} тепліше, ніж учора о цій порі"],
+ydCold:["קר מאתמול ב-{v} בשעה הזו", "{v} colder than yesterday at this hour", "أبرد من الأمس بـ {v} في هذه الساعة", "На {v} холоднее, чем вчера в это время", "比昨天同一时间冷 {v}", "昨日の同じ時刻より {v} 寒い", "{v} de moins qu'hier à la même heure", "{v} kälter als gestern um diese Zeit", "{v} más frío que ayer a esta hora", "{v} più freddo di ieri a quest'ora", "{v} mais frio do que ontem a esta hora", "{v} kouder dan gisteren rond deze tijd", "O {v} zimniej niż wczoraj o tej porze", "На {v} холодніше, ніж учора о цій порі"],
+ydSame:["בערך כמו אתמול בשעה הזו", "About the same as yesterday at this hour", "تقريبًا مثل الأمس في هذه الساعة", "Примерно как вчера в это время", "与昨天同一时间差不多", "昨日の同じ時刻とほぼ同じ", "À peu près comme hier à la même heure", "Etwa wie gestern um diese Zeit", "Más o menos como ayer a esta hora", "Più o meno come ieri a quest'ora", "Mais ou menos como ontem a esta hora", "Ongeveer zoals gisteren rond deze tijd", "Mniej więcej jak wczoraj o tej porze", "Приблизно як учора о цій порі"],
+moon0:["ירח חדש", "New moon", "محاق", "Новолуние", "新月", "新月", "Nouvelle lune", "Neumond", "Luna nueva", "Luna nuova", "Lua nova", "Nieuwe maan", "Nów", "Молодик"],
+moon1:["סהר מתמלא", "Waxing crescent", "هلال متزايد", "Растущий серп", "蛾眉月", "三日月", "Premier croissant", "Zunehmende Sichel", "Luna creciente", "Falce crescente", "Lua crescente", "Wassende sikkel", "Przybywający sierp", "Молодий місяць"],
+moon2:["רבע ראשון", "First quarter", "التربيع الأول", "Первая четверть", "上弦月", "上弦の月", "Premier quartier", "Erstes Viertel", "Cuarto creciente", "Primo quarto", "Quarto crescente", "Eerste kwartier", "Pierwsza kwadra", "Перша чверть"],
+moon3:["ירח מתמלא", "Waxing gibbous", "أحدب متزايد", "Растущая луна", "盈凸月", "十三夜月", "Gibbeuse croissante", "Zunehmender Mond", "Gibosa creciente", "Gibbosa crescente", "Gibosa crescente", "Wassende maan", "Przybywający księżyc", "Прибуваючий місяць"],
+moon4:["ירח מלא", "Full moon", "بدر", "Полнолуние", "满月", "満月", "Pleine lune", "Vollmond", "Luna llena", "Luna piena", "Lua cheia", "Volle maan", "Pełnia", "Повня"],
+moon5:["ירח מתמעט", "Waning gibbous", "أحدب متناقص", "Убывающая луна", "亏凸月", "寝待月", "Gibbeuse décroissante", "Abnehmender Mond", "Gibosa menguante", "Gibbosa calante", "Gibosa minguante", "Afnemende maan", "Ubywający księżyc", "Спадний місяць"],
+moon6:["רבע אחרון", "Last quarter", "التربيع الأخير", "Последняя четверть", "下弦月", "下弦の月", "Dernier quartier", "Letztes Viertel", "Cuarto menguante", "Ultimo quarto", "Quarto minguante", "Laatste kwartier", "Ostatnia kwadra", "Остання чверть"],
+moon7:["סהר מתמעט", "Waning crescent", "هلال متناقص", "Убывающий серп", "残月", "有明月", "Dernier croissant", "Abnehmende Sichel", "Luna menguante", "Falce calante", "Lua minguante", "Afnemende sikkel", "Ubywający sierp", "Старий місяць"],
 };
 {const ALL=L;for(const k in S2){if(S2[k].length!==ALL.length)console.warn('i18n length',k);S[k]=S2[k]}}
 const CITIES=[
@@ -1050,7 +1075,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
   return {value:modelNow+corr,corr,n};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
-const RULES={"version":1,"rain_mm_h":0.2,"majority":"strict majority of models, at least 2 (calc.js needFor, alerts_lib.php mm_need)","summary":{"eve":{"hour":20,"retry_hour":21,"day":"tomorrow","default":true},"morn":{"hour":7,"retry_hour":8,"day":"today","default":false}},"quiet":{"from":22,"to":7},"event_daily_cap":6,"topics":{"rain_start":{"channel":"event","default":true,"ready":true,"stage":1},"rain_heavy":{"channel":"event","default":false,"ready":true,"stage":1},"rain_stop":{"channel":"event","default":true,"ready":true,"stage":1},"laundry_in":{"channel":"event","default":true,"ready":true,"stage":1},"laundry":{"channel":"summary","default":true,"ready":true,"stage":1},"dust":{"channel":"summary","default":false,"ready":false,"stage":3},"pollen":{"channel":"summary","default":false,"ready":false,"stage":3},"uv":{"channel":"summary","default":false,"ready":false,"stage":3},"hike":{"channel":"summary","default":false,"ready":false,"stage":5},"driving":{"channel":"summary","default":false,"ready":false,"stage":5},"frost":{"channel":"summary","default":false,"ready":false,"stage":5},"pressure":{"channel":"summary","default":false,"ready":false,"stage":5}},"cards":{"laundry":{"default":true,"ready":true},"run":{"default":true,"ready":true},"garden":{"default":true,"ready":true},"air":{"default":true,"ready":true}},"laundry":{"from_h":8,"to_h":17,"after_h":15,"windy_kmh":35},"run":{"ideal_c":16,"from_h":6,"to_h":21,"wind_div":4,"rain_model_penalty":5},"garden":{"hours":48,"much_mm":5,"some_mm":1,"frost_c":0},"rain_rt":{"ims_wet_mm10":0.1,"ims_heavy_mm10":2.0,"fc_heavy_mm_h":4.0,"station_km":10,"station_max_age_min":30,"ims_stop_dry_runs":2,"laundry_in_ahead_h":2,"laundry_in_from_h":8,"laundry_in_to_h":18}};
+const RULES={"version":1,"rain_mm_h":0.2,"majority":"strict majority of models, at least 2 (calc.js needFor, alerts_lib.php mm_need)","summary":{"eve":{"hour":20,"retry_hour":21,"day":"tomorrow","default":true},"morn":{"hour":7,"retry_hour":8,"day":"today","default":false}},"quiet":{"from":22,"to":7},"event_daily_cap":6,"topics":{"rain_start":{"channel":"event","default":true,"ready":true,"stage":1},"rain_heavy":{"channel":"event","default":false,"ready":true,"stage":1},"rain_stop":{"channel":"event","default":true,"ready":true,"stage":1},"laundry_in":{"channel":"event","default":true,"ready":true,"stage":1},"laundry":{"channel":"summary","default":true,"ready":true,"stage":1},"dust":{"channel":"summary","default":false,"ready":false,"stage":3},"pollen":{"channel":"summary","default":false,"ready":false,"stage":3},"uv":{"channel":"summary","default":false,"ready":false,"stage":3},"hike":{"channel":"summary","default":false,"ready":false,"stage":5},"driving":{"channel":"summary","default":false,"ready":false,"stage":5},"frost":{"channel":"summary","default":false,"ready":false,"stage":5},"pressure":{"channel":"summary","default":false,"ready":false,"stage":5}},"cards":{"date":{"default":true,"ready":true,"stage":2},"hebdate":{"default":["he"],"ready":true,"stage":2},"yday":{"default":true,"ready":true,"stage":2},"laundry":{"default":true,"ready":true},"run":{"default":true,"ready":true},"garden":{"default":true,"ready":true},"air":{"default":true,"ready":true}},"laundry":{"from_h":8,"to_h":17,"after_h":15,"windy_kmh":35},"run":{"ideal_c":16,"from_h":6,"to_h":21,"wind_div":4,"rain_model_penalty":5},"garden":{"hours":48,"much_mm":5,"some_mm":1,"frost_c":0},"rain_rt":{"ims_wet_mm10":0.1,"ims_heavy_mm10":2.0,"fc_heavy_mm_h":4.0,"station_km":10,"station_max_age_min":30,"ims_stop_dry_runs":2,"laundry_in_ahead_h":2,"laundry_in_from_h":8,"laundry_in_to_h":18},"shabbat":{"_about":"Candle lighting by local custom (Hebcal, MyZmanim): minutes before sunset. local: [name, lat, lon, radius km, minutes]. Exit when the sun is exit_deg below the horizon.","local":[["Jerusalem",31.778,35.235,12,40],["Haifa",32.794,34.99,10,30],["Zikhron Ya'akov",32.57,34.952,4,30],["Tzfat",32.965,35.496,5,30]],"il_min":20,"abroad_min":18,"exit_deg":8.5},"yday":{"same_c":1}};
 // ===== Insights engine (daily-life features, 15.12.2026) =====
 // One engine, two consumers: the app computes its cards from data it already downloaded, and the server computes
 // only what notifications need. Thresholds are shared through server/rules.json (embedded by build.py as RULES).
@@ -1061,7 +1086,7 @@ function insight(def){INS.push(def)}
 
 // Which cards the user shows. Stored on the device only (localStorage mm_cards); unset = the default of rules.json.
 function cardIds(){return Object.keys(RULES.cards).filter(id=>RULES.cards[id].ready)}
-function cardOn(id){const c=RULES.cards[id];if(!c||!c.ready)return false;const st=load('mm_cards')||{};return id in st?!!st[id]:!!c.default}
+function cardOn(id){const c=RULES.cards[id];if(!c||!c.ready)return false;const st=load('mm_cards')||{};return id in st?!!st[id]:Array.isArray(c.default)?c.default.includes(LANG):!!c.default}
 function setCard(id,on){const st=load('mm_cards')||{};st[id]=!!on;store('mm_cards',st)}
 
 // Notification topics and the two summaries. Stored on the device and sent with the subscription.
@@ -1122,7 +1147,7 @@ function practical(P){return insights(P).map(r=>[r.icon,r.label,r.lvl,r.word,r.t
 function hh(h){return U.imp?((h%12)||12)+(h<12?' AM':' PM'):String(h).padStart(2,'0')+':00'}
 function dayUI(){
   const box=$('#cardsBox');if(!box)return;
-  const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle'};
+  const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle',date:'cd_date',hebdate:'cd_heb',yday:'cd_yday'};
   box.innerHTML=`<div class="stitle">${t('cardsTitle')}</div>`+cardIds().map(id=>
     `<label class="tgl"><input type="checkbox" data-card="${id}"${cardOn(id)?' checked':''}><span>${esc(t(lab[id]||id))}</span></label>`).join('');
   box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);if(state.data)render()});
@@ -1145,8 +1170,124 @@ function notifUI(){
   const qs=()=>{store('mm_quiet',{f:+$('#qF').value,t:+$('#qT').value});changed()};
   $('#qF').onchange=qs;$('#qT').onchange=qs;
 }
+// ===== Stage 2 (15.12.2026): date line and comparison to yesterday. Client only, no extra API calls =====
+// Sun times for any altitude (NOAA algorithm), moon phase, Hebrew date (Intl hebrew calendar),
+// Shabbat and holiday times by local custom, and how today compares with yesterday at this hour.
+
+// Minutes after 00:00 UTC of dateStr when the sun crosses altDeg (rising or setting). null if it never does.
+function sunUTC(dateStr,lat,lon,altDeg,rising){
+  const r=Math.PI/180,d=new Date(dateStr+'T12:00:00Z');
+  const n=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,1))/864e5)+1;
+  let m=rising?360:1080; // first guess, then refine twice
+  for(let k=0;k<3;k++){
+    const g=2*Math.PI/365*(n-1+(m/60-12)/24);
+    const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+    const dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+    const c=(Math.sin(altDeg*r)-Math.sin(lat*r)*Math.sin(dec))/(Math.cos(lat*r)*Math.cos(dec));
+    if(c<-1||c>1)return null;
+    const ha=Math.acos(c)/r;
+    m=720-4*(lon+(rising?ha:-ha))-eq;
+  }
+  return m;
+}
+// Local 'YYYY-MM-DDTHH:MM' of a UTC-minutes value on dateStr, with offset in seconds
+function locIso(dateStr,minUTC,off){return new Date(Date.parse(dateStr+'T00:00:00Z')+(minUTC*60+off)*1000).toISOString().slice(0,16)}
+function addDays(dateStr,k){return new Date(Date.parse(dateStr+'T12:00:00Z')+k*864e5).toISOString().slice(0,10)}
+
+// Moon phase from the mean synodic month (good to about half a day, enough for a name and an icon)
+function moonPhase(ms){
+  const age=(((ms/864e5+2440587.5)-2451550.1)/29.530588853)%1,a=age<0?age+1:age;
+  const k=Math.floor(a*8+0.5)%8;
+  return {k,icon:['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][k],lit:Math.round((1-Math.cos(2*Math.PI*a))/2*100)};
+}
+
+// Hebrew date. Hebrew text uses Hebrew numerals (ה׳ בטבת תשפ״ז), other languages the Intl numbers.
+function gem(n){
+  const u=['','א','ב','ג','ד','ה','ו','ז','ח','ט'],t=['','י','כ','ל','מ','נ','ס','ע','פ','צ'],h=['','ק','ר','ש','ת','תק','תר','תש','תת','תתק'];
+  let s=h[Math.floor(n/100)]+(n%100===15?'טו':n%100===16?'טז':t[Math.floor(n%100/10)]+u[n%10]);
+  return s.length>1?s.slice(0,-1)+'״'+s.slice(-1):s+'׳';
+}
+function hebParts(dateStr){
+  const f=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const p={};for(const x of f.formatToParts(new Date(dateStr+'T12:00:00Z')))p[x.type]=x.value;
+  return {d:+p.day,m:p.month,y:+(p.year||p.relatedYear)};
+}
+function hebDate(dateStr){
+  try{
+    if(LANG==='he'){
+      const f=new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'numeric',month:'long',timeZone:'UTC'}).formatToParts(new Date(dateStr+'T12:00:00Z'));
+      const p=hebParts(dateStr),mon=(f.find(x=>x.type==='month')||{}).value||'';
+      return `${gem(p.d)} ${mon.startsWith('ב')?mon:'ב'+mon} ${gem(p.y%1000)}`;
+    }
+    return new Intl.DateTimeFormat(LOC+'-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(dateStr+'T12:00:00Z'));
+  }catch(e){return ''}
+}
+// Yom tov (days with candle lighting and Havdalah). Israel: one day; abroad: the second days too.
+function yomTov(dateStr,il){
+  const p=hebParts(dateStr),T={Tishri:[1,2,10,15,22],Nisan:[15,21],Sivan:[6]},D={Tishri:[16,23],Nisan:[16,22],Sivan:[7]};
+  return !!((T[p.m]||[]).includes(p.d)||(!il&&(D[p.m]||[]).includes(p.d)));
+}
+// Candle lighting by local custom (Elad, 15.12.2026: "by the area he is in"; minutes as Hebcal and MyZmanim):
+// Jerusalem 40, Haifa, Zikhron Ya'akov and Tzfat 30, elsewhere in Israel 20, outside Israel 18. Exit: sun 8.5 degrees below the horizon.
+function candleMin(lat,lon,il){
+  for(const c of RULES.shabbat.local)if(geoKm(lat,lon,c[1],c[2])<=c[3])return c[4];
+  return il?RULES.shabbat.il_min:RULES.shabbat.abroad_min;
+}
+// The current or next Shabbat or holiday block within the coming week: {chag, in:{date,k,iso}|null, out:{date,k,iso}}
+function holyTimes(data,lat,lon,nowIso){
+  const il=data.timezone==='Asia/Jerusalem',off=data.utc_offset_seconds||0,d0=nowIso.slice(0,10);
+  const holy=k=>{const s=addDays(d0,k);return new Date(s+'T12:00:00Z').getUTCDay()===6||yomTov(s,il)};
+  for(let k=-3;k<8;k++){
+    if(!holy(k)||holy(k-1))continue; // start of a block
+    let e=k;while(holy(e+1))e++;
+    const ds=addDays(d0,k-1),de=addDays(d0,e);
+    const ss=sunUTC(ds,lat,lon,-0.833,false),tz=sunUTC(de,lat,lon,-RULES.shabbat.exit_deg,false);
+    if(ss==null||tz==null)return null; // polar day or night: no times
+    const out=locIso(de,tz,off);if(out<=nowIso)continue;
+    let chag=false;for(let j=k;j<=e;j++)if(yomTov(addDays(d0,j),il))chag=true;
+    // Candle lighting from the forecast's own sunset when that day is in it (matches the sunset shown on screen)
+    const api=apiSunset(data,ds),inIso=api?new Date(Date.parse(api+':00Z')-candleMin(lat,lon,il)*6e4).toISOString().slice(0,16):locIso(ds,ss-candleMin(lat,lon,il),off);
+    return {chag,in:inIso>nowIso?{k:k-1,iso:inIso}:null,out:{k:e,iso:out}};
+  }
+  return null;
+}
+function apiSunset(data,ds){const D=data.daily||{},k=(D.time||[]).indexOf(ds);if(k<0)return null;
+  for(const m of MODELS){const b=pick(D,'sunset',m.id);if(b&&b[k])return b[k].slice(0,16)}return null}
+function dRef(k,iso){return k===0?t('today'):k===1?t('tomorrow'):wd(iso.slice(0,10),'long')}
+
+// Date line at the top of the screen (cards: date, hebdate)
+function dateLine(P){
+  const data=state.data,pl=state.place;if(!data||!pl)return '';
+  const showD=cardOn('date'),showH=cardOn('hebdate');if(!showD&&!showH)return '';
+  const off=data.utc_offset_seconds||0,nowIso=new Date(Date.now()+off*1000).toISOString().slice(0,16),d0=nowIso.slice(0,10);
+  const rows=[];
+  if(showD){
+    let g='';try{g=new Intl.DateTimeFormat(LOC,{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d0+'T12:00:00Z'))}catch(e){g=d0}
+    rows.push(`<div class="dl1">${esc(g)}${showH?` <span class="heb">· ${esc(hebDate(d0))}</span>`:''}</div>`);
+    const D=P.D||{};let sr=null,ss=null;for(const m of MODELS){const a=pick(D,'sunrise',m.id),b=pick(D,'sunset',m.id);if(a&&a[0]&&b&&b[0]){sr=a[0];ss=b[0];break}}
+    const mp=moonPhase(Date.now());
+    rows.push(`<div class="dl2">${sr&&ss?`<span>🌅 <b dir="ltr">${fmtH(sr)}</b></span><span>🌇 <b dir="ltr">${fmtH(ss)}</b></span>`:''}<span title="${mp.lit}%">${mp.icon} ${t('moon'+mp.k)}</span></div>`);
+  }else rows.push(`<div class="dl1"><span class="heb">${esc(hebDate(d0))}</span></div>`);
+  if(showH){
+    const h=holyTimes(data,pl.lat,pl.lon,nowIso);
+    if(h){const a=h.chag?['chagIn','chagOut']:['shabIn','shabOut'];
+      rows.push(`<div class="dl3">🕯️ ${h.in?t(a[0],{d:dRef(h.in.k,h.in.iso),t:`<b dir="ltr">${fmtH(h.in.iso)}</b>`})+' · ':''}${t(a[1],{d:dRef(h.out.k,h.out.iso),t:`<b dir="ltr">${fmtH(h.out.iso)}</b>`})}</div>`)}
+  }
+  return `<section class="card dline" id="dateLine">${rows.join('')}</section>`;
+}
+
+// Today compared with yesterday at the same hour (median of the shown models; past_days=1, kept aside in fetchForecast)
+function ydayLine(P){
+  const y=state.data&&state.data.yday;if(!cardOn('yday')||!y)return '';
+  const med=a=>{const v=a.filter(x=>x!=null).sort((p,q)=>p-q);return v.length?v[Math.floor(v.length/2)]:null};
+  const h=+P.H.time[P.ni].slice(11,13);
+  const now=med(P.models.map(m=>pick(P.H,'temperature_2m',m.id)?.[P.ni])),then=med(P.models.map(m=>(y['temperature_2m_'+m.id]||[])[h]));
+  if(now==null||then==null)return '';
+  const d=now-then,v=Math.round(Math.abs(cT(d)-cT(0)));
+  return `<div class="yday">${Math.abs(d)<RULES.yday.same_c||v<1?t('ydSame'):t(d>0?'ydWarm':'ydCold',{v:v+'°'})}</div>`;
+}
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.19';
+const APP_VER='2.5.20';
 const APP_BUILD='2026-12-15'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1451,10 +1592,10 @@ async function fetchForecast(p){
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}`+
    `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape`+
    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,weather_code,sunrise,sunset`+
-   `&models=${ids}&timezone=auto&forecast_days=7`;
+   `&models=${ids}&timezone=auto&forecast_days=7&past_days=1`;
   const r=await fetch(u);
   if(!r.ok)throw new Error('HTTP '+r.status);
-  return r.json();
+  return splitYday(await r.json());
 }
 
 // מדידה מתחנה (דרך api.php בהוסטינגר).
@@ -1475,6 +1616,14 @@ async function fetchObs(p){
   }catch(e){return null}
 }
 
+// past_days=1 (stage 2): yesterday's 24 hours are kept aside as d.yday and removed, so index 0 is still today 00:00
+// everywhere else. A response without the extra day (older cache, test fixtures) passes through unchanged.
+function splitYday(d){
+  const H=d&&d.hourly,D=d&&d.daily;if(!H||!D||!D.time||D.time.length<8)return d;
+  const y={};for(const k in H)if(k.startsWith('temperature_2m_'))y[k]=H[k].slice(0,24);
+  for(const k in H)H[k]=H[k].slice(24);for(const k in D)D[k]=D[k].slice(1);
+  d.yday=y;return d;
+}
 function pick(obj,key,id){return obj[`${key}_${id}`]||null}
 
 function process(d,ids){
@@ -1596,12 +1745,14 @@ function render(){
   const bigT=est?est.value:nowT;
   const srcName=x=>x==='IMS'?t('imsName'):'NOAA Aviation Weather Center (METAR)';
   const html=`
+  ${dateLine(P)}
   ${state.cached?`<div class="err" style="margin-bottom:14px">${t('cached')}</div>`:''}
   <section class="card hero2">
     <div class="place">📍 ${esc(place.name)}</div>
     <div class="bigt" dir="ltr">${Math.round(cT(bigT))}<sup>°</sup></div>
     <div class="cond">${nowC[0]} ${nowC[1]}</div>
     <div class="feels">${feelsRaw!=null?t('feels',{v:Math.round(cT(feelsRaw+(bigT-nowT)))+'°'})+' · ':''}${t('todayRange',{a:fT(today.min),b:fT(today.max)})}</div>
+    ${ydayLine(P)}
     <div class="headline">${rl[0]} ${rl[1]}</div>
     <details class="bymodel"><summary>${t('byModelsNow')}${one?'':` · <span class="pill ${ag[0]}" title="${esc(t('confHint'))}">${ag[1]}</span>`}</summary>
       ${est?`<div class="updated" style="color:#6ee7a0">✅ ${t('estLine')}</div>
@@ -1784,7 +1935,7 @@ function tiles(P,nowW){
   if(hum!=null)out.push(tile('💧',t('humid'),Math.round(hum)+'%'));
   out.push(tile('💨',t('wind'),fW(nowW),gust!=null?t('gustsUp',{v:fW(gust)}):''));
   if(uv!=null)out.push(tile('🔆',t('uvL'),Math.round(uv),uvW));
-  if(sr&&ss)out.push(tile('🌅',t('sunL'),`<span dir="ltr" style="font-size:18px;white-space:nowrap">${sr.slice(11,16)} · ${ss.slice(11,16)}</span>`,''));
+  if(sr&&ss&&!cardOn('date'))out.push(tile('🌅',t('sunL'),`<span dir="ltr" style="font-size:18px;white-space:nowrap">${sr.slice(11,16)} · ${ss.slice(11,16)}</span>`,''));
   return `<section class="card"><div class="tiles">${out.join('')}</div></section>`;
 }
 // Friendly strip: one card per 4 hours, median of all models

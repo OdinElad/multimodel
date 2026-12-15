@@ -6,24 +6,27 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), OLD = process.argv[2], NEW = '/' + (process.argv[3] || 'index.html');
 const M = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'ukmo_seamless', 'meteofrance_seamless'];
-function fixture() {
+function fixture(past) {
+  // past: also yesterday (past_days=1), 3 degrees colder than today at every hour
   const off = 7200, now = new Date(Date.now() + off * 1000), d0 = now.toISOString().slice(0, 10);
   const day = i => new Date(Date.parse(d0 + 'T00:00:00Z') + i * 864e5).toISOString().slice(0, 10);
   const H = { time: [] }, D = { time: [] };
-  for (let i = 0; i < 168; i++) H.time.push(day(Math.floor(i / 24)) + 'T' + String(i % 24).padStart(2, '0') + ':00');
-  for (let i = 0; i < 7; i++) D.time.push(day(i));
+  const P0 = past ? -24 : 0;
+  for (let i = P0; i < 168; i++) H.time.push(day(Math.floor(i / 24)) + 'T' + String(((i % 24) + 24) % 24).padStart(2, '0') + ':00');
+  for (let i = P0 / 24; i < 7; i++) D.time.push(day(i));
+  const hi = j => j + P0; // hour index in the full series
   M.forEach((m, k) => {
     const r = (i, a) => Math.abs(Math.sin(i * 12.9898 + k * 78.233 + a) * 43758.5453) % 1;
-    H['temperature_2m_' + m] = H.time.map((_, i) => +(12 + 6 * Math.sin((i % 24 - 9) / 24 * 2 * Math.PI) + k * 0.4).toFixed(1));
+    H['temperature_2m_' + m] = H.time.map((_, j) => { const i = hi(j); return +(12 + 6 * Math.sin((((i % 24) + 24) % 24 - 9) / 24 * 2 * Math.PI) + k * 0.4 - (i < 0 ? 3 : 0)).toFixed(1) });
     H['apparent_temperature_' + m] = H['temperature_2m_' + m].map(v => v - 1);
     H['relative_humidity_2m_' + m] = H.time.map(() => 70); H['uv_index_' + m] = H.time.map(() => 2);
     // rain: hours 28-34 (tomorrow morning) by 3 models, a few scattered single-model hours
-    H['precipitation_' + m] = H.time.map((_, i) => (i >= 28 && i <= 34 && k < 3) ? 1.2 : (r(i, 1) > 0.93 ? 0.5 : 0));
+    H['precipitation_' + m] = H.time.map((_, j) => { const i = hi(j); return i < 0 ? 0 : (i >= 28 && i <= 34 && k < 3) ? 1.2 : (r(i, 1) > 0.93 ? 0.5 : 0) });
     H['weather_code_' + m] = H['precipitation_' + m].map(v => v > 0 ? 61 : 2);
-    H['wind_speed_10m_' + m] = H.time.map((_, i) => 8 + (i % 7)); H['wind_gusts_10m_' + m] = H.time.map((_, i) => 20 + (i % 9));
+    H['wind_speed_10m_' + m] = H.time.map((_, j) => 8 + ((hi(j) + 168) % 7)); H['wind_gusts_10m_' + m] = H.time.map((_, j) => 20 + ((hi(j) + 168) % 9));
     H['cape_' + m] = H.time.map(() => 50);
     D['temperature_2m_max_' + m] = D.time.map(() => 18 + k * 0.4); D['temperature_2m_min_' + m] = D.time.map(() => 6 + k * 0.4);
-    D['precipitation_sum_' + m] = D.time.map((_, i) => i === 1 && k < 3 ? 8 : 0); D['wind_gusts_10m_max_' + m] = D.time.map(() => 30);
+    D['precipitation_sum_' + m] = D.time.map((_, j) => j + P0 / 24 === 1 && k < 3 ? 8 : 0); D['wind_gusts_10m_max_' + m] = D.time.map(() => 30);
     D['weather_code_' + m] = D.time.map(() => 2);
     D['sunrise_' + m] = D.time.map(x => x + 'T06:30'); D['sunset_' + m] = D.time.map(x => x + 'T16:40');
   });
@@ -34,7 +37,7 @@ function air() {
   for (let i = 0; i < 48; i++) time.push(new Date(Date.parse(d0 + 'T00:00:00Z') + i * 36e5).toISOString().slice(0, 13) + ':00');
   return { utc_offset_seconds: off, hourly: { time, european_aqi: time.map(() => 35), us_aqi: time.map(() => 40), dust: time.map(() => 20) } };
 }
-const FX = JSON.stringify(fixture()), AIR = JSON.stringify(air());
+const FX = JSON.stringify(fixture()), FXP = JSON.stringify(fixture(true)), AIR = JSON.stringify(air());
 let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) failed++; };
 
 (async () => {
@@ -50,7 +53,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   const ctx = await br.newContext({ viewport: { width: 400, height: 860 }, locale: 'he-IL' });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => {
     const u = r.request().url();
-    if (u.includes('api.open-meteo.com/v1/forecast')) return r.fulfill({ contentType: 'application/json', body: FX, headers: { 'access-control-allow-origin': '*' } });
+    if (u.includes('api.open-meteo.com/v1/forecast')) return r.fulfill({ contentType: 'application/json', body: u.includes('past_days=1') && !global.NOPAST ? FXP : FX, headers: { 'access-control-allow-origin': '*' } });
     if (u.includes('air-quality-api')) return r.fulfill({ contentType: 'application/json', body: AIR, headers: { 'access-control-allow-origin': '*' } });
     return r.abort();
   });
@@ -76,7 +79,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
 
   // 2. card switches
   await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="run"]');
-  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'laundry,run,garden,air', 'settings list the four ready cards');
+  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'date,hebdate,yday,laundry,run,garden,air', 'settings list the ready cards (stage 2: date, Hebrew date, yesterday)');
   await page.uncheck('#cardsBox [data-card="run"]');
   await page.uncheck('#cardsBox [data-card="air"]');
   ok(!(await qaText()).includes('🏃'), 'run card hidden after switching it off');
@@ -86,7 +89,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="run"]');
   await page.uncheck('#cardsBox [data-card="laundry"]'); await page.uncheck('#cardsBox [data-card="garden"]');
   ok((await qaText()) === null, 'everyday section disappears when no card is chosen');
-  for (const c of ['laundry', 'run', 'garden', 'air']) await page.check(`#cardsBox [data-card="${c}"]`);
+  for (const c of ['laundry', 'run', 'garden', 'air', 'date', 'hebdate', 'yday']) await page.check(`#cardsBox [data-card="${c}"]`);
 
   // 3. notification settings (push is not available on http, so the subscription call is captured instead)
   ok(await page.evaluate(() => document.querySelector('#notifBox').hidden), 'notification settings hidden while alerts are off');
@@ -113,15 +116,54 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   await page.reload(); await page.waitForSelector('.qa');
   ok(await page.evaluate(() => { const p = notifPrefs(); return p.morn && p.qf === 23 }), 'notification choices kept after reload');
 
+  // 5. stage 2: date line, Hebrew date, Shabbat times by local custom, moon, comparison to yesterday
+  await page.goto(base + NEW); await page.waitForSelector('#dateLine');
+  const s2 = await page.evaluate(() => {
+    const off = state.data.utc_offset_seconds, now = new Date(Date.now() + off * 1000).toISOString(), d0 = now.slice(0, 10);
+    const dl = document.querySelector('#dateLine').innerText, hero = document.querySelector('.hero2').innerText;
+    return { dl, hero, d0, heb: hebDate(d0), first: state.data.hourly.time[0], nd: state.data.daily.time.length, nh: state.data.hourly.time.length,
+      yd: !!state.data.yday, tile: [...document.querySelectorAll('.tile')].some(x => x.innerText.includes('🌅')), dow: new Date(d0 + 'T12:00:00Z').getUTCDay(),
+      top: document.querySelector('#app').firstElementChild.id };
+  });
+  ok(s2.first.startsWith(s2.d0 + 'T00') && s2.nd === 7 && s2.nh === 168 && s2.yd, 'yesterday is split off: hourly still starts today 00:00, 7 days, yday kept aside');
+  ok(s2.top === 'dateLine', 'date line is the first card on the screen');
+  ok(s2.dl.includes(s2.heb) && /[א-ת]״[א-ת]/.test(s2.heb), 'Hebrew date in Hebrew numerals: ' + s2.heb);
+  ok(s2.dl.includes('06:30') && s2.dl.includes('16:40') && /[🌑🌒🌓🌔🌕🌖🌗🌘]/u.test(s2.dl), 'sunrise, sunset and moon phase in the date line');
+  ok(!s2.tile, 'sun tile hidden while the date line shows the sun times (no duplicate)');
+  ok(s2.dow === 6 ? s2.dl.includes('יציאה 17:') : s2.dl.includes('כניסת שבת') && s2.dl.includes('16:20'), 'Shabbat times: Pardes Hanna 20 min before the forecast sunset (16:40 - 20 = 16:20)');
+  ok(s2.hero.includes('חם מאתמול ב-3°'), 'comparison to yesterday: 3 degrees warmer at this hour');
+  await page.screenshot({ path: '/tmp/pw_s2_he.png', fullPage: false });
+  const jer = await page.evaluate(() => { const nowIso = new Date(Date.now() + 7200e3).toISOString().slice(0, 16);
+    const j = holyTimes(state.data, 31.778, 35.235, nowIso), h = holyTimes(state.data, 32.794, 34.99, nowIso), a = holyTimes({ ...state.data, timezone: 'Europe/Paris' }, 48.85, 2.35, nowIso);
+    return { j: j && j.in && j.in.iso.slice(11), h: h && h.in && h.in.iso.slice(11), a: a && a.in && a.in.iso.slice(11) } });
+  ok(jer.j === '16:00' && jer.h === '16:10' && jer.a === '16:22', 'local custom: Jerusalem 40, Haifa 30, abroad 18 minutes (' + JSON.stringify(jer) + ')');
+  const yt = await page.evaluate(() => [yomTov('2026-09-12', true), yomTov('2027-04-23', true), yomTov('2027-04-23', false), yomTov('2026-12-15', true)]);
+  ok(JSON.stringify(yt) === '[true,false,true,false]', 'holidays: Rosh Hashana, second day of Pesach only abroad, a weekday is not');
+  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="date"]');
+  await page.uncheck('#cardsBox [data-card="date"]'); await page.uncheck('#cardsBox [data-card="yday"]');
+  const off2 = await page.evaluate(() => ({ dl: (document.querySelector('#dateLine') || {}).innerText || '', yd: !!document.querySelector('.yday'), tile: [...document.querySelectorAll('.tile')].some(x => x.innerText.includes('🌅')) }));
+  ok(off2.dl.includes(await page.evaluate(() => hebDate(new Date(Date.now() + 7200e3).toISOString().slice(0, 10)))) && !off2.dl.includes('🌅') && !off2.yd && off2.tile, 'date card off: only the Hebrew line stays, sun tile is back, yesterday line off');
+  await page.uncheck('#cardsBox [data-card="hebdate"]');
+  ok(await page.evaluate(() => !document.querySelector('#dateLine')), 'both date cards off: no date line');
+  for (const c of ['date', 'hebdate', 'yday']) await page.check(`#cardsBox [data-card="${c}"]`);
+  await page.evaluate(() => localStorage.removeItem('mm_cards'));
+  global.NOPAST = true; await page.reload(); await page.waitForSelector('#dateLine');
+  ok(await page.evaluate(() => !document.querySelector('.yday') && state.data.daily.time.length === 7), 'a response without yesterday (old cache) still works, the line is just not shown');
+  global.NOPAST = false;
+
   // 4. all 14 languages have the new texts; English layout
-  const miss = await page.evaluate(() => { const k = ['cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub', 'tp_rain_start', 'tp_rain_heavy', 'tp_rain_stop', 'tp_laundry_in', 'tp_laundry', 'topicsSub']; const out = [];
+  const miss = await page.evaluate(() => { const k = ['cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'shabOut', 'chagIn', 'chagOut', 'ydWarm', 'ydCold', 'ydSame', 'moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5', 'moon6', 'moon7', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub', 'tp_rain_start', 'tp_rain_heavy', 'tp_rain_stop', 'tp_laundry_in', 'tp_laundry', 'topicsSub']; const out = [];
     for (const x of k) { if (!S[x] || S[x].length !== 14 || S[x].some(v => !v)) out.push(x) } return out; });
   ok(miss.length === 0, '14 languages for every new text' + (miss.length ? ': ' + miss : ''));
-  ok(await page.evaluate(() => !/[–—]/.test(['cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub'].map(k => S[k].join('')).join(''))), 'no long dashes in the new texts');
+  ok(await page.evaluate(() => !/[–—]/.test(['cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'chagIn', 'ydWarm', 'ydCold', 'ydSame', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub'].map(k => S[k].join('')).join(''))), 'no long dashes in the new texts');
   await page.evaluate(() => { localStorage.setItem('mm_lang', '"en"'); localStorage.setItem('mm_units', '"imperial"') }); await page.reload(); await page.waitForSelector('.qa');
   await page.click('#gear'); await page.evaluate(() => { window.postSub = async () => ({ ok: true }); window.currentSub = async () => null; document.querySelector('#alertsTgl').checked = true; notifUI(); });
   ok(await page.evaluate(() => document.querySelector('[data-sum="eve"]').parentElement.innerText.includes('Evening summary (8 PM)')), 'English text with 12-hour time for imperial units');
   await page.screenshot({ path: '/tmp/pw_settings_en.png', fullPage: true });
+  await page.evaluate(() => { localStorage.removeItem('mm_cards'); }); await page.reload(); await page.waitForSelector('#dateLine');
+  const en = await page.evaluate(() => ({ dl: document.querySelector('#dateLine').innerText, hero: document.querySelector('.hero2').innerText, heb: cardOn('hebdate') }));
+  ok(!en.heb && !/Shabbat|Tevet|Kislev|Shevat/.test(en.dl) && en.dl.includes('6:30 AM') && en.hero.includes('warmer than yesterday'), 'English: Hebrew date and Shabbat off by default, 12-hour times, yesterday line in English');
+  await page.screenshot({ path: '/tmp/pw_s2_en.png', fullPage: false });
   ok(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await br.close(); srv.close();
   console.log(failed ? 'SOME FAILED' : 'ALL OK'); process.exit(failed ? 1 : 0);

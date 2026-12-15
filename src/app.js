@@ -84,10 +84,10 @@ async function fetchForecast(p){
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}`+
    `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape`+
    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,weather_code,sunrise,sunset`+
-   `&models=${ids}&timezone=auto&forecast_days=7`;
+   `&models=${ids}&timezone=auto&forecast_days=7&past_days=1`;
   const r=await fetch(u);
   if(!r.ok)throw new Error('HTTP '+r.status);
-  return r.json();
+  return splitYday(await r.json());
 }
 
 // מדידה מתחנה (דרך api.php בהוסטינגר).
@@ -108,6 +108,14 @@ async function fetchObs(p){
   }catch(e){return null}
 }
 
+// past_days=1 (stage 2): yesterday's 24 hours are kept aside as d.yday and removed, so index 0 is still today 00:00
+// everywhere else. A response without the extra day (older cache, test fixtures) passes through unchanged.
+function splitYday(d){
+  const H=d&&d.hourly,D=d&&d.daily;if(!H||!D||!D.time||D.time.length<8)return d;
+  const y={};for(const k in H)if(k.startsWith('temperature_2m_'))y[k]=H[k].slice(0,24);
+  for(const k in H)H[k]=H[k].slice(24);for(const k in D)D[k]=D[k].slice(1);
+  d.yday=y;return d;
+}
 function pick(obj,key,id){return obj[`${key}_${id}`]||null}
 
 function process(d,ids){
@@ -229,12 +237,14 @@ function render(){
   const bigT=est?est.value:nowT;
   const srcName=x=>x==='IMS'?t('imsName'):'NOAA Aviation Weather Center (METAR)';
   const html=`
+  ${dateLine(P)}
   ${state.cached?`<div class="err" style="margin-bottom:14px">${t('cached')}</div>`:''}
   <section class="card hero2">
     <div class="place">📍 ${esc(place.name)}</div>
     <div class="bigt" dir="ltr">${Math.round(cT(bigT))}<sup>°</sup></div>
     <div class="cond">${nowC[0]} ${nowC[1]}</div>
     <div class="feels">${feelsRaw!=null?t('feels',{v:Math.round(cT(feelsRaw+(bigT-nowT)))+'°'})+' · ':''}${t('todayRange',{a:fT(today.min),b:fT(today.max)})}</div>
+    ${ydayLine(P)}
     <div class="headline">${rl[0]} ${rl[1]}</div>
     <details class="bymodel"><summary>${t('byModelsNow')}${one?'':` · <span class="pill ${ag[0]}" title="${esc(t('confHint'))}">${ag[1]}</span>`}</summary>
       ${est?`<div class="updated" style="color:#6ee7a0">✅ ${t('estLine')}</div>
@@ -417,7 +427,7 @@ function tiles(P,nowW){
   if(hum!=null)out.push(tile('💧',t('humid'),Math.round(hum)+'%'));
   out.push(tile('💨',t('wind'),fW(nowW),gust!=null?t('gustsUp',{v:fW(gust)}):''));
   if(uv!=null)out.push(tile('🔆',t('uvL'),Math.round(uv),uvW));
-  if(sr&&ss)out.push(tile('🌅',t('sunL'),`<span dir="ltr" style="font-size:18px;white-space:nowrap">${sr.slice(11,16)} · ${ss.slice(11,16)}</span>`,''));
+  if(sr&&ss&&!cardOn('date'))out.push(tile('🌅',t('sunL'),`<span dir="ltr" style="font-size:18px;white-space:nowrap">${sr.slice(11,16)} · ${ss.slice(11,16)}</span>`,''));
   return `<section class="card"><div class="tiles">${out.join('')}</div></section>`;
 }
 // Friendly strip: one card per 4 hours, median of all models
