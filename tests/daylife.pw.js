@@ -1,10 +1,10 @@
-// Playwright check of stage 0 (daily-life infrastructure). Run: node tests/daylife.pw.js [old.html]
+// Playwright check of stage 0 (daily-life infrastructure). Run: node tests/daylife.pw.js [old.html] [page, default index.html]
 // Serves the repo on localhost, answers Open-Meteo with a saved-style forecast (no network), and checks:
 // the cards are identical to the previous version, card switches hide and keep, the notification settings
 // render and are sent with the subscription, 14 languages have the new texts, and there are no console errors.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..'), OLD = process.argv[2];
+const ROOT = path.join(__dirname, '..'), OLD = process.argv[2], NEW = '/' + (process.argv[3] || 'index.html');
 const M = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'ukmo_seamless', 'meteofrance_seamless'];
 function fixture() {
   const off = 7200, now = new Date(Date.now() + off * 1000), d0 = now.toISOString().slice(0, 10);
@@ -65,11 +65,11 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   if (OLD) {
     await page.goto(base + '/old.html'); await page.waitForSelector('.qa', { timeout: 15000 });
     const before = await qaText();
-    await page.goto(base + '/index.html'); await page.waitForSelector('.qa', { timeout: 15000 });
+    await page.goto(base + NEW); await page.waitForSelector('.qa', { timeout: 15000 });
     const after = await qaText();
     ok(before && before === after, 'everyday cards identical to the previous version (laundry, run, garden moved into the engine)');
     if (before !== after) console.log('--- before\n' + before + '\n--- after\n' + after);
-  } else { await page.goto(base + '/index.html'); await page.waitForSelector('.qa', { timeout: 15000 }); }
+  } else { await page.goto(base + NEW); await page.waitForSelector('.qa', { timeout: 15000 }); }
   ok(await page.evaluate(() => typeof RULES === 'object' && RULES.laundry.from_h === 8 && Object.keys(RULES.topics).length >= 10), 'rules.json embedded as RULES');
   ok(await page.evaluate(() => !!document.querySelector('.card.aq')), 'air card shown by default');
   await page.screenshot({ path: '/tmp/pw_main.png', fullPage: false });
