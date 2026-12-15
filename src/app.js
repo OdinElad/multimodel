@@ -295,6 +295,8 @@ function render(){
 
   ${tiles(P,nowW)}
 
+  ${airCard()}
+
   <section class="card dmini">
     <button class="opener2" id="openD"><span>📅 ${t('daysTitle')}</span><span class="chev">›</span></button>
     ${P.models.length>1&&P.days.some(d=>d.rainN)?`<div class="dmleg">${t('rainLegend',{k:2,n:P.models.length})}</div>`:''}
@@ -537,6 +539,53 @@ function dnStyle(days){
   const n=Math.max(...days.map((d,i)=>dayLabel(d.date,i).length));
   return n>7?` style="--dnw:${Math.min(86,Math.round(n*7.8))}px"`:'';
 }
+
+// ===== Air quality and pollen (CAMS via Open-Meteo Air Quality API) =====
+// Pollen exists only inside the CAMS Europe domain (includes Israel) and only in season; elsewhere those arrays are null.
+const POL=[['olive','🫒',[15,90,1500]],['grass','🌾',[5,20,200]],['birch','🌳',[15,90,1500]],['alder','🌳',[15,90,1500]],['mugwort','🌿',[10,50,500]],['ragweed','🌿',[10,50,500]]];
+async function fetchAir(p){
+  try{
+    const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),8000);
+    const u=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}`+
+      `&hourly=european_aqi,us_aqi,dust,${POL.map(x=>x[0]+'_pollen').join(',')}&timezone=auto&forecast_days=2`;
+    const r=await fetch(u,{signal:ac.signal});clearTimeout(tm);
+    if(!r.ok)return null;return await r.json();
+  }catch(e){return null}
+}
+function airInfo(d){
+  if(!d||!d.hourly||!d.hourly.time)return null;
+  const H=d.hourly,nowLocal=new Date(Date.now()+(d.utc_offset_seconds||0)*1000).toISOString().slice(0,13);
+  let ni=H.time.findIndex(x=>x.slice(0,13)===nowLocal);if(ni<0)return null;
+  const win=k=>(H[k]||[]).slice(ni,ni+24).filter(v=>v!=null);
+  const mx=k=>{const a=win(k);return a.length?Math.max(...a):null};
+  // Level 0..5: good, fair, moderate, poor, very poor, extremely poor
+  let lvl=null,idx=null,kind=null;const e=H.european_aqi?.[ni],us=H.us_aqi?.[ni];
+  if(e!=null){kind='aqEU';idx=e;lvl=e<=20?0:e<=40?1:e<=60?2:e<=80?3:e<=100?4:5}
+  else if(us!=null){kind='aqUS';idx=us;lvl=us<=50?0:us<=100?2:us<=150?3:us<=200?4:5}
+  const dust=mx('dust');
+  const pol=POL.map(([k,ic,th])=>{const v=mx(k+'_pollen');return v!=null&&v>=1?{k,ic,v,l:th.filter(x=>v>=x).length}:null}).filter(Boolean).sort((a,b)=>b.l-a.l||b.v-a.v);
+  if(lvl==null&&!pol.length)return null;
+  return {lvl,idx,kind,dust,pol};
+}
+function airCard(){
+  const A=airInfo(state.air);if(!A)return '';
+  const cls=['hi','hi','lt','md','lo','lo'];
+  const rows=[];
+  if(A.lvl!=null)rows.push(`<div class="aqrow"><b>${t('aqNowL')}</b> <span class="pill ${cls[A.lvl]}">${t('aqL'+A.lvl)}</span> <span class="aqidx">${t(A.kind,{v:Math.round(A.idx)})}</span></div>`);
+  if(A.dust!=null&&A.dust>=100)rows.push(`<div class="aqdust">🌫️ ${t('aqDust',{v:'<span dir="ltr">'+Math.round(A.dust)+' µg/m³</span>'})}</div>`);
+  if(A.pol.length){
+    const pc=['hi','lt','md','lo'];
+    rows.push(`<div class="aqsub">${t('aqPol')}</div><div class="aqpol">${A.pol.map(x=>`<div class="aqp">${x.ic} ${t('pol_'+x.k)} <span class="pill ${pc[x.l]}">${t('polL'+(x.l+1))}</span></div>`).join('')}</div>`);
+  }
+  return `<section class="card aq"><h2>${t(A.pol.length?'aqPolTitle':'aqTitle')}</h2>${rows.join('')}
+    <p class="sub" style="margin-top:8px">${t('aqModelNote')}</p>
+    <div class="attr" dir="ltr">Air quality: <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener">Copernicus Atmosphere Monitoring Service</a> via <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="white-space:nowrap">Open-Meteo.com</a></div></section>`;
+}
+async function loadAir(p){
+  const d=await fetchAir(p);
+  if(state.place!==p)return;
+  state.air=d;if(d&&state.data)render();
+}
 async function loadSkill(p){
   const el=$('#skillCard');if(!el)return;
   const s=await fetchSkill(p);
@@ -664,9 +713,9 @@ function showBanner(html){const b=$('#banner');b.innerHTML=html;b.hidden=false}
 function hideBanner(){$('#banner').hidden=true}
 
 async function go(p){
-  state.place=p;state.obs=null;state.cached=false;state.skill=undefined;store('mm_place',p);setLocUI(p);
+  state.place=p;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;store('mm_place',p);setLocUI(p);
   $('#app').innerHTML=`<div class="loading"><div class="spin"></div>${t('loading')}</div>`;
-  const obsP=fetchObs(p);
+  const obsP=fetchObs(p);loadAir(p);
   try{
     state.data=await fetchForecast(p);
     store('mm_last',{lat:p.lat,lon:p.lon,data:state.data});

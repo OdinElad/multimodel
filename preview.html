@@ -328,6 +328,10 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .dmleg{font-size:12px;color:var(--mut);margin:0 0 4px}
 .dmp .z{opacity:.5}
 .pill[hidden],#mReset[hidden]{display:none}
+.aq .aqrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0}.aq .aqidx{font-size:12px;color:var(--mut)}
+.aq .aqsub{font-size:12.5px;color:var(--mut);margin:12px 0 6px}.aq .aqpol{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.aq .aqp{display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 10px;font-size:13.5px}
+.aq .aqdust{margin:8px 0;line-height:1.5}.aq .attr{font-size:11px;margin-top:6px;opacity:.8;text-align:start}.aq .attr a{color:#cfe3ff}
 </style>
 </head>
 <body>
@@ -871,7 +875,31 @@ nat_ecmwf_ifs025:["המודל האירופי", "European model", "النموذج
 nat_gfs_seamless:["המודל האמריקאי", "American model", "النموذج الأمريكي", "Американская модель", "美国模型", "米国モデル", "Modèle américain", "Amerikanisches Modell", "Modelo estadounidense", "Modello americano", "Modelo americano", "Amerikaans model", "Model amerykański", "Американська модель"],
 nat_icon_seamless:["המודל הגרמני", "German model", "النموذج الألماني", "Немецкая модель", "德国模型", "ドイツモデル", "Modèle allemand", "Deutsches Modell", "Modelo alemán", "Modello tedesco", "Modelo alemão", "Duits model", "Model niemiecki", "Німецька модель"],
 nat_ukmo_seamless:["המודל הבריטי", "British model", "النموذج البريطاني", "Британская модель", "英国模型", "英国モデル", "Modèle britannique", "Britisches Modell", "Modelo británico", "Modello britannico", "Modelo britânico", "Brits model", "Model brytyjski", "Британська модель"],
-nat_meteofrance_seamless:["המודל הצרפתי", "French model", "النموذج الفرنسي", "Французская модель", "法国模型", "フランスモデル", "Modèle français", "Französisches Modell", "Modelo francés", "Modello francese", "Modelo francês", "Frans model", "Model francuski", "Французька модель"]
+nat_meteofrance_seamless:["המודל הצרפתי", "French model", "النموذج الفرنسي", "Французская модель", "法国模型", "フランスモデル", "Modèle français", "Französisches Modell", "Modelo francés", "Modello francese", "Modelo francês", "Frans model", "Model francuski", "Французька модель"],
+aqTitle:["איכות אוויר", "Air quality", "جودة الهواء", "Качество воздуха", "空气质量", "大気の状態", "Qualité de l'air", "Luftqualität", "Calidad del aire", "Qualità dell'aria", "Qualidade do ar", "Luchtkwaliteit", "Jakość powietrza", "Якість повітря"],
+aqPolTitle:["איכות אוויר ואבקנים", "Air quality and pollen", "جودة الهواء وحبوب اللقاح", "Качество воздуха и пыльца", "空气质量与花粉", "大気の状態と花粉", "Qualité de l'air et pollens", "Luftqualität und Pollen", "Calidad del aire y polen", "Qualità dell'aria e pollini", "Qualidade do ar e pólen", "Luchtkwaliteit en pollen", "Jakość powietrza i pyłki", "Якість повітря і пилок"],
+aqNowL:["עכשיו", "Now", "الآن", "Сейчас", "现在", "現在", "Maintenant", "Jetzt", "Ahora", "Ora", "Agora", "Nu", "Teraz", "Зараз"],
+aqL0:["טובה", "Good", "جيدة", "Хорошее", "良好", "良好", "Bonne", "Gut", "Buena", "Buona", "Boa", "Goed", "Dobra", "Добра"],
+aqL1:["סבירה", "Fair", "مقبولة", "Удовлетворительное", "尚可", "まずまず", "Correcte", "Ordentlich", "Aceptable", "Discreta", "Razoável", "Redelijk", "Dostateczna", "Задовільна"],
+aqL2:["בינונית", "Moderate", "متوسطة", "Умеренное", "中等", "普通", "Moyenne", "Mäßig", "Moderada", "Moderata", "Moderada", "Matig", "Umiarkowana", "Помірна"],
+aqL3:["ירודה", "Poor", "رديئة", "Плохое", "较差", "悪い", "Mauvaise", "Schlecht", "Mala", "Scarsa", "Má", "Slecht", "Zła", "Погана"],
+aqL4:["ירודה מאוד", "Very poor", "رديئة جدًا", "Очень плохое", "很差", "非常に悪い", "Très mauvaise", "Sehr schlecht", "Muy mala", "Molto scarsa", "Muito má", "Zeer slecht", "Bardzo zła", "Дуже погана"],
+aqL5:["קשה ביותר", "Extremely poor", "رديئة للغاية", "Крайне плохое", "极差", "極めて悪い", "Extrêmement mauvaise", "Extrem schlecht", "Extremadamente mala", "Pessima", "Extremamente má", "Extreem slecht", "Skrajnie zła", "Вкрай погана"],
+aqEU:["מדד אירופי {v}", "European index {v}", "المؤشر الأوروبي {v}", "Европейский индекс {v}", "欧洲指数 {v}", "欧州指数 {v}", "Indice européen {v}", "Europäischer Index {v}", "Índice europeo {v}", "Indice europeo {v}", "Índice europeu {v}", "Europese index {v}", "Indeks europejski {v}", "Європейський індекс {v}"],
+aqUS:["מדד אמריקאי {v}", "US index {v}", "المؤشر الأمريكي {v}", "Индекс США {v}", "美国指数 {v}", "米国指数 {v}", "Indice américain {v}", "US-Index {v}", "Índice de EE. UU. {v}", "Indice USA {v}", "Índice dos EUA {v}", "Amerikaanse index {v}", "Indeks USA {v}", "Індекс США {v}"],
+aqDust:["אבק מוגבר באוויר ב-24 השעות הקרובות, עד {v}", "Raised dust in the air in the next 24 hours, up to {v}", "غبار مرتفع في الهواء خلال الـ24 ساعة القادمة، حتى {v}", "Повышенная пыль в воздухе в ближайшие 24 часа, до {v}", "未来24小时空气中沙尘偏多，最高 {v}", "今後24時間、大気中の砂ぼこりが多め（最大 {v}）", "Poussière élevée dans l'air dans les 24 prochaines heures, jusqu'à {v}", "Erhöhter Staub in der Luft in den nächsten 24 Stunden, bis {v}", "Polvo elevado en el aire en las próximas 24 horas, hasta {v}", "Polvere elevata nell'aria nelle prossime 24 ore, fino a {v}", "Poeira elevada no ar nas próximas 24 horas, até {v}", "Verhoogd stof in de lucht in de komende 24 uur, tot {v}", "Podwyższone zapylenie w ciągu najbliższych 24 godzin, do {v}", "Підвищений пил у повітрі найближчі 24 години, до {v}"],
+aqPol:["אבקנים ב-24 השעות הקרובות (שיא)", "Pollen in the next 24 hours (peak)", "حبوب اللقاح خلال الـ24 ساعة القادمة (الذروة)", "Пыльца в ближайшие 24 часа (пик)", "未来24小时花粉（峰值）", "今後24時間の花粉（ピーク）", "Pollens dans les 24 prochaines heures (pic)", "Pollen in den nächsten 24 Stunden (Spitze)", "Polen en las próximas 24 horas (máximo)", "Pollini nelle prossime 24 ore (picco)", "Pólen nas próximas 24 horas (pico)", "Pollen in de komende 24 uur (piek)", "Pyłki w ciągu najbliższych 24 godzin (szczyt)", "Пилок у найближчі 24 години (пік)"],
+aqModelNote:["תחזית מודל (CAMS), לא מדידה.", "Model forecast (CAMS), not a measurement.", "توقع نموذج (CAMS)، وليس قياسًا.", "Прогноз модели (CAMS), не измерение.", "模型预报（CAMS），非实测。", "モデル予報（CAMS）で、実測ではありません。", "Prévision de modèle (CAMS), pas une mesure.", "Modellvorhersage (CAMS), keine Messung.", "Pronóstico de modelo (CAMS), no una medición.", "Previsione del modello (CAMS), non una misura.", "Previsão de modelo (CAMS), não uma medição.", "Modelverwachting (CAMS), geen meting.", "Prognoza modelu (CAMS), nie pomiar.", "Прогноз моделі (CAMS), не вимірювання."],
+polL1:["נמוך", "Low", "منخفض", "Низкий", "低", "少ない", "Faible", "Gering", "Bajo", "Basso", "Baixo", "Laag", "Niski", "Низький"],
+polL2:["בינוני", "Moderate", "متوسط", "Средний", "中", "やや多い", "Moyen", "Mäßig", "Moderado", "Moderato", "Moderado", "Matig", "Umiarkowany", "Середній"],
+polL3:["גבוה", "High", "مرتفع", "Высокий", "高", "多い", "Élevé", "Hoch", "Alto", "Alto", "Alto", "Hoog", "Wysoki", "Високий"],
+polL4:["גבוה מאוד", "Very high", "مرتفع جدًا", "Очень высокий", "很高", "非常に多い", "Très élevé", "Sehr hoch", "Muy alto", "Molto alto", "Muito alto", "Zeer hoog", "Bardzo wysoki", "Дуже високий"],
+pol_alder:["אלמון", "Alder", "جار الماء", "Ольха", "桤木", "ハンノキ", "Aulne", "Erle", "Aliso", "Ontano", "Amieiro", "Els", "Olcha", "Вільха"],
+pol_birch:["ליבנה", "Birch", "البتولا", "Берёза", "桦树", "シラカバ", "Bouleau", "Birke", "Abedul", "Betulla", "Bétula", "Berk", "Brzoza", "Береза"],
+pol_grass:["עשבים", "Grass", "الأعشاب", "Злаки", "禾草", "イネ科", "Graminées", "Gräser", "Gramíneas", "Graminacee", "Gramíneas", "Grassen", "Trawy", "Злаки"],
+pol_mugwort:["לענה", "Mugwort", "الشيح", "Полынь", "艾草", "ヨモギ", "Armoise", "Beifuß", "Artemisa", "Artemisia", "Artemísia", "Bijvoet", "Bylica", "Полин"],
+pol_olive:["זית", "Olive", "الزيتون", "Олива", "橄榄", "オリーブ", "Olivier", "Olive", "Olivo", "Olivo", "Oliveira", "Olijf", "Oliwka", "Оливка"],
+pol_ragweed:["אמברוסיה", "Ragweed", "الرجيد", "Амброзия", "豚草", "ブタクサ", "Ambroisie", "Ambrosia", "Ambrosía", "Ambrosia", "Ambrósia", "Ambrosia", "Ambrozja", "Амброзія"]
 };
 {const ALL=L;for(const k in S2){if(S2[k].length!==ALL.length)console.warn('i18n length',k);S[k]=S2[k]}}
 const CITIES=[
@@ -1000,7 +1028,7 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.16';
+const APP_VER='2.5.17';
 const APP_BUILD='2026-12-15'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1514,6 +1542,8 @@ function render(){
 
   ${tiles(P,nowW)}
 
+  ${airCard()}
+
   <section class="card dmini">
     <button class="opener2" id="openD"><span>📅 ${t('daysTitle')}</span><span class="chev">›</span></button>
     ${P.models.length>1&&P.days.some(d=>d.rainN)?`<div class="dmleg">${t('rainLegend',{k:2,n:P.models.length})}</div>`:''}
@@ -1756,6 +1786,53 @@ function dnStyle(days){
   const n=Math.max(...days.map((d,i)=>dayLabel(d.date,i).length));
   return n>7?` style="--dnw:${Math.min(86,Math.round(n*7.8))}px"`:'';
 }
+
+// ===== Air quality and pollen (CAMS via Open-Meteo Air Quality API) =====
+// Pollen exists only inside the CAMS Europe domain (includes Israel) and only in season; elsewhere those arrays are null.
+const POL=[['olive','🫒',[15,90,1500]],['grass','🌾',[5,20,200]],['birch','🌳',[15,90,1500]],['alder','🌳',[15,90,1500]],['mugwort','🌿',[10,50,500]],['ragweed','🌿',[10,50,500]]];
+async function fetchAir(p){
+  try{
+    const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),8000);
+    const u=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}`+
+      `&hourly=european_aqi,us_aqi,dust,${POL.map(x=>x[0]+'_pollen').join(',')}&timezone=auto&forecast_days=2`;
+    const r=await fetch(u,{signal:ac.signal});clearTimeout(tm);
+    if(!r.ok)return null;return await r.json();
+  }catch(e){return null}
+}
+function airInfo(d){
+  if(!d||!d.hourly||!d.hourly.time)return null;
+  const H=d.hourly,nowLocal=new Date(Date.now()+(d.utc_offset_seconds||0)*1000).toISOString().slice(0,13);
+  let ni=H.time.findIndex(x=>x.slice(0,13)===nowLocal);if(ni<0)return null;
+  const win=k=>(H[k]||[]).slice(ni,ni+24).filter(v=>v!=null);
+  const mx=k=>{const a=win(k);return a.length?Math.max(...a):null};
+  // Level 0..5: good, fair, moderate, poor, very poor, extremely poor
+  let lvl=null,idx=null,kind=null;const e=H.european_aqi?.[ni],us=H.us_aqi?.[ni];
+  if(e!=null){kind='aqEU';idx=e;lvl=e<=20?0:e<=40?1:e<=60?2:e<=80?3:e<=100?4:5}
+  else if(us!=null){kind='aqUS';idx=us;lvl=us<=50?0:us<=100?2:us<=150?3:us<=200?4:5}
+  const dust=mx('dust');
+  const pol=POL.map(([k,ic,th])=>{const v=mx(k+'_pollen');return v!=null&&v>=1?{k,ic,v,l:th.filter(x=>v>=x).length}:null}).filter(Boolean).sort((a,b)=>b.l-a.l||b.v-a.v);
+  if(lvl==null&&!pol.length)return null;
+  return {lvl,idx,kind,dust,pol};
+}
+function airCard(){
+  const A=airInfo(state.air);if(!A)return '';
+  const cls=['hi','hi','lt','md','lo','lo'];
+  const rows=[];
+  if(A.lvl!=null)rows.push(`<div class="aqrow"><b>${t('aqNowL')}</b> <span class="pill ${cls[A.lvl]}">${t('aqL'+A.lvl)}</span> <span class="aqidx">${t(A.kind,{v:Math.round(A.idx)})}</span></div>`);
+  if(A.dust!=null&&A.dust>=100)rows.push(`<div class="aqdust">🌫️ ${t('aqDust',{v:'<span dir="ltr">'+Math.round(A.dust)+' µg/m³</span>'})}</div>`);
+  if(A.pol.length){
+    const pc=['hi','lt','md','lo'];
+    rows.push(`<div class="aqsub">${t('aqPol')}</div><div class="aqpol">${A.pol.map(x=>`<div class="aqp">${x.ic} ${t('pol_'+x.k)} <span class="pill ${pc[x.l]}">${t('polL'+(x.l+1))}</span></div>`).join('')}</div>`);
+  }
+  return `<section class="card aq"><h2>${t(A.pol.length?'aqPolTitle':'aqTitle')}</h2>${rows.join('')}
+    <p class="sub" style="margin-top:8px">${t('aqModelNote')}</p>
+    <div class="attr" dir="ltr">Air quality: <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener">Copernicus Atmosphere Monitoring Service</a> via <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="white-space:nowrap">Open-Meteo.com</a></div></section>`;
+}
+async function loadAir(p){
+  const d=await fetchAir(p);
+  if(state.place!==p)return;
+  state.air=d;if(d&&state.data)render();
+}
 async function loadSkill(p){
   const el=$('#skillCard');if(!el)return;
   const s=await fetchSkill(p);
@@ -1883,9 +1960,9 @@ function showBanner(html){const b=$('#banner');b.innerHTML=html;b.hidden=false}
 function hideBanner(){$('#banner').hidden=true}
 
 async function go(p){
-  state.place=p;state.obs=null;state.cached=false;state.skill=undefined;store('mm_place',p);setLocUI(p);
+  state.place=p;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;store('mm_place',p);setLocUI(p);
   $('#app').innerHTML=`<div class="loading"><div class="spin"></div>${t('loading')}</div>`;
-  const obsP=fetchObs(p);
+  const obsP=fetchObs(p);loadAir(p);
   try{
     state.data=await fetchForecast(p);
     store('mm_last',{lat:p.lat,lon:p.lon,data:state.data});
