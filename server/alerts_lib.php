@@ -689,14 +689,14 @@ function mm_topic_pollen(array $s, string $when, array $ctx): ?string {
   if (!$hit) return null;
   return mm_t($top >= 3 ? 'polLnVH' : 'polLn', $lang, ['p' => implode(', ', array_unique($hit))]);
 }
-/** UV peak of the day (median of the models each hour, then the day's largest). Line only from uv_high (8, very high). */
+/** UV peak of the day (median of the models that have UV each hour, then the day's largest). Line only from uv_high (8, very high). */
 function mm_topic_uv(array $s, string $when, array $ctx): ?string {
   $h = $ctx['hourly'] ?? null; $date = $ctx['date'] ?? null; if (!$h || !$date || empty($h['uv'])) return null;
   $R = mm_rules()['air']; $pk = null;
   foreach ($h['time'] as $i => $t) {
     if (substr($t, 0, 10) !== $date) continue;
     $v = []; foreach ($h['uv'] as $arr) if (isset($arr[$i]) && is_numeric($arr[$i])) $v[] = (float)$arr[$i];
-    if (count($v) >= 2) $pk = max($pk ?? -INF, mm_median($v));
+    if ($v) $pk = max($pk ?? -INF, mm_median($v)); // in practice only GFS has uv_index (checked 15.12.2026), same source as the app's UV tile
   }
   if ($pk === null || $pk < (float)$R['uv_high']) return null;
   return mm_t($pk >= (float)$R['uv_extreme'] ? 'uvLnEx' : 'uvLnVH', mm_lang($s), ['v' => (string)round($pk)]);
