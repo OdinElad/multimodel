@@ -181,7 +181,9 @@ function particles(kind){
 let updAt=0;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||Date.now()-updAt<10*60e3||$('#upd'))return;updAt=Date.now();
-  try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.text();
+  // compare with the same file this page came from (preview.html compares with preview.html, not with the live index.html)
+  const self=location.pathname.split('/').pop()||'index.html';
+  try{const r=await fetch(self+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.text();
     const m=x.match(/APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER)showUpd()}catch(e){}
 }
 function showUpd(){
