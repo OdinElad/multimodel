@@ -1333,7 +1333,7 @@ insight({id:'sky',icon:'🌅',label:'cq_sky',compute(P){
   const R=RULES.sky,D=P.D||{},now=P.H.time[P.ni];let ss=null,day=0;
   for(day=0;day<2&&!ss;day++)for(const m of MODELS){const a=pick(D,'sunset',m.id);if(a&&a[day]&&a[day]>now){ss=a[day];break}}
   if(!ss)return null;day--;const sm=Date.parse(ss+':00Z'),g=new Date(sm-R.golden_min*6e4).toISOString().slice(0,16);
-  let text=t('skyGold',{d:_dlab(day),a:fmtH(g),b:fmtH(ss)}),lvl='hi',word=fmtH(g);
+  let text=t('skyGold',{d:day?t('tomorrow'):t('today'),a:fmtH(g),b:fmtH(ss)}),lvl='hi',word=fmtH(g);
   // stars: tonight from_h to to_h (or the rest of this night), median cloud cover
   const h=_hr(P,P.ni),base=Math.floor(P.ni/24)*24,a=h<R.to_h?P.ni:Math.max(P.ni,base+R.from_h),b=Math.min(h<R.to_h?base+R.to_h:base+24+R.to_h,P.H.time.length);
   let s=0,n=0;for(let i=a;i<b;i++){const c=_md(P,i,'cloud_cover');if(c!=null){s+=c;n++}}
