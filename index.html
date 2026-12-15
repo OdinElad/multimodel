@@ -156,6 +156,13 @@ footer .made{cursor:default}
 .alertsBox{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .tgl{display:flex;align-items:center;gap:10px;color:var(--txt);font-size:15px;cursor:pointer}
 .tgl input{width:20px;height:20px;accent-color:var(--acc)}
+.notifBox,.cardsBox{display:flex;flex-direction:column;gap:8px}
+.notifBox[hidden]{display:none}
+.notifBox{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.cardsBox{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.stitle{color:var(--txt);font-size:14px;font-weight:600;margin-top:4px}
+.notifBox small,.cardsBox small{color:var(--mut);font-size:12.5px;line-height:1.5}
+.qh{display:flex;align-items:center;gap:8px}.qh select{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:15px}
 .alertsBox small{color:var(--mut);font-size:12.5px;line-height:1.5}
 .amsg{font-size:13px;color:#6ee7a0;min-height:0}
 .amsg.err{color:#fca5a5}
@@ -383,7 +390,9 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
         <a class="btn" id="alertsFix" data-i18n="aFixBtn" hidden></a>
         <div id="alertsAsk" class="aask" hidden><span data-i18n="aAsk"></span> <button class="btn sm" id="aYes" data-i18n="aYes"></button> <button class="btn sm" id="aNo" data-i18n="aNo"></button></div>
         <button class="btn" id="alertsTest" data-i18n="testBtn" hidden></button>
+        <div id="notifBox" class="notifBox" hidden></div>
       </div>
+      <div class="fld cardsBox" id="cardsBox"></div>
       <div class="fld aboutBox" id="aboutBox"></div>
       <button class="btn pri" id="doneS" data-i18n="sDone" style="width:100%;margin-top:6px"></button>
     </div>
@@ -899,7 +908,15 @@ pol_birch:["ליבנה", "Birch", "البتولا", "Берёза", "桦树", "�
 pol_grass:["עשבים", "Grass", "الأعشاب", "Злаки", "禾草", "イネ科", "Graminées", "Gräser", "Gramíneas", "Graminacee", "Gramíneas", "Grassen", "Trawy", "Злаки"],
 pol_mugwort:["לענה", "Mugwort", "الشيح", "Полынь", "艾草", "ヨモギ", "Armoise", "Beifuß", "Artemisa", "Artemisia", "Artemísia", "Bijvoet", "Bylica", "Полин"],
 pol_olive:["זית", "Olive", "الزيتون", "Олива", "橄榄", "オリーブ", "Olivier", "Olive", "Olivo", "Olivo", "Oliveira", "Olijf", "Oliwka", "Оливка"],
-pol_ragweed:["אמברוסיה", "Ragweed", "الرجيد", "Амброзия", "豚草", "ブタクサ", "Ambroisie", "Ambrosia", "Ambrosía", "Ambrosia", "Ambrósia", "Ambrosia", "Ambrozja", "Амброзія"]
+pol_ragweed:["אמברוסיה", "Ragweed", "الرجيد", "Амброзия", "豚草", "ブタクサ", "Ambroisie", "Ambrosia", "Ambrosía", "Ambrosia", "Ambrósia", "Ambrosia", "Ambrozja", "Амброзія"],
+cardsTitle:["מה להציג במסך", "Show on the screen", "ما يظهر على الشاشة", "Что показывать на экране", "在屏幕上显示", "画面に表示する項目", "Afficher à l'écran", "Auf dem Bildschirm zeigen", "Mostrar en la pantalla", "Mostra sullo schermo", "Mostrar no ecrã", "Op het scherm tonen", "Pokazuj na ekranie", "Показувати на екрані"],
+sumEve:["סיכום בערב ({h}), על מחר", "Evening summary ({h}), about tomorrow", "ملخص المساء ({h})، عن الغد", "Вечерняя сводка ({h}) на завтра", "晚间摘要（{h}），关于明天", "夜のまとめ（{h}）、明日について", "Résumé du soir ({h}), pour demain", "Abendübersicht ({h}), für morgen", "Resumen de la tarde ({h}), sobre mañana", "Riepilogo serale ({h}), per domani", "Resumo da noite ({h}), sobre amanhã", "Avondoverzicht ({h}), over morgen", "Podsumowanie wieczorne ({h}), na jutro", "Вечірнє зведення ({h}) на завтра"],
+sumMorn:["סיכום בבוקר ({h}), על היום", "Morning summary ({h}), about today", "ملخص الصباح ({h})، عن اليوم", "Утренняя сводка ({h}) на сегодня", "早间摘要（{h}），关于今天", "朝のまとめ（{h}）、今日について", "Résumé du matin ({h}), pour aujourd'hui", "Morgenübersicht ({h}), für heute", "Resumen de la mañana ({h}), sobre hoy", "Riepilogo mattutino ({h}), per oggi", "Resumo da manhã ({h}), sobre hoje", "Ochtendoverzicht ({h}), over vandaag", "Podsumowanie poranne ({h}), na dziś", "Ранкове зведення ({h}) на сьогодні"],
+sumSub:["הודעה אחת שמרכזת את הנושאים שבחרת, ונשלחת רק כשיש מה לומר. התראות על מזג אוויר חריג נשלחות בכל מקרה.", "One message that gathers the topics you chose, sent only when there is something to say. Unusual weather alerts are sent either way.", "رسالة واحدة تجمع المواضيع التي اخترتها، وتُرسل فقط عندما يكون هناك ما يُقال. تنبيهات الطقس غير الاعتيادي تُرسل في كل الأحوال.", "Одно сообщение по выбранным темам, только когда есть что сказать. Уведомления о необычной погоде приходят в любом случае.", "一条消息汇总你选择的主题，只在有内容时发送。异常天气预警照常发送。", "選んだ項目をまとめた1通のメッセージで、伝えることがあるときだけ送られます。異常気象の通知はどちらの場合も送られます。", "Un seul message qui regroupe les sujets choisis, envoyé seulement s'il y a quelque chose à dire. Les alertes de temps inhabituel sont envoyées dans tous les cas.", "Eine Nachricht mit den gewählten Themen, nur wenn es etwas zu sagen gibt. Warnungen bei ungewöhnlichem Wetter kommen in jedem Fall.", "Un solo mensaje con los temas que elegiste, enviado solo cuando hay algo que decir. Las alertas de tiempo inusual se envían igualmente.", "Un solo messaggio con gli argomenti scelti, inviato solo quando c'è qualcosa da dire. Le allerte meteo insolito arrivano comunque.", "Uma só mensagem com os temas escolhidos, enviada apenas quando há algo a dizer. Os alertas de tempo invulgar são enviados de qualquer forma.", "Eén bericht met de gekozen onderwerpen, alleen als er iets te melden is. Waarschuwingen voor ongewoon weer komen hoe dan ook.", "Jedna wiadomość z wybranymi tematami, wysyłana tylko, gdy jest coś do powiedzenia. Ostrzeżenia o nietypowej pogodzie przychodzą zawsze.", "Одне повідомлення з вибраними темами, лише коли є що сказати. Сповіщення про незвичну погоду надходять у будь-якому разі."],
+topicsTitle:["נושאים להתראות", "Notification topics", "مواضيع الإشعارات", "Темы уведомлений", "通知主题", "通知する項目", "Sujets des notifications", "Themen der Benachrichtigungen", "Temas de las notificaciones", "Argomenti delle notifiche", "Temas das notificações", "Onderwerpen van meldingen", "Tematy powiadomień", "Теми сповіщень"],
+quietL:["שעות שקט", "Quiet hours", "ساعات الهدوء", "Тихие часы", "免打扰时段", "通知しない時間", "Heures calmes", "Ruhezeiten", "Horas de silencio", "Ore di silenzio", "Horas de silêncio", "Stille uren", "Godziny ciszy", "Тихі години"],
+quietTo:["עד", "to", "حتى", "до", "至", "から", "à", "bis", "a", "alle", "até", "tot", "do", "до"],
+quietSub:["בשעות האלה לא יישלחו התראות על מה שקורה עכשיו (למשל גשם שמתחיל).", "No notifications about what is happening right now (such as rain starting) during these hours.", "لن تُرسل خلال هذه الساعات إشعارات عما يحدث الآن (مثل بدء المطر).", "В эти часы не приходят уведомления о том, что происходит сейчас (например, начался дождь).", "这段时间内不发送关于当下情况的通知（例如开始下雨）。", "この時間は、いま起きていること（雨が降り始めたなど）の通知は送られません。", "Pendant ces heures, pas de notifications sur ce qui se passe maintenant (par exemple la pluie qui commence).", "In dieser Zeit keine Benachrichtigungen über das aktuelle Geschehen (zum Beispiel einsetzender Regen).", "En estas horas no se envían avisos sobre lo que ocurre ahora (por ejemplo, que empieza a llover).", "In queste ore niente notifiche su ciò che accade adesso (per esempio la pioggia che inizia).", "Nestas horas não são enviadas notificações sobre o que acontece agora (por exemplo, chuva a começar).", "In deze uren geen meldingen over wat er nu gebeurt (zoals regen die begint).", "W tych godzinach nie ma powiadomień o tym, co dzieje się teraz (np. że zaczyna padać).", "У ці години не надходять сповіщення про те, що відбувається зараз (наприклад, почався дощ)."]
 };
 {const ALL=L;for(const k in S2){if(S2[k].length!==ALL.length)console.warn('i18n length',k);S[k]=S2[k]}}
 const CITIES=[
@@ -1027,8 +1044,103 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
   return {value:modelNow+corr,corr,n};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
+const RULES={"version":1,"rain_mm_h":0.2,"majority":"strict majority of models, at least 2 (calc.js needFor, alerts_lib.php mm_need)","summary":{"eve":{"hour":20,"retry_hour":21,"day":"tomorrow","default":true},"morn":{"hour":7,"retry_hour":8,"day":"today","default":false}},"quiet":{"from":22,"to":7},"event_daily_cap":6,"topics":{"rain_start":{"channel":"event","default":true,"ready":false,"stage":1},"rain_stop":{"channel":"event","default":false,"ready":false,"stage":1},"laundry_in":{"channel":"event","default":true,"ready":false,"stage":1},"laundry":{"channel":"summary","default":true,"ready":false,"stage":1},"dust":{"channel":"summary","default":false,"ready":false,"stage":3},"pollen":{"channel":"summary","default":false,"ready":false,"stage":3},"uv":{"channel":"summary","default":false,"ready":false,"stage":3},"hike":{"channel":"summary","default":false,"ready":false,"stage":5},"driving":{"channel":"summary","default":false,"ready":false,"stage":5},"frost":{"channel":"summary","default":false,"ready":false,"stage":5},"pressure":{"channel":"summary","default":false,"ready":false,"stage":5}},"cards":{"laundry":{"default":true,"ready":true},"run":{"default":true,"ready":true},"garden":{"default":true,"ready":true},"air":{"default":true,"ready":true}},"laundry":{"from_h":8,"to_h":17,"after_h":15,"windy_kmh":35},"run":{"ideal_c":16,"from_h":6,"to_h":21,"wind_div":4,"rain_model_penalty":5},"garden":{"hours":48,"much_mm":5,"some_mm":1,"frost_c":0}};
+// ===== Insights engine (daily-life features, 15.12.2026) =====
+// One engine, two consumers: the app computes its cards from data it already downloaded, and the server computes
+// only what notifications need. Thresholds are shared through server/rules.json (embedded by build.py as RULES).
+// Each insight: id, icon, label (i18n key), compute(P) -> {lvl:'hi'|'lt'|'md'|'lo', word, text} or null when it has nothing to say.
+// lvl colours: hi = yes (green), lt = likely (light orange), md = maybe (orange), lo = no (red).
+const INS=[];
+function insight(def){INS.push(def)}
+
+// Which cards the user shows. Stored on the device only (localStorage mm_cards); unset = the default of rules.json.
+function cardIds(){return Object.keys(RULES.cards).filter(id=>RULES.cards[id].ready)}
+function cardOn(id){const c=RULES.cards[id];if(!c||!c.ready)return false;const st=load('mm_cards')||{};return id in st?!!st[id]:!!c.default}
+function setCard(id,on){const st=load('mm_cards')||{};st[id]=!!on;store('mm_cards',st)}
+
+// Notification topics and the two summaries. Stored on the device and sent with the subscription.
+function topicIds(){return Object.keys(RULES.topics).filter(id=>RULES.topics[id].ready)}
+function topicsChosen(){const st=load('mm_topics');return Object.keys(RULES.topics).filter(id=>st&&id in st?!!st[id]:!!RULES.topics[id].default)}
+function setTopic(id,on){const st=load('mm_topics')||{};st[id]=!!on;store('mm_topics',st)}
+function sumOn(ch){const st=load('mm_sum')||{};return ch in st?!!st[ch]:!!RULES.summary[ch].default}
+function setSum(ch,on){const st=load('mm_sum')||{};st[ch]=!!on;store('mm_sum',st)}
+function quietHours(){const q=load('mm_quiet');return q&&Number.isInteger(q.f)&&Number.isInteger(q.t)?q:{f:RULES.quiet.from,t:RULES.quiet.to}}
+function notifPrefs(){const q=quietHours();return {topics:topicsChosen(),eve:sumOn('eve'),morn:sumOn('morn'),qf:q.f,qt:q.t}}
+
+// Shared helpers for insights
+function _rs(P,i){return hourStats(P,i,'precipitation',RULES.rain_mm_h)}
+function _tm(P,i){return hourStats(P,i,'temperature_2m',-999).mean}
+function _wn(P,i){return hourStats(P,i,'wind_speed_10m',-999).mean}
+function _hr(P,i){return +P.H.time[i].slice(11,13)}
+
+insight({id:'laundry',icon:'🧺',label:'laundry',compute(P){
+  const R=RULES.laundry,T=P.H.time,base=_hr(P,P.ni)<R.after_h?0:24,lab=base?t('tomorrow'):t('today');
+  let maj=0,minr=0,wmax=0;
+  for(let i=Math.max(P.ni,base+R.from_h);i<Math.min(base+R.to_h,T.length);i++){const s=_rs(P,i);if(majority(s))maj++;else if(s.k>=1)minr++;wmax=Math.max(wmax,_wn(P,i)||0)}
+  return maj?{lvl:'lo',word:t('no'),text:t('laundryNo',{d:lab})}:
+    minr?{lvl:'md',word:t('maybe'),text:t('laundryMaybe',{d:lab})}:
+    {lvl:'hi',word:t('yes'),text:t('laundryYes',{d:lab})+(wmax>=R.windy_kmh?t('windyAdd'):'')};
+}});
+
+// Colour by how many models forecast rain at the chosen hour: 0 green, 1 light orange, 2 or more (no majority) orange
+insight({id:'run',icon:'🏃',label:'run',compute(P){
+  const R=RULES.run,T=P.H.time;let best=-1,bs=1e9;
+  for(let i=P.ni;i<Math.min(P.ni+24,T.length);i++){
+    if(_hr(P,i)<R.from_h||_hr(P,i)>R.to_h)continue;const s=_rs(P,i);if(majority(s))continue;
+    const x=_tm(P,i),w=_wn(P,i)||0;if(x==null)continue;
+    const sc=Math.abs(x-R.ideal_c)+w/R.wind_div+s.k*R.rain_model_penalty;if(sc<bs){bs=sc;best=i}}
+  if(best<0)return {lvl:'lo',word:t('no'),text:t('runNo')};
+  const rb=_rs(P,best),txt=t('runYes',{d:dph(P,best),t:fmtH(T[best]),v:fT(_tm(P,best)),w:fW(_wn(P,best)||0)});
+  return rb.k===0?{lvl:'hi',word:t('yes'),text:txt}:{lvl:rb.k===1?'lt':'md',word:rb.k===1?t('likely'):t('maybe'),text:txt+t('runRainK',{k:rb.k,n:rb.n})};
+}});
+
+insight({id:'garden',icon:'🌱',label:'garden',compute(P){
+  const R=RULES.garden,T=P.H.time;let sum=0,mh=0,tmin=Infinity;
+  for(let i=P.ni;i<Math.min(P.ni+R.hours,T.length);i++){sum+=hourStats(P,i,'precipitation',0).mean||0;if(majority(_rs(P,i)))mh++;const x=_tm(P,i);if(x!=null&&x<tmin)tmin=x}
+  return tmin<=R.frost_c?{lvl:'lo',word:t('no'),text:t('gardenFrost',{v:fT(tmin)})}:
+    sum>=R.much_mm&&mh?{lvl:'lo',word:t('no'),text:t('gardenNo',{v:fR(sum)})}:
+    sum>=R.some_mm?{lvl:'md',word:t('little'),text:t('gardenLittle',{v:fR(sum)})}:
+    {lvl:'hi',word:t('yes'),text:t('gardenYes')};
+}});
+
+// The cards shown in "Everyday questions": only the ones the user chose, each computed once.
+function insights(P){
+  const out=[];
+  for(const x of INS){if(!cardOn(x.id))continue;let r=null;try{r=x.compute(P)}catch(e){r=null}if(r)out.push({id:x.id,icon:x.icon,label:t(x.label),...r})}
+  return out;
+}
+// Same rows as before 2.5.18 (render() draws them): [icon, question, level, word, text]
+function practical(P){return insights(P).map(r=>[r.icon,r.label,r.lvl,r.word,r.text])}
+
+// ===== Settings: what to show, and which notifications =====
+function hh(h){return U.imp?((h%12)||12)+(h<12?' AM':' PM'):String(h).padStart(2,'0')+':00'}
+function dayUI(){
+  const box=$('#cardsBox');if(!box)return;
+  const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle'};
+  box.innerHTML=`<div class="stitle">${t('cardsTitle')}</div>`+cardIds().map(id=>
+    `<label class="tgl"><input type="checkbox" data-card="${id}"${cardOn(id)?' checked':''}><span>${esc(t(lab[id]||id))}</span></label>`).join('');
+  box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);if(state.data)render()});
+}
+function notifUI(){
+  const box=$('#notifBox');if(!box)return;
+  const on=$('#alertsTgl')&&$('#alertsTgl').checked;box.hidden=!on;if(!on)return;
+  const q=quietHours(),opts=v=>Array.from({length:24},(_,h)=>`<option value="${h}"${h===v?' selected':''}>${hh(h)}</option>`).join('');
+  const tp=topicIds();
+  box.innerHTML=`<label class="tgl"><input type="checkbox" data-sum="eve"${sumOn('eve')?' checked':''}><span>${t('sumEve',{h:hh(RULES.summary.eve.hour)})}</span></label>
+    <label class="tgl"><input type="checkbox" data-sum="morn"${sumOn('morn')?' checked':''}><span>${t('sumMorn',{h:hh(RULES.summary.morn.hour)})}</span></label>
+    <small>${t('sumSub')}</small>
+    ${tp.length?`<div class="stitle">${t('topicsTitle')}</div>`+tp.map(id=>`<label class="tgl"><input type="checkbox" data-topic="${id}"${topicsChosen().includes(id)?' checked':''}><span>${esc(t('tp_'+id))}</span></label>`).join(''):''}
+    <div class="stitle">${t('quietL')}</div>
+    <div class="qh"><select id="qF" aria-label="${esc(t('quietL'))}">${opts(q.f)}</select><span>${t('quietTo')}</span><select id="qT" aria-label="${esc(t('quietL'))}">${opts(q.t)}</select></div>
+    <small>${t('quietSub')}</small>`;
+  const changed=()=>alertsSync(true);
+  box.querySelectorAll('[data-sum]').forEach(el=>el.onchange=()=>{setSum(el.dataset.sum,el.checked);changed()});
+  box.querySelectorAll('[data-topic]').forEach(el=>el.onchange=()=>{setTopic(el.dataset.topic,el.checked);changed()});
+  const qs=()=>{store('mm_quiet',{f:+$('#qF').value,t:+$('#qT').value});changed()};
+  $('#qF').onchange=qs;$('#qT').onchange=qs;
+}
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.17';
+const APP_VER='2.5.18';
 const APP_BUILD='2026-12-15'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -1210,7 +1322,9 @@ function particles(kind){
 let updAt=0;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||Date.now()-updAt<10*60e3||$('#upd'))return;updAt=Date.now();
-  try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.text();
+  // compare with the same file this page came from (preview.html compares with preview.html, not with the live index.html)
+  const self=location.pathname.split('/').pop()||'index.html';
+  try{const r=await fetch(self+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.text();
     const m=x.match(/APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER)showUpd()}catch(e){}
 }
 function showUpd(){
@@ -1432,36 +1546,6 @@ function rainLine(P){
   return ['🌧️',title,t('rainMeta',{k:kmax,n:nn,s:fR(sum)})];
 }
 
-function practical(P){
-  const T=P.H.time,out=[];
-  const rs=i=>hourStats(P,i,'precipitation',0.2);
-  const tm=i=>hourStats(P,i,'temperature_2m',-999).mean;
-  const wn=i=>hourStats(P,i,'wind_speed_10m',-999).mean;
-  const hr=i=>+T[i].slice(11,13);
-  const base=hr(P.ni)<15?0:24,lab=base?t('tomorrow'):t('today');
-  let maj=0,minr=0,wmax=0;
-  for(let i=Math.max(P.ni,base+8);i<Math.min(base+17,T.length);i++){const s=rs(i);if(majority(s))maj++;else if(s.k>=1)minr++;wmax=Math.max(wmax,wn(i)||0)}
-  out.push(['🧺',t('laundry'),...(maj?['lo',t('no'),t('laundryNo',{d:lab})]:
-    minr?['md',t('maybe'),t('laundryMaybe',{d:lab})]:
-    ['hi',t('yes'),t('laundryYes',{d:lab})+(wmax>=35?t('windyAdd'):'')])]);
-  let best=-1,bs=1e9;
-  for(let i=P.ni;i<Math.min(P.ni+24,T.length);i++){
-    if(hr(i)<6||hr(i)>21)continue;const s=rs(i);if(majority(s))continue;
-    const x=tm(i),w=wn(i)||0;if(x==null)continue;
-    const sc=Math.abs(x-16)+w/4+s.k*5;if(sc<bs){bs=sc;best=i}}
-  // צבע לפי כמה מודלים צופים גשם בשעה שנבחרה: 0 ירוק, 1 כתום בהיר, 2 ומעלה (בלי רוב) כתום
-  const rb=best<0?null:rs(best),runTxt=best<0?'':t('runYes',{d:dph(P,best),t:fmtH(T[best]),v:fT(tm(best)),w:fW(wn(best)||0)});
-  out.push(['🏃',t('run'),...(best<0?['lo',t('no'),t('runNo')]:
-    rb.k===0?['hi',t('yes'),runTxt]:
-    [rb.k===1?'lt':'md',rb.k===1?t('likely'):t('maybe'),runTxt+t('runRainK',{k:rb.k,n:rb.n})])]);
-  let sum=0,mh=0,tmin=Infinity;
-  for(let i=P.ni;i<Math.min(P.ni+48,T.length);i++){sum+=hourStats(P,i,'precipitation',0).mean||0;if(majority(rs(i)))mh++;const x=tm(i);if(x!=null&&x<tmin)tmin=x}
-  out.push(['🌱',t('garden'),...(tmin<=0?['lo',t('no'),t('gardenFrost',{v:fT(tmin)})]:sum>=5&&mh?['lo',t('no'),t('gardenNo',{v:fR(sum)})]:
-    sum>=1?['md',t('little'),t('gardenLittle',{v:fR(sum)})]:
-    ['hi',t('yes'),t('gardenYes')])]);
-  return out;
-}
-
 function render(){
   const {data,place,obs}=state;
   let P=process(data,activeIds());
@@ -1561,11 +1645,11 @@ function render(){
     <div id="stInline"></div>
   </section>
 
-  <section class="card">
+  ${qa.length?`<section class="card" id="qaCard">
     <h2>${t('qaTitle')}</h2>
     <p class="sub">${t('qaSub')}</p>
     ${qa.map(q=>`<div class="qa"><div class="e">${q[0]}</div><div><b>${q[1]} <span class="pill ${q[2]}">${q[3]}</span></b><span class="t">${q[4]}</span></div></div>`).join('')}
-  </section>
+  </section>`:''}
 
   <section class="card" id="skillCard">${state.skill===undefined?`<h2>${t('skillTitle')}</h2><p class="sub">${t('loading')}</p>`:skillHTML(state.skill)}</section>
 
@@ -1815,6 +1899,7 @@ function airInfo(d){
   return {lvl,idx,kind,dust,pol};
 }
 function airCard(){
+  if(!cardOn('air'))return '';
   const A=airInfo(state.air);if(!A)return '';
   const cls=['hi','hi','lt','md','lo','lo'];
   const rows=[];
@@ -2061,11 +2146,11 @@ async function currentSub(){if(!pushOK())return null;const reg=await navigator.s
 async function sendSub(sub){
   const p=state.place;if(!p||!sub)return false;
   let tz='UTC';try{tz=(state.data&&state.data.timezone)||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){}
-  const j=await postSub({action:'subscribe',subscription:sub.toJSON(),lat:q2(p.lat),lon:q2(p.lon),name:p.name,lang:LANG,imperial:U.imp,tz});
+  const j=await postSub({action:'subscribe',subscription:sub.toJSON(),lat:q2(p.lat),lon:q2(p.lon),name:p.name,lang:LANG,imperial:U.imp,tz,...notifPrefs()});
   if(j&&j.ok){store('mm_alerts_sync',{sig:syncSig(p),at:Date.now()});return true}
   return false;
 }
-const syncSig=p=>[q2(p.lat),q2(p.lon),p.name,LANG,U.imp?1:0].join('|');
+const syncSig=p=>[q2(p.lat),q2(p.lon),p.name,LANG,U.imp?1:0,JSON.stringify(notifPrefs())].join('|');
 async function alertsEnable(){
   if(!pushOK()){alertsMsg(t('alertsUnsupported'),1);return false}
   if(NP_BLOCKED){showBlocked();return false}
@@ -2181,6 +2266,7 @@ function alertsUI(){
   tg.checked=on&&!NP_BLOCKED;$('#alertsTest').hidden=!on||NP_BLOCKED;const f=$('#alertsFix');if(f)f.hidden=true;
   if(NP_BLOCKED&&load('mm_alerts')){showBlocked();return}
   if(on&&state.place)alertsMsg(t('alertsOn',{p:state.place.name}));else if(!pushOK())alertsMsg(t('alertsUnsupported'),1);else alertsMsg('');
+  notifUI();
 }
 
 // ===== הגדרות =====
@@ -2190,7 +2276,7 @@ function openSettings(){
   $('#selUnits').innerHTML=`<option value="auto">${t('unitsAuto')}</option><option value="metric">${t('metric')}</option><option value="imperial">${t('imperial')}</option>`;
   $('#selLang').value=pl;$('#selUnits').value=pu;
   $('#aboutBox').innerHTML=aboutHTML();
-  $('#ovS').classList.add('show');lockBg();alertsUI();
+  $('#ovS').classList.add('show');lockBg();alertsUI();dayUI();
 }
 function closeSettings(){$('#ovS').classList.remove('show');lockBg();const a=$('#alertsAsk');if(a)a.hidden=true;clearTimeout(askTimer)}
 
@@ -2258,9 +2344,9 @@ function wire(){
     if(tg.checked){
       alertsMsg(t('aWorking'));
       const ok=await alertsEnable();tg.checked=ok;
-      if(ok){$('#alertsTest').hidden=false;await sendTest(true)}
+      if(ok){$('#alertsTest').hidden=false;notifUI();await sendTest(true)}
     }else{const ok=await alertsDisable();alertsMsg(t(ok?'aOff':'aOffPending'))}
-    tg.disabled=false;
+    tg.disabled=false;notifUI();
   });
   $('#alertsTest').addEventListener('click',()=>sendTest(false));
   $('#aYes').addEventListener('click',()=>answerArrived(true));
