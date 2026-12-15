@@ -328,7 +328,7 @@ function render(){
     <h2>${t('modelsTitle')}</h2>
     <p class="sub">${t('modelsSub')}</p>
     <button class="btn" id="addModel2" style="margin-bottom:10px">${t('mTitle')}</button>
-    <div class="models-info">${PA.models.map(m=>`<div class="mi"><b><span class="dot" style="background:${m.color}"></span>${m.flag} ${m.name}</b><span>${m.org}</span></div>`).join('')}</div>
+    <div class="models-info">${PA.models.map(m=>`<div class="mi"><b><span class="dot" style="background:${m.color}"></span>${m.flag} ${m.name}</b><span>${mOrg(m)}</span></div>`).join('')}</div>
   </section>`;
   $('#app').innerHTML=html;
   state.P=P;
@@ -511,17 +511,19 @@ function skillCompute(d){
     .sort((a,b)=>a.mae-b.mae);
   return out.length>=3?{list:out,days:Math.round(Math.max(...out.map(x=>x.n))/24)}:null;
 }
+function mOrg(m){return t('nat_'+m.id)+' · '+m.org.split(' · ')[0]}
 function skillHTML(s){
   if(!s)return `<h2>${t('skillTitle')}</h2><p class="sub">${t('skillNA')}</p>`;
   const top=MODELS.find(m=>m.id===s.list[0].id);
   const worst=s.list[s.list.length-1].mae||1;
   return `<div class="skbest">⭐ ${t('skillBest',{m:top.name})}</div>
+    <p class="sub" style="margin:4px 0 0">${t('skillLine',{d:s.days})}</p>
     <div class="skchips">${s.list.map((x,i)=>{const m=MODELS.find(y=>y.id===x.id);
-      return `<span class="skchip${i?'':' top'}"><span class="dot" style="background:${m.color}"></span>${m.short||m.name} <b dir="ltr">±${fDiff(x.mae)}</b></span>`}).join('')}</div>
+      return `<span class="skchip${i?'':' top'}"><span class="dot" style="background:${m.color}"></span>${m.short||m.name} · <b>${t('skillGap',{v:`<span dir="ltr">${fDiff(x.mae)}</span>`})}</b></span>`}).join('')}</div>
     <details class="skdet" id="skillDet"${state.skillOpen?' open':''}><summary>${t('skillMore')}</summary>
     <p class="sub" style="margin-top:8px">${t('skillSub',{d:s.days})}</p>
     ${s.list.map((x,i)=>{const m=MODELS.find(y=>y.id===x.id);const b=Math.abs(x.bias)>=0.5?(x.bias>0?t('skillWarm',{v:fDiff(x.bias)}):t('skillCold',{v:fDiff(-x.bias)})):'';
-      return `<div class="qa"><div class="e">${i+1}</div><div><b><span class="dot" style="background:${m.color}"></span> ${m.name} <span dir="ltr">±${fDiff(x.mae)}</span></b>
+      return `<div class="qa"><div class="e">${i+1}</div><div><b><span class="dot" style="background:${m.color}"></span> ${m.name} · ${t('skillGap',{v:`<span dir="ltr">${fDiff(x.mae)}</span>`})}</b>
       <div class="bar"><i style="width:${Math.max(8,Math.round((1-x.mae/(worst*1.15))*100))}%;background:${m.color}"></i></div>
       ${b?`<span class="t">${b}</span>`:''}</div></div>`}).join('')}
     <p class="sub" style="margin-top:8px;font-size:11.5px">${t('skillNote')}</p></details>`;

@@ -1,5 +1,5 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.15';
+const APP_VER='2.5.16';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -46,11 +46,13 @@ function openModels(){
   $('#mList').innerHTML=order.map((id,i)=>{
     const m=MODELS.find(x=>x.id===id),sk=s&&s.list.find(x=>x.id===id);
     const tag=sk&&i===0?`<span class="pill hi">${t('mBest')}</span>`:
-      sk&&(i===1||sk.mae<=best*1.25)?`<span class="pill md">${t('mRec')}</span>`:'';
+      sk&&(i===1||sk.mae<=best*1.25)?`<span class="pill md mrec"${act.includes(id)?' hidden':''}>${t('mRec')}</span>`:'';
     return `<label class="mrow"><input type="checkbox" data-id="${id}" ${act.includes(id)?'checked':''}>
       <span class="dot" style="background:${m.color}"></span>
-      <span class="mn"><b>${m.flag} ${m.name}</b><small>${m.org}${sk?` · <span dir="ltr">±${fDiff(sk.mae)}</span>`:''}</small></span>${tag}</label>`;
+      <span class="mn"><b>${m.flag} ${m.name}</b><small>${mOrg(m)}${sk?` · ${t('skillGap',{v:`<span dir="ltr">${fDiff(sk.mae)}</span>`})}`:''}</small></span>${tag}</label>`;
   }).join('');
+  const bm=s&&MODELS.find(x=>x.id===s.list[0].id);
+  $('#mReset').textContent=bm?t('mReset',{m:bm.name}):'';$('#mReset').hidden=!bm;
   $('#ovM').classList.add('show');lockBg();
 }
 function closeModels(){$('#ovM').classList.remove('show');lockBg()}
@@ -58,6 +60,7 @@ function modelsChanged(e){
   const boxes=[...document.querySelectorAll('#mList input')];
   const ids=boxes.filter(b=>b.checked).map(b=>b.dataset.id);
   if(!ids.length){e.target.checked=true;return}
+  boxes.forEach(b=>{const p=b.closest('label').querySelector('.mrec');if(p)p.hidden=b.checked});
   store(MSEL,ids);if(state.data)render();
 }
 
