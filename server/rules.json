@@ -56,19 +56,19 @@
     "dust": {
       "channel": "summary",
       "default": false,
-      "ready": false,
+      "ready": true,
       "stage": 3
     },
     "pollen": {
       "channel": "summary",
       "default": false,
-      "ready": false,
+      "ready": true,
       "stage": 3
     },
     "uv": {
       "channel": "summary",
       "default": false,
-      "ready": false,
+      "ready": true,
       "stage": 3
     },
     "hike": {
@@ -199,5 +199,46 @@
   },
   "yday": {
     "same_c": 1
+  },
+  "air": {
+    "_about": "Stage 3. dust in micrograms per cubic metre (CAMS). Poor air: European AQI above aqi_eu_poor or US AQI above aqi_us_poor. Pollen grains per cubic metre: [moderate, high, very high]; a summary line from pollen_alert_level (2 = high). UV: median of the models, daily peak.",
+    "dust_high": 100,
+    "aqi_eu_poor": 60,
+    "aqi_us_poor": 100,
+    "pollen": {
+      "olive": [
+        15,
+        90,
+        1500
+      ],
+      "grass": [
+        5,
+        20,
+        200
+      ],
+      "birch": [
+        15,
+        90,
+        1500
+      ],
+      "alder": [
+        15,
+        90,
+        1500
+      ],
+      "mugwort": [
+        10,
+        50,
+        500
+      ],
+      "ragweed": [
+        10,
+        50,
+        500
+      ]
+    },
+    "pollen_alert_level": 2,
+    "uv_high": 8,
+    "uv_extreme": 11
   }
 }

@@ -54,7 +54,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => {
     const u = r.request().url();
     if (u.includes('api.open-meteo.com/v1/forecast')) return r.fulfill({ contentType: 'application/json', body: u.includes('past_days=1') && !global.NOPAST ? FXP : FX, headers: { 'access-control-allow-origin': '*' } });
-    if (u.includes('air-quality-api')) return r.fulfill({ contentType: 'application/json', body: AIR, headers: { 'access-control-allow-origin': '*' } });
+    if (u.includes('air-quality-api')) { global.AIRCALLS = (global.AIRCALLS || 0) + 1; return r.fulfill({ contentType: 'application/json', body: AIR, headers: { 'access-control-allow-origin': '*' } }); }
     return r.abort();
   });
   await ctx.addInitScript(() => { if (!localStorage.getItem('mm_place')) localStorage.setItem('mm_place', JSON.stringify({ name: 'פרדס חנה', lat: 32.47, lon: 34.97 })); localStorage.setItem('mm_askloc_done', '1'); });
@@ -103,7 +103,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   });
   ok(!sent.hidden && sent.eve === true && sent.morn === false, 'defaults: evening summary on, morning off');
   ok(sent.qf === '22' && sent.qt === '7', 'default quiet hours 22:00 to 07:00');
-  ok(sent.topics === 5, 'five topic switches (stage 1: rain start, heavy rain, rain stop, laundry in, laundry window)');
+  ok(sent.topics === 8, 'eight topic switches (stage 1: rain and laundry; stage 3: dust, pollen, UV)');
   await page.screenshot({ path: '/tmp/pw_settings_he.png', fullPage: true });
   await page.check('[data-sum="morn"]'); await page.waitForTimeout(200);
   await page.check('[data-topic="rain_heavy"]'); await page.uncheck('[data-topic="rain_start"]'); await page.waitForTimeout(200);
@@ -151,11 +151,47 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   ok(await page.evaluate(() => !document.querySelector('.yday') && state.data.daily.time.length === 7), 'a response without yesterday (old cache) still works, the line is just not shown');
   global.NOPAST = false;
 
+  // 6. stage 3: air card thresholds from rules.json, the Israel pollen note, air fetched only when the card is on, air topics
+  await page.goto(base + NEW); await page.waitForSelector('.card.aq');
+  const a3 = await page.evaluate(() => {
+    const aq = () => document.querySelector('.card.aq').innerText;
+    const il = aq().includes('ברוש ופריטריה');
+    state.air.hourly.dust = state.air.hourly.dust.map(() => 150); state.air.hourly.olive_pollen = state.air.hourly.dust.map(() => 120); render();
+    const dust = aq().includes('ריכוז אבק גבוה') && aq().includes('150'), pol = aq().includes('זית');
+    state.data.timezone = 'Europe/Paris'; render(); const abroad = !aq().includes('ברוש');
+    state.data.timezone = 'Asia/Jerusalem';
+    return { il, dust, pol, abroad, th: POL[0][2].join(','), rd: RULES.air.dust_high };
+  });
+  ok(a3.il, 'Israel: the note that cypress and Parietaria are not in the source');
+  ok(a3.dust && a3.pol && a3.th === '15,90,1500' && a3.rd === 100, 'dust line and pollen from the shared thresholds in rules.json');
+  ok(a3.abroad, 'outside Israel: no cypress note');
+  await page.evaluate(() => render()); await page.locator('.card.aq').screenshot({ path: '/tmp/pw_s3_air.png' });
+  await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('mm_cards') || '{}'); st.air = false; localStorage.setItem('mm_cards', JSON.stringify(st)); });
+  global.AIRCALLS = 0; await page.reload(); await page.waitForSelector('#dateLine'); await page.waitForTimeout(500);
+  ok(global.AIRCALLS === 0, 'air card off: no call to the air-quality API');
+  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="air"]'); await page.check('#cardsBox [data-card="air"]');
+  await page.waitForSelector('.card.aq', { timeout: 5000 }).catch(() => {});
+  ok(global.AIRCALLS === 1 && await page.evaluate(() => !!document.querySelector('.card.aq')), 'switching the air card on fetches it once and shows it');
+  const tp = await page.evaluate(async () => {
+    window.__posts = []; localStorage.setItem('mm_alerts', 'true');
+    window.currentSub = async () => ({ endpoint: 'https://fcm.googleapis.com/x', toJSON() { return { endpoint: this.endpoint, keys: {} } } });
+    window.postSub = async b => { window.__posts.push(b); return { ok: true } };
+    document.querySelector('#alertsTgl').checked = true; notifUI();
+    const ids = [...document.querySelectorAll('[data-topic]')].map(x => x.dataset.topic);
+    const def = ['dust', 'pollen', 'uv'].map(x => document.querySelector(`[data-topic="${x}"]`).checked);
+    return { ids, def, labels: ['dust', 'pollen', 'uv'].map(x => document.querySelector(`[data-topic="${x}"]`).parentElement.innerText) };
+  });
+  ok(JSON.stringify(tp.ids.slice(-3)) === '["dust","pollen","uv"]' && tp.def.every(x => !x), 'air topics listed, off by default');
+  await page.check('[data-topic="dust"]'); await page.check('[data-topic="uv"]'); await page.waitForTimeout(200);
+  const lp = await page.evaluate(() => window.__posts[window.__posts.length - 1]);
+  ok(lp && lp.topics.includes('dust') && lp.topics.includes('uv') && !lp.topics.includes('pollen'), 'chosen air topics are sent with the subscription: ' + (lp && lp.topics));
+  await page.locator('#notifBox').screenshot({ path: '/tmp/pw_s3_topics.png' });
+
   // 4. all 14 languages have the new texts; English layout
-  const miss = await page.evaluate(() => { const k = ['cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'shabOut', 'chagIn', 'chagOut', 'ydWarm', 'ydCold', 'ydSame', 'moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5', 'moon6', 'moon7', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub', 'tp_rain_start', 'tp_rain_heavy', 'tp_rain_stop', 'tp_laundry_in', 'tp_laundry', 'topicsSub']; const out = [];
+  const miss = await page.evaluate(() => { const k = ['polIlNote', 'tp_dust', 'tp_pollen', 'tp_uv', 'cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'shabOut', 'chagIn', 'chagOut', 'ydWarm', 'ydCold', 'ydSame', 'moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5', 'moon6', 'moon7', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub', 'tp_rain_start', 'tp_rain_heavy', 'tp_rain_stop', 'tp_laundry_in', 'tp_laundry', 'topicsSub']; const out = [];
     for (const x of k) { if (!S[x] || S[x].length !== 14 || S[x].some(v => !v)) out.push(x) } return out; });
   ok(miss.length === 0, '14 languages for every new text' + (miss.length ? ': ' + miss : ''));
-  ok(await page.evaluate(() => !/[–—]/.test(['cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'chagIn', 'ydWarm', 'ydCold', 'ydSame', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub'].map(k => S[k].join('')).join(''))), 'no long dashes in the new texts');
+  ok(await page.evaluate(() => !/[–—]/.test(['polIlNote', 'tp_dust', 'tp_pollen', 'tp_uv', 'cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'chagIn', 'ydWarm', 'ydCold', 'ydSame', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub'].map(k => S[k].join('')).join(''))), 'no long dashes in the new texts');
   await page.evaluate(() => { localStorage.setItem('mm_lang', '"en"'); localStorage.setItem('mm_units', '"imperial"') }); await page.reload(); await page.waitForSelector('.qa');
   await page.click('#gear'); await page.evaluate(() => { window.postSub = async () => ({ ok: true }); window.currentSub = async () => null; document.querySelector('#alertsTgl').checked = true; notifUI(); });
   ok(await page.evaluate(() => document.querySelector('[data-sum="eve"]').parentElement.innerText.includes('Evening summary (8 PM)')), 'English text with 12-hour time for imperial units');

@@ -390,6 +390,18 @@ function mm_texts(): array {
     'imsRed' => ['he'=>'אזהרה אדומה מהשירות המטאורולוגי','en'=>'Red warning from the Israel Meteorological Service','ar'=>'تحذير أحمر من خدمة الأرصاد الجوية الإسرائيلية','ru'=>'Красное предупреждение Метеослужбы Израиля','zh'=>'以色列气象局红色预警','ja'=>'イスラエル気象局の赤色警報','fr'=>'Alerte rouge du Service météorologique israélien','de'=>'Rote Warnung des Israelischen Wetterdienstes','es'=>'Aviso rojo del Servicio Meteorológico de Israel','it'=>'Allerta rossa del Servizio meteorologico israeliano','pt'=>'Aviso vermelho do Serviço Meteorológico de Israel','nl'=>'Rode waarschuwing van de Israëlische weerdienst','pl'=>'Czerwone ostrzeżenie Izraelskiej Służby Meteorologicznej','uk'=>'Червоне попередження Метеослужби Ізраїлю'],
     'testTitle' => ['he'=>'בדיקת התראות','en'=>'Test notification','ar'=>'إشعار تجريبي','ru'=>'Тестовое уведомление','zh'=>'测试通知','ja'=>'テスト通知','fr'=>'Notification de test','de'=>'Testbenachrichtigung','es'=>'Notificación de prueba','it'=>'Notifica di prova','pt'=>'Notificação de teste','nl'=>'Testmelding','pl'=>'Powiadomienie testowe','uk'=>'Тестове сповіщення'],
     'testBody' => ['he'=>'ההתראות פועלות. תקבל התראה כשצפוי מזג אוויר חריג או מסוכן ב{p}.','en'=>'Notifications work. You will be alerted when unusual or dangerous weather is expected in {p}.','ar'=>'الإشعارات تعمل. ستصلك تنبيهات عند توقع طقس غير اعتيادي أو خطير في {p}.','ru'=>'Уведомления работают. Вы получите предупреждение, если в {p} ожидается необычная или опасная погода.','zh'=>'通知已开启。当{p}预计出现异常或危险天气时，您会收到预警。','ja'=>'通知は有効です。{p}で異常または危険な天気が予想されると通知が届きます。','fr'=>'Les notifications fonctionnent. Vous serez averti quand un temps inhabituel ou dangereux est prévu à {p}.','de'=>'Benachrichtigungen funktionieren. Sie werden gewarnt, wenn in {p} ungewöhnliches oder gefährliches Wetter erwartet wird.','es'=>'Las notificaciones funcionan. Recibirás un aviso cuando se prevea tiempo inusual o peligroso en {p}.','it'=>'Le notifiche funzionano. Riceverai un avviso quando è previsto tempo insolito o pericoloso a {p}.','pt'=>'As notificações funcionam. Receberá um alerta quando se prever tempo invulgar ou perigoso em {p}.','nl'=>'Meldingen werken. Je krijgt een waarschuwing als er ongewoon of gevaarlijk weer wordt verwacht in {p}.','pl'=>'Powiadomienia działają. Dostaniesz ostrzeżenie, gdy w {p} prognozowana będzie nietypowa lub niebezpieczna pogoda.','uk'=>'Сповіщення працюють. Ви отримаєте попередження, якщо в {p} очікується незвична або небезпечна погода.'],
+    'dustLn' => ['he'=>'🌫️ אובך: צפוי ריכוז אבק גבוה, עד {v} מק"ג למ"ק.','en'=>'🌫️ Haze: high dust concentration expected, up to {v} µg/m³.','ar'=>'🌫️ غبار: يُتوقع تركيز مرتفع للغبار، حتى {v} ميكروغرام/م³.','ru'=>'🌫️ Пыльная мгла: ожидается высокая концентрация пыли, до {v} мкг/м³.','zh'=>'🌫️ 浮尘：预计沙尘浓度较高，最高 {v} µg/m³。','ja'=>'🌫️ 黄砂・煙霧：高い粉じん濃度の予報、最大 {v} µg/m³。','fr'=>'🌫️ Brume de poussière : forte concentration de poussière prévue, jusqu\'à {v} µg/m³.','de'=>'🌫️ Staub: hohe Staubkonzentration erwartet, bis {v} µg/m³.','es'=>'🌫️ Calima: se espera una alta concentración de polvo, hasta {v} µg/m³.','it'=>'🌫️ Foschia di polvere: prevista alta concentrazione di polvere, fino a {v} µg/m³.','pt'=>'🌫️ Poeira: prevista alta concentração de poeira, até {v} µg/m³.','nl'=>'🌫️ Stof: hoge stofconcentratie verwacht, tot {v} µg/m³.','pl'=>'🌫️ Pył: spodziewane wysokie stężenie pyłu, do {v} µg/m³.','uk'=>'🌫️ Пилова імла: очікується висока концентрація пилу, до {v} мкг/м³.'],
+    'aqLn' => ['he'=>'🌫️ איכות אוויר: ירודה לפי התחזית.','en'=>'🌫️ Air quality: poor, by the forecast.','ar'=>'🌫️ جودة الهواء: رديئة حسب التوقعات.','ru'=>'🌫️ Качество воздуха: плохое, по прогнозу.','zh'=>'🌫️ 空气质量：据预报较差。','ja'=>'🌫️ 大気の質：予報では悪い。','fr'=>'🌫️ Qualité de l\'air : mauvaise, selon la prévision.','de'=>'🌫️ Luftqualität: schlecht laut Vorhersage.','es'=>'🌫️ Calidad del aire: mala, según el pronóstico.','it'=>'🌫️ Qualità dell\'aria: scarsa, secondo la previsione.','pt'=>'🌫️ Qualidade do ar: má, segundo a previsão.','nl'=>'🌫️ Luchtkwaliteit: slecht, volgens de verwachting.','pl'=>'🌫️ Jakość powietrza: zła według prognozy.','uk'=>'🌫️ Якість повітря: погана, за прогнозом.'],
+    'polLn' => ['he'=>'🌾 אבקנים: רמה גבוהה של {p}.','en'=>'🌾 Pollen: high level of {p}.','ar'=>'🌾 حبوب اللقاح: مستوى مرتفع من {p}.','ru'=>'🌾 Пыльца: высокий уровень ({p}).','zh'=>'🌾 花粉：{p}花粉浓度高。','ja'=>'🌾 花粉：{p}が多い。','fr'=>'🌾 Pollen : niveau élevé ({p}).','de'=>'🌾 Pollen: hohe Belastung ({p}).','es'=>'🌾 Polen: nivel alto de {p}.','it'=>'🌾 Pollini: livello alto ({p}).','pt'=>'🌾 Pólen: nível alto de {p}.','nl'=>'🌾 Pollen: hoog niveau ({p}).','pl'=>'🌾 Pyłki: wysoki poziom ({p}).','uk'=>'🌾 Пилок: високий рівень ({p}).'],
+    'polLnVH' => ['he'=>'🌾 אבקנים: רמה גבוהה מאוד של {p}.','en'=>'🌾 Pollen: very high level of {p}.','ar'=>'🌾 حبوب اللقاح: مستوى مرتفع جدًا من {p}.','ru'=>'🌾 Пыльца: очень высокий уровень ({p}).','zh'=>'🌾 花粉：{p}花粉浓度很高。','ja'=>'🌾 花粉：{p}が非常に多い。','fr'=>'🌾 Pollen : niveau très élevé ({p}).','de'=>'🌾 Pollen: sehr hohe Belastung ({p}).','es'=>'🌾 Polen: nivel muy alto de {p}.','it'=>'🌾 Pollini: livello molto alto ({p}).','pt'=>'🌾 Pólen: nível muito alto de {p}.','nl'=>'🌾 Pollen: zeer hoog niveau ({p}).','pl'=>'🌾 Pyłki: bardzo wysoki poziom ({p}).','uk'=>'🌾 Пилок: дуже високий рівень ({p}).'],
+    'uvLnVH' => ['he'=>'🔆 קרינת UV: גבוהה מאוד, עד {v}.','en'=>'🔆 UV index: very high, up to {v}.','ar'=>'🔆 مؤشر UV: مرتفع جدًا، حتى {v}.','ru'=>'🔆 УФ-индекс: очень высокий, до {v}.','zh'=>'🔆 紫外线：很高，最高 {v}。','ja'=>'🔆 UV指数：非常に強い、最大 {v}。','fr'=>'🔆 Indice UV : très élevé, jusqu\'à {v}.','de'=>'🔆 UV-Index: sehr hoch, bis {v}.','es'=>'🔆 Índice UV: muy alto, hasta {v}.','it'=>'🔆 Indice UV: molto alto, fino a {v}.','pt'=>'🔆 Índice UV: muito alto, até {v}.','nl'=>'🔆 UV-index: zeer hoog, tot {v}.','pl'=>'🔆 Indeks UV: bardzo wysoki, do {v}.','uk'=>'🔆 УФ-індекс: дуже високий, до {v}.'],
+    'uvLnEx' => ['he'=>'🔆 קרינת UV: קיצונית, עד {v}.','en'=>'🔆 UV index: extreme, up to {v}.','ar'=>'🔆 مؤشر UV: شديد جدًا، حتى {v}.','ru'=>'🔆 УФ-индекс: экстремальный, до {v}.','zh'=>'🔆 紫外线：极强，最高 {v}。','ja'=>'🔆 UV指数：極端に強い、最大 {v}。','fr'=>'🔆 Indice UV : extrême, jusqu\'à {v}.','de'=>'🔆 UV-Index: extrem, bis {v}.','es'=>'🔆 Índice UV: extremo, hasta {v}.','it'=>'🔆 Indice UV: estremo, fino a {v}.','pt'=>'🔆 Índice UV: extremo, até {v}.','nl'=>'🔆 UV-index: extreem, tot {v}.','pl'=>'🔆 Indeks UV: ekstremalny, do {v}.','uk'=>'🔆 УФ-індекс: екстремальний, до {v}.'],
+    'pol_olive' => ['he'=>'זית','en'=>'Olive','ar'=>'الزيتون','ru'=>'Олива','zh'=>'橄榄','ja'=>'オリーブ','fr'=>'Olivier','de'=>'Olive','es'=>'Olivo','it'=>'Olivo','pt'=>'Oliveira','nl'=>'Olijf','pl'=>'Oliwka','uk'=>'Оливка'],
+    'pol_grass' => ['he'=>'עשבים','en'=>'Grass','ar'=>'الأعشاب','ru'=>'Злаки','zh'=>'禾草','ja'=>'イネ科','fr'=>'Graminées','de'=>'Gräser','es'=>'Gramíneas','it'=>'Graminacee','pt'=>'Gramíneas','nl'=>'Grassen','pl'=>'Trawy','uk'=>'Злаки'],
+    'pol_birch' => ['he'=>'ליבנה','en'=>'Birch','ar'=>'البتولا','ru'=>'Берёза','zh'=>'桦树','ja'=>'シラカバ','fr'=>'Bouleau','de'=>'Birke','es'=>'Abedul','it'=>'Betulla','pt'=>'Bétula','nl'=>'Berk','pl'=>'Brzoza','uk'=>'Береза'],
+    'pol_alder' => ['he'=>'אלמון','en'=>'Alder','ar'=>'جار الماء','ru'=>'Ольха','zh'=>'桤木','ja'=>'ハンノキ','fr'=>'Aulne','de'=>'Erle','es'=>'Aliso','it'=>'Ontano','pt'=>'Amieiro','nl'=>'Els','pl'=>'Olcha','uk'=>'Вільха'],
+    'pol_mugwort' => ['he'=>'לענה','en'=>'Mugwort','ar'=>'الشيح','ru'=>'Полынь','zh'=>'艾草','ja'=>'ヨモギ','fr'=>'Armoise','de'=>'Beifuß','es'=>'Artemisa','it'=>'Artemisia','pt'=>'Artemísia','nl'=>'Bijvoet','pl'=>'Bylica','uk'=>'Полин'],
+    'pol_ragweed' => ['he'=>'אמברוסיה','en'=>'Ragweed','ar'=>'الرجيد','ru'=>'Амброзия','zh'=>'豚草','ja'=>'ブタクサ','fr'=>'Ambroisie','de'=>'Ambrosia','es'=>'Ambrosía','it'=>'Ambrosia','pt'=>'Ambrósia','nl'=>'Ambrosia','pl'=>'Ambrozja','uk'=>'Амброзія'],
   ];
 }
 function mm_t(string $key, string $lang, array $p): string {
@@ -473,14 +485,15 @@ function mm_push(array $s, string $title, string $body, string $tag): int {
 
 /** Hourly precipitation of all models for a 0.1 degree cell: yesterday to 3 days ahead. Cached 25 minutes per cell. */
 function mm_hourly(float $lat, float $lon): ?array {
-  $key = sprintf('hourly1_%.1f_%.1f', $lat, $lon);
+  $key = sprintf('hourly2_%.1f_%.1f', $lat, $lon); // 2: with uv_index (stage 3)
   $f = mm_data_dir() . '/' . sha1($key) . '.json';
   if (is_file($f) && time() - filemtime($f) < 25 * 60) { $j = json_decode((string)file_get_contents($f), true); if ($j) return $j; }
   $j = mm_http_json('https://api.open-meteo.com/v1/forecast?latitude=' . $lat . '&longitude=' . $lon .
-    '&hourly=precipitation&models=' . MM_MODELS . '&timezone=auto&past_days=1&forecast_days=3');
+    '&hourly=precipitation,uv_index&models=' . MM_MODELS . '&timezone=auto&past_days=1&forecast_days=3');
   if (!$j || empty($j['hourly']['time'])) return null;
   $out = ['off' => (int)($j['utc_offset_seconds'] ?? 0), 'time' => $j['hourly']['time'], 'p' => []];
   foreach (explode(',', MM_MODELS) as $m) if (isset($j['hourly']["precipitation_$m"])) $out['p'][$m] = $j['hourly']["precipitation_$m"];
+  $out['uv'] = []; foreach (explode(',', MM_MODELS) as $m) if (isset($j['hourly']["uv_index_$m"])) $out['uv'][$m] = $j['hourly']["uv_index_$m"];
   @file_put_contents($f, json_encode($out), LOCK_EX);
   return $out;
 }
@@ -630,3 +643,69 @@ function mm_topic_laundry(array $s, string $when, array $ctx): ?string {
   if ($prevMaj) return mm_t('lnDry', $lang, []);
   return null;
 }
+
+// ===== Stage 3 (15.12.2026): air. Summary lines for dust and air quality, pollen, and UV =====
+// Same thresholds as the app's air card (rules.json "air"). Worded as weather, with no health advice (Play: no health content).
+
+/** CAMS air quality and pollen for a 0.1 degree cell, local time, 3 days. Cached 3 hours. Only fetched for subscribers with an air topic. */
+function mm_air(float $lat, float $lon): ?array {
+  $key = sprintf('air1_%.1f_%.1f', $lat, $lon);
+  $f = mm_data_dir() . '/' . sha1($key) . '.json';
+  if (is_file($f) && time() - filemtime($f) < 3 * 3600) { $j = json_decode((string)file_get_contents($f), true); if ($j) return $j; }
+  $pol = array_keys(mm_rules()['air']['pollen'] ?? []);
+  $j = mm_http_json('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' . $lat . '&longitude=' . $lon .
+    '&hourly=european_aqi,us_aqi,dust' . implode('', array_map(fn($p) => ",{$p}_pollen", $pol)) . '&timezone=auto&forecast_days=3');
+  if (!$j || empty($j['hourly']['time'])) return null;
+  @file_put_contents($f, json_encode($j['hourly']), LOCK_EX);
+  return $j['hourly'];
+}
+/** Largest value of one air series on a local date, or null. */
+function mm_air_max(array $a, string $k, string $date): ?float {
+  $m = null;
+  foreach ($a['time'] ?? [] as $i => $t) if (substr($t, 0, 10) === $date && isset($a[$k][$i]) && is_numeric($a[$k][$i])) $m = max($m ?? -INF, (float)$a[$k][$i]);
+  return $m;
+}
+function mm_lang(array $s): string { return in_array($s['lang'] ?? '', MM_LANGS, true) ? $s['lang'] : 'en'; }
+
+/** Dust (haze) or poor air quality on the day. Dust first: when both, one line. */
+function mm_topic_dust(array $s, string $when, array $ctx): ?string {
+  $a = $ctx['air'] ?? null; $date = $ctx['date'] ?? null; if (!$a || !$date) return null;
+  $R = mm_rules()['air']; $lang = mm_lang($s);
+  $dust = mm_air_max($a, 'dust', $date);
+  if ($dust !== null && $dust >= (float)$R['dust_high']) return mm_t('dustLn', $lang, ['v' => (string)round($dust)]);
+  $eu = mm_air_max($a, 'european_aqi', $date); $us = mm_air_max($a, 'us_aqi', $date);
+  if (($eu !== null && $eu > (float)$R['aqi_eu_poor']) || ($eu === null && $us !== null && $us > (float)$R['aqi_us_poor'])) return mm_t('aqLn', $lang, []);
+  return null;
+}
+/** Pollen at or above the alert level (2 = high) on the day. CAMS covers Europe and Israel, in season only. */
+function mm_topic_pollen(array $s, string $when, array $ctx): ?string {
+  $a = $ctx['air'] ?? null; $date = $ctx['date'] ?? null; if (!$a || !$date) return null;
+  $R = mm_rules()['air']; $lang = mm_lang($s); $hit = []; $top = 0;
+  foreach ($R['pollen'] as $p => $th) {
+    $v = mm_air_max($a, $p . '_pollen', $date); if ($v === null) continue;
+    $l = count(array_filter($th, fn($x) => $v >= $x));
+    if ($l >= (int)$R['pollen_alert_level']) { $hit[] = mm_t('pol_' . $p, $lang, []); $top = max($top, $l); }
+  }
+  if (!$hit) return null;
+  return mm_t($top >= 3 ? 'polLnVH' : 'polLn', $lang, ['p' => implode(', ', array_unique($hit))]);
+}
+/** UV peak of the day (median of the models each hour, then the day's largest). Line only from uv_high (8, very high). */
+function mm_topic_uv(array $s, string $when, array $ctx): ?string {
+  $h = $ctx['hourly'] ?? null; $date = $ctx['date'] ?? null; if (!$h || !$date || empty($h['uv'])) return null;
+  $R = mm_rules()['air']; $pk = null;
+  foreach ($h['time'] as $i => $t) {
+    if (substr($t, 0, 10) !== $date) continue;
+    $v = []; foreach ($h['uv'] as $arr) if (isset($arr[$i]) && is_numeric($arr[$i])) $v[] = (float)$arr[$i];
+    if (count($v) >= 2) $pk = max($pk ?? -INF, mm_median($v));
+  }
+  if ($pk === null || $pk < (float)$R['uv_high']) return null;
+  return mm_t($pk >= (float)$R['uv_extreme'] ? 'uvLnEx' : 'uvLnVH', mm_lang($s), ['v' => (string)round($pk)]);
+}
+/** What the summary of one subscriber needs, fetched once per cell: the hourly forecast and the air data, only for the topics chosen. */
+function mm_summary_ctx(array $fc, array $s, float $gl, float $go): array {
+  $tp = mm_sub_topics($s);
+  return ['fc' => $fc, 'date' => $fc['date'],
+    'hourly' => array_intersect(['laundry', 'uv'], $tp) ? mm_hourly($gl, $go) : null,
+    'air' => array_intersect(['dust', 'pollen'], $tp) ? mm_air($gl, $go) : null];
+}
+

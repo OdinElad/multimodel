@@ -72,7 +72,7 @@ function dayUI(){
   const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle',date:'cd_date',hebdate:'cd_heb',yday:'cd_yday'};
   box.innerHTML=`<div class="stitle">${t('cardsTitle')}</div>`+cardIds().map(id=>
     `<label class="tgl"><input type="checkbox" data-card="${id}"${cardOn(id)?' checked':''}><span>${esc(t(lab[id]||id))}</span></label>`).join('');
-  box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);if(state.data)render()});
+  box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);if(el.dataset.card==='air'&&el.checked&&!state.air&&state.place)loadAir(state.place);if(state.data)render()});
 }
 function notifUI(){
   const box=$('#notifBox');if(!box)return;

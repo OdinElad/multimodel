@@ -522,7 +522,8 @@ function dnStyle(days){
 
 // ===== Air quality and pollen (CAMS via Open-Meteo Air Quality API) =====
 // Pollen exists only inside the CAMS Europe domain (includes Israel) and only in season; elsewhere those arrays are null.
-const POL=[['olive','🫒',[15,90,1500]],['grass','🌾',[5,20,200]],['birch','🌳',[15,90,1500]],['alder','🌳',[15,90,1500]],['mugwort','🌿',[10,50,500]],['ragweed','🌿',[10,50,500]]];
+// Thresholds [moderate, high, very high] come from rules.json (air.pollen), shared with the server's pollen summary line.
+const POL=[['olive','🫒'],['grass','🌾'],['birch','🌳'],['alder','🌳'],['mugwort','🌿'],['ragweed','🌿']].map(x=>[x[0],x[1],RULES.air.pollen[x[0]]]);
 async function fetchAir(p){
   try{
     const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),8000);
@@ -553,11 +554,13 @@ function airCard(){
   const cls=['hi','hi','lt','md','lo','lo'];
   const rows=[];
   if(A.lvl!=null)rows.push(`<div class="aqrow"><b>${t('aqNowL')}</b> <span class="pill ${cls[A.lvl]}">${t('aqL'+A.lvl)}</span> <span class="aqidx">${t(A.kind,{v:Math.round(A.idx)})}</span></div>`);
-  if(A.dust!=null&&A.dust>=100)rows.push(`<div class="aqdust">🌫️ ${t('aqDust',{v:'<span dir="ltr">'+Math.round(A.dust)+' µg/m³</span>'})}</div>`);
+  if(A.dust!=null&&A.dust>=RULES.air.dust_high)rows.push(`<div class="aqdust">🌫️ ${t('aqDust',{v:'<span dir="ltr">'+Math.round(A.dust)+' µg/m³</span>'})}</div>`);
   if(A.pol.length){
     const pc=['hi','lt','md','lo'];
     rows.push(`<div class="aqsub">${t('aqPol')}</div><div class="aqpol">${A.pol.map(x=>`<div class="aqp">${x.ic} ${t('pol_'+x.k)} <span class="pill ${pc[x.l]}">${t('polL'+(x.l+1))}</span></div>`).join('')}</div>`);
   }
+  // Israel (decision 3, 15.12.2026): show what CAMS has, and say plainly that cypress and Parietaria are not in it
+  if(state.data&&state.data.timezone==='Asia/Jerusalem')rows.push(`<div class="aqnote">${t('polIlNote')}</div>`);
   return `<section class="card aq"><h2>${t(A.pol.length?'aqPolTitle':'aqTitle')}</h2>${rows.join('')}
     <p class="sub" style="margin-top:8px">${t('aqModelNote')}</p>
     <div class="attr" dir="ltr">Air quality: <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener">Copernicus Atmosphere Monitoring Service</a> via <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="white-space:nowrap">Open-Meteo.com</a></div></section>`;
@@ -696,7 +699,7 @@ function hideBanner(){$('#banner').hidden=true}
 async function go(p){
   state.place=p;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;store('mm_place',p);setLocUI(p);
   $('#app').innerHTML=`<div class="loading"><div class="spin"></div>${t('loading')}</div>`;
-  const obsP=fetchObs(p);loadAir(p);
+  const obsP=fetchObs(p);if(cardOn('air'))loadAir(p);else state.air=null;
   try{
     state.data=await fetchForecast(p);
     store('mm_last',{lat:p.lat,lon:p.lon,data:state.data});

@@ -184,7 +184,7 @@ foreach ($groups as $key => $list) {
     // In Israel the official IMS warnings are sent instead; the model alerts are the backup when IMS is unavailable.
     // Unusual weather is a safety alert: sent while alerts are on, whatever the evening-summary switch says.
     $ev = (isset($subRegion[$s['endpoint']]) && $imsOk) ? [] : $events;
-    $extra = ((int)($s['eve'] ?? 1)) ? mm_summary_lines($s, 'tomorrow', ['fc' => $fc, 'date' => $fc['date'], 'hourly' => in_array('laundry', mm_sub_topics($s), true) ? mm_hourly($s0['_gl'], $s0['_go']) : null]) : [];
+    $extra = ((int)($s['eve'] ?? 1)) ? mm_summary_lines($s, 'tomorrow', mm_summary_ctx($fc, $s, $s0['_gl'], $s0['_go'])) : [];
     if ((!$ev && !$extra) || $dry) continue;
     [$title, $body, $types] = mm_message($ev, $s, 'tomorrow', $extra);
     $code = mm_push($s, $title, $body, 'mm-' . $types . '-' . $fc['date']);
@@ -218,7 +218,7 @@ foreach ($mGroups as $key => $list) {
   foreach ($list as $s) {
     if (!$dry) $db->prepare('UPDATE subs SET last_morning=? WHERE endpoint=?')->execute([$s['_today'], $s['endpoint']]);
     $ev = (isset($subRegion[$s['endpoint']]) && $imsOk) ? [] : array_values(array_filter($events, fn($e) => !mm_sent($s, 'ext-' . $e['type'] . '-' . $fc['date'])));
-    $extra = mm_summary_lines($s, 'today', ['fc' => $fc, 'date' => $fc['date'], 'hourly' => in_array('laundry', mm_sub_topics($s), true) ? mm_hourly($s0['_gl'], $s0['_go']) : null]);
+    $extra = mm_summary_lines($s, 'today', mm_summary_ctx($fc, $s, $s0['_gl'], $s0['_go']));
     if ((!$ev && !$extra) || $dry) continue;
     [$title, $body, $types] = mm_message($ev, $s, 'today', $extra);
     $code = mm_push($s, $title, $body, 'mm-am-' . $types . '-' . $fc['date']);
