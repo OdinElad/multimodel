@@ -180,22 +180,53 @@ function mm_summary_lines(array $s, string $when, array $ctx): array {
 
 /** Tomorrow's forecast (in the location's own time zone) from all models. */
 function mm_tomorrow(float $lat, float $lon): ?array { return mm_day($lat, $lon, 1); }
-/** One day's forecast from all models: $d = 0 today, 1 tomorrow (in the location's own time zone). */
+/** One day's forecast from all models: $d = 0 today, 1 tomorrow (in the location's own time zone).
+ *  Stage 5: also the day's snowfall and weather codes, the day's hours of temperature, dew point and precipitation (ice on
+ *  roads), and the daily rain of the past days (first rain after a dry spell). Still one request: 9 variables. */
 function mm_day(float $lat, float $lon, int $d): ?array {
+  $past = (int)(mm_rules()['safety']['slick_dry_days'] ?? 10);
   $j = mm_http_json('https://api.open-meteo.com/v1/forecast?latitude=' . $lat . '&longitude=' . $lon .
-    '&daily=temperature_2m_max,temperature_2m_min,wind_gusts_10m_max,precipitation_sum&models=' . MM_MODELS . '&timezone=auto&forecast_days=3');
-  if (!$j || empty($j['daily']['time'][$d])) return null;
-  $mins = []; $maxs = []; $gusts = []; $rains = [];
+    '&daily=temperature_2m_max,temperature_2m_min,wind_gusts_10m_max,precipitation_sum,snowfall_sum,weather_code' .
+    '&hourly=temperature_2m,dew_point_2m,precipitation&models=' . MM_MODELS . "&timezone=auto&forecast_days=3&past_days=$past");
+  if (!$j || empty($j['daily']['time'])) return null;
+  // index of today in the answer (past days come first); an answer without past days starts at today
+  $off = $j['utc_offset_seconds'] ?? null;
+  if (!is_numeric($off)) { try { $off = (new DateTimeZone((string)($j['timezone'] ?? 'UTC')))->getOffset(new DateTime('now')); } catch (Throwable $e) { $off = 0; } }
+  $t0 = array_search(gmdate('Y-m-d', time() + (int)$off), $j['daily']['time'], true);
+  $di = ($t0 === false ? 0 : $t0) + $d;
+  if (empty($j['daily']['time'][$di])) return null;
+  $date = $j['daily']['time'][$di];
+  $mins = []; $maxs = []; $gusts = []; $rains = []; $snows = []; $codes = []; $prev = [];
   foreach (explode(',', MM_MODELS) as $m) {
-    $a = $j['daily']["temperature_2m_min_$m"][$d] ?? null; $b = $j['daily']["temperature_2m_max_$m"][$d] ?? null;
-    $g = $j['daily']["wind_gusts_10m_max_$m"][$d] ?? null; $r = $j['daily']["precipitation_sum_$m"][$d] ?? null;
+    $a = $j['daily']["temperature_2m_min_$m"][$di] ?? null; $b = $j['daily']["temperature_2m_max_$m"][$di] ?? null;
+    $g = $j['daily']["wind_gusts_10m_max_$m"][$di] ?? null; $r = $j['daily']["precipitation_sum_$m"][$di] ?? null;
+    $sn = $j['daily']["snowfall_sum_$m"][$di] ?? null; $c = $j['daily']["weather_code_$m"][$di] ?? null;
     if (is_numeric($a)) $mins[] = (float)$a;
     if (is_numeric($b)) $maxs[] = (float)$b;
     if (is_numeric($g)) $gusts[] = (float)$g; // km/h
     if (is_numeric($r)) $rains[] = (float)$r; // mm
+    if (is_numeric($sn)) $snows[] = (float)$sn; // cm
+    if (is_numeric($c)) $codes[] = (int)$c;
   }
   if (count($mins) < 3 || count($maxs) < 3) return null;
-  return ['date' => $j['daily']['time'][$d], 'tz' => $j['timezone'] ?? 'UTC', 'mins' => $mins, 'maxs' => $maxs, 'gusts' => $gusts, 'rains' => $rains];
+  // daily rain (median of the models) of the days before $date that are in the answer, oldest first
+  for ($i = 0; $i < $di; $i++) {
+    $v = []; foreach (explode(',', MM_MODELS) as $m) { $x = $j['daily']["precipitation_sum_$m"][$i] ?? null; if (is_numeric($x)) $v[] = (float)$x; }
+    $prev[] = $v ? mm_median($v) : null;
+  }
+  // the day's hours: [time, [model => [t, td, p]]]
+  $hours = [];
+  foreach ((array)($j['hourly']['time'] ?? []) as $i => $tm) {
+    if (substr((string)$tm, 0, 10) !== $date) continue;
+    $row = [];
+    foreach (explode(',', MM_MODELS) as $m) {
+      $t = $j['hourly']["temperature_2m_$m"][$i] ?? null; $td = $j['hourly']["dew_point_2m_$m"][$i] ?? null; $p = $j['hourly']["precipitation_$m"][$i] ?? null;
+      if (is_numeric($t)) $row[$m] = [(float)$t, is_numeric($td) ? (float)$td : null, is_numeric($p) ? (float)$p : null];
+    }
+    $hours[] = [(string)$tm, $row];
+  }
+  return ['date' => $date, 'tz' => $j['timezone'] ?? 'UTC', 'mins' => $mins, 'maxs' => $maxs, 'gusts' => $gusts, 'rains' => $rains,
+    'snows' => $snows, 'codes' => $codes, 'prev_rain' => $prev, 'hours' => $hours];
 }
 
 /** What is extreme at a place for wind and rain, measured on the models themselves (their values are smoother
@@ -261,6 +292,59 @@ function mm_evaluate(array $fc, array $cl): ?array {
   return null;
 }
 
+
+// ===== Stage 5 (15.12.2026): safety alerts. Snow, ice on roads, thunderstorms, slick roads after a dry spell =====
+// Elad's decision (15.12.2026): sent like unusual weather, to everyone with alerts on, in the evening summary (about tomorrow),
+// and in the morning summary for whoever turned it on. Not in real time. Thresholds: rules.json "safety".
+// Worded as weather, with no driving advice beyond "roads may be slippery".
+function mm_evaluate_safety(array $fc): array {
+  $R = mm_rules()['safety'] ?? []; if (!$R) return [];
+  $out = [];
+  $sn = $fc['snows'] ?? []; $n = count($sn);
+  if ($n >= 3) { $hit = array_values(array_filter($sn, fn($v) => $v >= (float)$R['snow_cm']));
+    if (count($hit) >= mm_need($n)) $out[] = ['type' => 'snow', 'value' => mm_median($hit), 'k' => count($hit), 'n' => $n]; }
+  // ice: hours in which a majority of the models has freezing wet roads or black ice / rime
+  $first = null; $last = null; $tmin = null; $kMax = 0; $nAt = 0;
+  foreach ($fc['hours'] ?? [] as [$tm, $row]) {
+    $nn = count($row); if ($nn < 2) continue; $k = 0; $ts = [];
+    foreach ($row as [$t, $td, $p]) {
+      $wet = $p !== null && $t <= (float)$R['ice_c'] && $p >= (float)$R['ice_wet_mm'];
+      $rime = $td !== null && $t <= (float)$R['ice_frost_c'] && $t - $td <= (float)$R['ice_spread_c'];
+      if ($wet || $rime) { $k++; $ts[] = $t; }
+    }
+    if ($k >= mm_need($nn)) { $first = $first ?? $tm; $last = $tm; $m = mm_median($ts); $tmin = $tmin === null ? $m : min($tmin, $m); if ($k > $kMax) { $kMax = $k; $nAt = $nn; } }
+  }
+  if ($first !== null) $out[] = ['type' => 'ice', 'value' => $tmin, 'a' => substr($first, 11, 5), 'b' => sprintf('%02d:00', ((int)substr($last, 11, 2) + 1) % 24), 'k' => $kMax, 'n' => $nAt];
+  $cd = $fc['codes'] ?? []; $n = count($cd);
+  if ($n >= 3) { $k = count(array_filter($cd, fn($c) => $c >= (int)$R['thunder_code']));
+    if ($k >= mm_need($n)) $out[] = ['type' => 'thunder', 'value' => 0.0, 'k' => $k, 'n' => $n]; }
+  // first rain after a dry spell: the day's rain (median) after slick_dry_days days that all have data, with little rain in all
+  $rn = $fc['rains'] ?? []; $prev = array_slice($fc['prev_rain'] ?? [], -(int)$R['slick_dry_days']);
+  if (count($rn) >= 3 && count($prev) === (int)$R['slick_dry_days'] && !in_array(null, $prev, true)) {
+    $hit = array_values(array_filter($rn, fn($v) => $v >= (float)$R['slick_rain_mm']));
+    if (count($hit) >= mm_need(count($rn)) && array_sum($prev) < (float)$R['slick_dry_mm'])
+      $out[] = ['type' => 'slick', 'value' => mm_median($hit), 'days' => count($prev), 'k' => count($hit), 'n' => count($rn)];
+  }
+  return $out;
+}
+/** All model events of a day, most important first. $inIsrael with IMS working: only the types IMS does not warn about. */
+function mm_day_events(array $fc, ?array $cl, ?array $ex, bool $imsCovers = false): array {
+  $res = $cl ? mm_evaluate($fc, $cl) : null;
+  $ev = array_merge(mm_evaluate_safety($fc), mm_evaluate_storm($fc, $ex), $res ? [$res] : []);
+  $R = mm_rules()['safety'] ?? [];
+  if ($imsCovers) $ev = array_values(array_filter($ev, fn($e) => in_array($e['type'], $R['ims_kept'] ?? [], true)));
+  $ord = array_flip($R['order'] ?? []);
+  usort($ev, fn($a, $b) => ($ord[$a['type']] ?? 99) <=> ($ord[$b['type']] ?? 99));
+  return $ev;
+}
+function mm_fmt_snow(float $cm, bool $imp, string $lang = 'en'): string {
+  if ($imp) return number_format($cm / 2.54, 1) . ' in';
+  $u = ['he' => 'ס"מ', 'ru' => 'см', 'uk' => 'см', 'ar' => 'سم'][$lang] ?? 'cm';
+  return ($cm < 1 ? number_format($cm, 1) : (string)round($cm)) . ' ' . $u;
+}
+function mm_fmt_hour(string $hm, bool $imp): string {
+  if (!$imp) return $hm; $h = (int)substr($hm, 0, 2); return (($h % 12) ?: 12) . ($h < 12 ? ' AM' : ' PM');
+}
 
 // ===== Israel Meteorological Service (IMS) official warnings =====
 // Source: the warnings data of ims.gov.il (the data its own warnings map uses). Terms of use allow reuse with a
@@ -396,6 +480,27 @@ function mm_texts(): array {
     'polLnVH' => ['he'=>'🌾 אבקנים: רמה גבוהה מאוד של {p}.','en'=>'🌾 Pollen: very high level of {p}.','ar'=>'🌾 حبوب اللقاح: مستوى مرتفع جدًا من {p}.','ru'=>'🌾 Пыльца: очень высокий уровень ({p}).','zh'=>'🌾 花粉：{p}花粉浓度很高。','ja'=>'🌾 花粉：{p}が非常に多い。','fr'=>'🌾 Pollen : niveau très élevé ({p}).','de'=>'🌾 Pollen: sehr hohe Belastung ({p}).','es'=>'🌾 Polen: nivel muy alto de {p}.','it'=>'🌾 Pollini: livello molto alto ({p}).','pt'=>'🌾 Pólen: nível muito alto de {p}.','nl'=>'🌾 Pollen: zeer hoog niveau ({p}).','pl'=>'🌾 Pyłki: bardzo wysoki poziom ({p}).','uk'=>'🌾 Пилок: дуже високий рівень ({p}).'],
     'uvLnVH' => ['he'=>'🔆 קרינת UV: גבוהה מאוד, עד {v}.','en'=>'🔆 UV index: very high, up to {v}.','ar'=>'🔆 مؤشر UV: مرتفع جدًا، حتى {v}.','ru'=>'🔆 УФ-индекс: очень высокий, до {v}.','zh'=>'🔆 紫外线：很高，最高 {v}。','ja'=>'🔆 UV指数：非常に強い、最大 {v}。','fr'=>'🔆 Indice UV : très élevé, jusqu\'à {v}.','de'=>'🔆 UV-Index: sehr hoch, bis {v}.','es'=>'🔆 Índice UV: muy alto, hasta {v}.','it'=>'🔆 Indice UV: molto alto, fino a {v}.','pt'=>'🔆 Índice UV: muito alto, até {v}.','nl'=>'🔆 UV-index: zeer hoog, tot {v}.','pl'=>'🔆 Indeks UV: bardzo wysoki, do {v}.','uk'=>'🔆 УФ-індекс: дуже високий, до {v}.'],
     'uvLnEx' => ['he'=>'🔆 קרינת UV: קיצונית, עד {v}.','en'=>'🔆 UV index: extreme, up to {v}.','ar'=>'🔆 مؤشر UV: شديد جدًا، حتى {v}.','ru'=>'🔆 УФ-индекс: экстремальный, до {v}.','zh'=>'🔆 紫外线：极强，最高 {v}。','ja'=>'🔆 UV指数：極端に強い、最大 {v}。','fr'=>'🔆 Indice UV : extrême, jusqu\'à {v}.','de'=>'🔆 UV-Index: extrem, bis {v}.','es'=>'🔆 Índice UV: extremo, hasta {v}.','it'=>'🔆 Indice UV: estremo, fino a {v}.','pt'=>'🔆 Índice UV: extremo, até {v}.','nl'=>'🔆 UV-index: extreem, tot {v}.','pl'=>'🔆 Indeks UV: ekstremalny, do {v}.','uk'=>'🔆 УФ-індекс: екстремальний, до {v}.'],
+    'snowTitle' => ['he'=>'שלג מחר ב{p}','en'=>'Snow tomorrow in {p}','ar'=>'ثلوج غدًا في {p}','ru'=>'Снег завтра: {p}','zh'=>'{p}明天有雪','ja'=>'{p}は明日、雪','fr'=>'Neige demain à {p}','de'=>'Schnee morgen in {p}','es'=>'Nieve mañana en {p}','it'=>'Neve domani a {p}','pt'=>'Neve amanhã em {p}','nl'=>'Sneeuw morgen in {p}','pl'=>'Śnieg jutro: {p}','uk'=>'Сніг завтра: {p}'],
+    'snowTitleToday' => ['he'=>'שלג היום ב{p}','en'=>'Snow today in {p}','ar'=>'ثلوج اليوم في {p}','ru'=>'Снег сегодня: {p}','zh'=>'{p}今天有雪','ja'=>'{p}は今日、雪','fr'=>'Neige aujourd\'hui à {p}','de'=>'Schnee heute in {p}','es'=>'Nieve hoy en {p}','it'=>'Neve oggi a {p}','pt'=>'Neve hoje em {p}','nl'=>'Sneeuw vandaag in {p}','pl'=>'Śnieg dziś: {p}','uk'=>'Сніг сьогодні: {p}'],
+    'snowBody' => ['he'=>'צפוי שלג, עד כ-{v}. {k}/{m} מודלים מסכימים.','en'=>'Snow expected, up to about {v}. {k}/{m} models agree.','ar'=>'يُتوقع تساقط الثلوج، حتى نحو {v}. {k}/{m} نماذج متفقة.','ru'=>'Ожидается снег, до {v}. Согласны {k}/{m} моделей.','zh'=>'预计降雪，最多约{v}。{m}个模型中有{k}个一致。','ja'=>'雪の予想、最大約{v}。{k}/{m}のモデルが一致。','fr'=>'Neige attendue, jusqu\'à environ {v}. {k}/{m} modèles d\'accord.','de'=>'Schnee erwartet, bis etwa {v}. {k}/{m} Modelle stimmen überein.','es'=>'Se espera nieve, hasta unos {v}. {k}/{m} modelos coinciden.','it'=>'Neve prevista, fino a circa {v}. {k}/{m} modelli concordano.','pt'=>'Neve prevista, até cerca de {v}. {k}/{m} modelos concordam.','nl'=>'Sneeuw verwacht, tot ongeveer {v}. {k}/{m} modellen zijn het eens.','pl'=>'Spodziewany śnieg, do ok. {v}. Zgodnych {k}/{m} modeli.','uk'=>'Очікується сніг, до {v}. Згодні {k}/{m} моделей.'],
+    'iceTitle' => ['he'=>'כבישים חלקים מחר ב{p}','en'=>'Icy roads tomorrow in {p}','ar'=>'طرق جليدية غدًا في {p}','ru'=>'Гололедица завтра: {p}','zh'=>'{p}明天路面结冰','ja'=>'{p}は明日、路面凍結','fr'=>'Routes verglacées demain à {p}','de'=>'Glatte Straßen morgen in {p}','es'=>'Carreteras heladas mañana en {p}','it'=>'Strade ghiacciate domani a {p}','pt'=>'Estradas com gelo amanhã em {p}','nl'=>'Gladde wegen morgen in {p}','pl'=>'Gołoledź jutro: {p}','uk'=>'Ожеледиця завтра: {p}'],
+    'iceTitleToday' => ['he'=>'כבישים חלקים היום ב{p}','en'=>'Icy roads today in {p}','ar'=>'طرق جليدية اليوم في {p}','ru'=>'Гололедица сегодня: {p}','zh'=>'{p}今天路面结冰','ja'=>'{p}は今日、路面凍結','fr'=>'Routes verglacées aujourd\'hui à {p}','de'=>'Glatte Straßen heute in {p}','es'=>'Carreteras heladas hoy en {p}','it'=>'Strade ghiacciate oggi a {p}','pt'=>'Estradas com gelo hoje em {p}','nl'=>'Gladde wegen vandaag in {p}','pl'=>'Gołoledź dziś: {p}','uk'=>'Ожеледиця сьогодні: {p}'],
+    'iceBody' => ['he'=>'חשש לקרח על הכבישים בין {a} ל-{b}, טמפרטורה עד {t}. {k}/{m} מודלים מסכימים.','en'=>'Risk of ice on roads between {a} and {b}, temperature down to {t}. {k}/{m} models agree.','ar'=>'خطر تشكل الجليد على الطرق بين {a} و{b}، ودرجة الحرارة حتى {t}. {k}/{m} نماذج متفقة.','ru'=>'Риск гололёда на дорогах с {a} до {b}, температура до {t}. Согласны {k}/{m} моделей.','zh'=>'{a}至{b}道路可能结冰，气温低至{t}。{m}个模型中有{k}个一致。','ja'=>'{a}から{b}まで路面凍結のおそれ、気温は{t}まで。{k}/{m}のモデルが一致。','fr'=>'Risque de verglas entre {a} et {b}, température jusqu\'à {t}. {k}/{m} modèles d\'accord.','de'=>'Glättegefahr zwischen {a} und {b}, Temperatur bis {t}. {k}/{m} Modelle stimmen überein.','es'=>'Riesgo de hielo en la carretera entre las {a} y las {b}, temperatura hasta {t}. {k}/{m} modelos coinciden.','it'=>'Rischio di ghiaccio sulle strade tra le {a} e le {b}, temperatura fino a {t}. {k}/{m} modelli concordano.','pt'=>'Risco de gelo nas estradas entre {a} e {b}, temperatura até {t}. {k}/{m} modelos concordam.','nl'=>'Kans op ijzel tussen {a} en {b}, temperatuur tot {t}. {k}/{m} modellen zijn het eens.','pl'=>'Ryzyko oblodzenia dróg od {a} do {b}, temperatura do {t}. Zgodnych {k}/{m} modeli.','uk'=>'Ризик ожеледі на дорогах з {a} до {b}, температура до {t}. Згодні {k}/{m} моделей.'],
+    'thunderTitle' => ['he'=>'סופת רעמים מחר ב{p}','en'=>'Thunderstorms tomorrow in {p}','ar'=>'عواصف رعدية غدًا في {p}','ru'=>'Грозы завтра: {p}','zh'=>'{p}明天有雷暴','ja'=>'{p}は明日、雷雨','fr'=>'Orages demain à {p}','de'=>'Gewitter morgen in {p}','es'=>'Tormentas mañana en {p}','it'=>'Temporali domani a {p}','pt'=>'Trovoadas amanhã em {p}','nl'=>'Onweer morgen in {p}','pl'=>'Burze z piorunami jutro: {p}','uk'=>'Грози завтра: {p}'],
+    'thunderTitleToday' => ['he'=>'סופת רעמים היום ב{p}','en'=>'Thunderstorms today in {p}','ar'=>'عواصف رعدية اليوم في {p}','ru'=>'Грозы сегодня: {p}','zh'=>'{p}今天有雷暴','ja'=>'{p}は今日、雷雨','fr'=>'Orages aujourd\'hui à {p}','de'=>'Gewitter heute in {p}','es'=>'Tormentas hoy en {p}','it'=>'Temporali oggi a {p}','pt'=>'Trovoadas hoje em {p}','nl'=>'Onweer vandaag in {p}','pl'=>'Burze z piorunami dziś: {p}','uk'=>'Грози сьогодні: {p}'],
+    'thunderBody' => ['he'=>'צפויות סופות רעמים. {k}/{m} מודלים מסכימים.','en'=>'Thunderstorms expected. {k}/{m} models agree.','ar'=>'يُتوقع حدوث عواصف رعدية. {k}/{m} نماذج متفقة.','ru'=>'Ожидаются грозы. Согласны {k}/{m} моделей.','zh'=>'预计有雷暴。{m}个模型中有{k}个一致。','ja'=>'雷雨の予想。{k}/{m}のモデルが一致。','fr'=>'Orages attendus. {k}/{m} modèles d\'accord.','de'=>'Gewitter erwartet. {k}/{m} Modelle stimmen überein.','es'=>'Se esperan tormentas. {k}/{m} modelos coinciden.','it'=>'Temporali previsti. {k}/{m} modelli concordano.','pt'=>'Trovoadas previstas. {k}/{m} modelos concordam.','nl'=>'Onweer verwacht. {k}/{m} modellen zijn het eens.','pl'=>'Spodziewane burze z piorunami. Zgodnych {k}/{m} modeli.','uk'=>'Очікуються грози. Згодні {k}/{m} моделей.'],
+    'slickTitle' => ['he'=>'כבישים חלקים מחר ב{p}','en'=>'Slippery roads tomorrow in {p}','ar'=>'طرق زلقة غدًا في {p}','ru'=>'Скользкие дороги завтра: {p}','zh'=>'{p}明天路面湿滑','ja'=>'{p}は明日、路面が滑りやすい','fr'=>'Routes glissantes demain à {p}','de'=>'Rutschige Straßen morgen in {p}','es'=>'Carreteras resbaladizas mañana en {p}','it'=>'Strade scivolose domani a {p}','pt'=>'Estradas escorregadias amanhã em {p}','nl'=>'Gladde wegen morgen in {p}','pl'=>'Śliskie drogi jutro: {p}','uk'=>'Слизькі дороги завтра: {p}'],
+    'slickTitleToday' => ['he'=>'כבישים חלקים היום ב{p}','en'=>'Slippery roads today in {p}','ar'=>'طرق زلقة اليوم في {p}','ru'=>'Скользкие дороги сегодня: {p}','zh'=>'{p}今天路面湿滑','ja'=>'{p}は今日、路面が滑りやすい','fr'=>'Routes glissantes aujourd\'hui à {p}','de'=>'Rutschige Straßen heute in {p}','es'=>'Carreteras resbaladizas hoy en {p}','it'=>'Strade scivolose oggi a {p}','pt'=>'Estradas escorregadias hoje em {p}','nl'=>'Gladde wegen vandaag in {p}','pl'=>'Śliskie drogi dziś: {p}','uk'=>'Слизькі дороги сьогодні: {p}'],
+    'slickBody' => ['he'=>'גשם ראשון אחרי {d} ימים כמעט בלי גשם: הכבישים עלולים להיות חלקים. {k}/{m} מודלים צופים גשם.','en'=>'First rain after {d} almost dry days: roads may be slippery. {k}/{m} models expect rain.','ar'=>'أول مطر بعد {d} أيام شبه جافة: قد تكون الطرق زلقة. {k}/{m} نماذج تتوقع المطر.','ru'=>'Первый дождь после {d} почти сухих дней: дороги могут быть скользкими. Дождь ожидают {k}/{m} моделей.','zh'=>'近{d}天几乎无雨后的第一场雨：路面可能湿滑。{m}个模型中有{k}个预计下雨。','ja'=>'ほぼ雨のない{d}日間の後の最初の雨：路面が滑りやすくなるおそれ。{k}/{m}のモデルが雨を予想。','fr'=>'Première pluie après {d} jours presque secs : les routes peuvent être glissantes. {k}/{m} modèles prévoient de la pluie.','de'=>'Erster Regen nach {d} fast trockenen Tagen: Straßen können rutschig sein. {k}/{m} Modelle erwarten Regen.','es'=>'Primera lluvia tras {d} días casi secos: las carreteras pueden estar resbaladizas. {k}/{m} modelos prevén lluvia.','it'=>'Prima pioggia dopo {d} giorni quasi asciutti: le strade possono essere scivolose. {k}/{m} modelli prevedono pioggia.','pt'=>'Primeira chuva após {d} dias quase secos: as estradas podem ficar escorregadias. {k}/{m} modelos preveem chuva.','nl'=>'Eerste regen na {d} bijna droge dagen: wegen kunnen glad zijn. {k}/{m} modellen verwachten regen.','pl'=>'Pierwszy deszcz po {d} prawie suchych dniach: drogi mogą być śliskie. Deszcz przewiduje {k}/{m} modeli.','uk'=>'Перший дощ після {d} майже сухих днів: дороги можуть бути слизькими. Дощ очікують {k}/{m} моделей.'],
+    'hikeLn' => ['he'=>'🥾 טיול: יום יפה, כ-{v}, יבש ורוח נוחה.','en'=>'🥾 Hike: a nice day, about {v}, dry with gentle wind.','ar'=>'🥾 نزهة: يوم جميل، نحو {v}، جاف ورياح معتدلة.','ru'=>'🥾 Прогулка: хороший день, около {v}, сухо и тихо.','zh'=>'🥾 徒步：好天气，约{v}，干燥微风。','ja'=>'🥾 ハイキング：よい日、約{v}、乾燥して穏やかな風。','fr'=>'🥾 Randonnée : belle journée, environ {v}, sec et peu de vent.','de'=>'🥾 Wandern: schöner Tag, etwa {v}, trocken und wenig Wind.','es'=>'🥾 Excursión: buen día, unos {v}, seco y con poco viento.','it'=>'🥾 Escursione: bella giornata, circa {v}, asciutto e poco vento.','pt'=>'🥾 Caminhada: dia bonito, cerca de {v}, seco e com pouco vento.','nl'=>'🥾 Wandelen: mooie dag, ongeveer {v}, droog en weinig wind.','pl'=>'🥾 Wycieczka: ładny dzień, ok. {v}, sucho i słaby wiatr.','uk'=>'🥾 Прогулянка: гарний день, близько {v}, сухо й тихо.'],
+    'drvLn' => ['he'=>'🚗 נהיגה: {x}.','en'=>'🚗 Driving: {x}.','ar'=>'🚗 القيادة: {x}.','ru'=>'🚗 Дорога: {x}.','zh'=>'🚗 驾驶：{x}。','ja'=>'🚗 運転：{x}。','fr'=>'🚗 Route : {x}.','de'=>'🚗 Fahren: {x}.','es'=>'🚗 Conducción: {x}.','it'=>'🚗 Guida: {x}.','pt'=>'🚗 Condução: {x}.','nl'=>'🚗 Rijden: {x}.','pl'=>'🚗 Jazda: {x}.','uk'=>'🚗 Дорога: {x}.'],
+    'drvFog' => ['he'=>'ערפל אפשרי {a} עד {b}','en'=>'fog possible {a} to {b}','ar'=>'ضباب محتمل من {a} إلى {b}','ru'=>'возможен туман с {a} до {b}','zh'=>'{a}至{b}可能有雾','ja'=>'{a}から{b}まで霧のおそれ','fr'=>'brouillard possible de {a} à {b}','de'=>'Nebel möglich von {a} bis {b}','es'=>'posible niebla de {a} a {b}','it'=>'possibile nebbia dalle {a} alle {b}','pt'=>'possível nevoeiro das {a} às {b}','nl'=>'mogelijk mist van {a} tot {b}','pl'=>'możliwa mgła od {a} do {b}','uk'=>'можливий туман з {a} до {b}'],
+    'drvRain' => ['he'=>'גשם חזק {a} עד {b}','en'=>'heavy rain {a} to {b}','ar'=>'مطر غزير من {a} إلى {b}','ru'=>'сильный дождь с {a} до {b}','zh'=>'{a}至{b}有大雨','ja'=>'{a}から{b}まで強い雨','fr'=>'forte pluie de {a} à {b}','de'=>'starker Regen von {a} bis {b}','es'=>'lluvia fuerte de {a} a {b}','it'=>'pioggia forte dalle {a} alle {b}','pt'=>'chuva forte das {a} às {b}','nl'=>'zware regen van {a} tot {b}','pl'=>'silny deszcz od {a} do {b}','uk'=>'сильний дощ з {a} до {b}'],
+    'drvGust' => ['he'=>'משבי רוח חזקים {a} עד {b}','en'=>'strong gusts {a} to {b}','ar'=>'هبات رياح قوية من {a} إلى {b}','ru'=>'сильные порывы ветра с {a} до {b}','zh'=>'{a}至{b}有强阵风','ja'=>'{a}から{b}まで強い突風','fr'=>'fortes rafales de {a} à {b}','de'=>'starke Böen von {a} bis {b}','es'=>'rachas fuertes de {a} a {b}','it'=>'raffiche forti dalle {a} alle {b}','pt'=>'rajadas fortes das {a} às {b}','nl'=>'zware windstoten van {a} tot {b}','pl'=>'silne porywy od {a} do {b}','uk'=>'сильні пориви вітру з {a} до {b}'],
+    'frostLn' => ['he'=>'❄️ קרה: הלילה צפויה טמפרטורה של {t}, בסביבות {h}.','en'=>'❄️ Frost: {t} expected tonight, around {h}.','ar'=>'❄️ صقيع: يُتوقع {t} الليلة، نحو الساعة {h}.','ru'=>'❄️ Заморозок: ночью ожидается {t}, около {h}.','zh'=>'❄️ 霜冻：今夜预计{t}，约{h}。','ja'=>'❄️ 霜：今夜は{t}の予想、{h}ごろ。','fr'=>'❄️ Gel : {t} attendu cette nuit, vers {h}.','de'=>'❄️ Frost: heute Nacht {t} erwartet, gegen {h}.','es'=>'❄️ Helada: se esperan {t} esta noche, hacia las {h}.','it'=>'❄️ Gelo: previsti {t} stanotte, verso le {h}.','pt'=>'❄️ Geada: {t} previstos esta noite, por volta das {h}.','nl'=>'❄️ Vorst: vannacht {t} verwacht, rond {h}.','pl'=>'❄️ Przymrozek: w nocy {t}, około {h}.','uk'=>'❄️ Заморозок: вночі очікується {t}, близько {h}.'],
+    'frostNearLn' => ['he'=>'❄️ קרה אפשרית: הלילה עד {t}, בסביבות {h}.','en'=>'❄️ Frost possible: down to {t} tonight, around {h}.','ar'=>'❄️ صقيع محتمل: حتى {t} الليلة، نحو الساعة {h}.','ru'=>'❄️ Возможен заморозок: ночью до {t}, около {h}.','zh'=>'❄️ 可能霜冻：今夜低至{t}，约{h}。','ja'=>'❄️ 霜のおそれ：今夜は{t}まで、{h}ごろ。','fr'=>'❄️ Gel possible : jusqu\'à {t} cette nuit, vers {h}.','de'=>'❄️ Frost möglich: heute Nacht bis {t}, gegen {h}.','es'=>'❄️ Posible helada: hasta {t} esta noche, hacia las {h}.','it'=>'❄️ Possibile gelo: fino a {t} stanotte, verso le {h}.','pt'=>'❄️ Possível geada: até {t} esta noite, por volta das {h}.','nl'=>'❄️ Kans op vorst: vannacht tot {t}, rond {h}.','pl'=>'❄️ Możliwy przymrozek: w nocy do {t}, około {h}.','uk'=>'❄️ Можливий заморозок: вночі до {t}, близько {h}.'],
+    'pressDownLn' => ['he'=>'📉 לחץ אוויר: ירידה חדה של {v} hPa במהלך היום.','en'=>'📉 Air pressure: a sharp fall of {v} hPa during the day.','ar'=>'📉 الضغط الجوي: انخفاض حاد بمقدار {v} hPa خلال اليوم.','ru'=>'📉 Давление: резкое падение на {v} гПа за день.','zh'=>'📉 气压：白天骤降{v} hPa。','ja'=>'📉 気圧：日中に{v} hPaの急な低下。','fr'=>'📉 Pression : forte baisse de {v} hPa dans la journée.','de'=>'📉 Luftdruck: starker Abfall um {v} hPa im Tagesverlauf.','es'=>'📉 Presión: fuerte bajada de {v} hPa durante el día.','it'=>'📉 Pressione: forte calo di {v} hPa durante il giorno.','pt'=>'📉 Pressão: queda acentuada de {v} hPa durante o dia.','nl'=>'📉 Luchtdruk: sterke daling van {v} hPa in de loop van de dag.','pl'=>'📉 Ciśnienie: gwałtowny spadek o {v} hPa w ciągu dnia.','uk'=>'📉 Тиск: різке падіння на {v} гПа за день.'],
+    'pressUpLn' => ['he'=>'📈 לחץ אוויר: עלייה חדה של {v} hPa במהלך היום.','en'=>'📈 Air pressure: a sharp rise of {v} hPa during the day.','ar'=>'📈 الضغط الجوي: ارتفاع حاد بمقدار {v} hPa خلال اليوم.','ru'=>'📈 Давление: резкий рост на {v} гПа за день.','zh'=>'📈 气压：白天骤升{v} hPa。','ja'=>'📈 気圧：日中に{v} hPaの急な上昇。','fr'=>'📈 Pression : forte hausse de {v} hPa dans la journée.','de'=>'📈 Luftdruck: starker Anstieg um {v} hPa im Tagesverlauf.','es'=>'📈 Presión: fuerte subida de {v} hPa durante el día.','it'=>'📈 Pressione: forte aumento di {v} hPa durante il giorno.','pt'=>'📈 Pressão: subida acentuada de {v} hPa durante o dia.','nl'=>'📈 Luchtdruk: sterke stijging van {v} hPa in de loop van de dag.','pl'=>'📈 Ciśnienie: gwałtowny wzrost o {v} hPa w ciągu dnia.','uk'=>'📈 Тиск: різке зростання на {v} гПа за день.'],
     'pol_olive' => ['he'=>'זית','en'=>'Olive','ar'=>'الزيتون','ru'=>'Олива','zh'=>'橄榄','ja'=>'オリーブ','fr'=>'Olivier','de'=>'Olive','es'=>'Olivo','it'=>'Olivo','pt'=>'Oliveira','nl'=>'Olijf','pl'=>'Oliwka','uk'=>'Оливка'],
     'pol_grass' => ['he'=>'עשבים','en'=>'Grass','ar'=>'الأعشاب','ru'=>'Злаки','zh'=>'禾草','ja'=>'イネ科','fr'=>'Graminées','de'=>'Gräser','es'=>'Gramíneas','it'=>'Graminacee','pt'=>'Gramíneas','nl'=>'Grassen','pl'=>'Trawy','uk'=>'Злаки'],
     'pol_birch' => ['he'=>'ליבנה','en'=>'Birch','ar'=>'البتولا','ru'=>'Берёза','zh'=>'桦树','ja'=>'シラカバ','fr'=>'Bouleau','de'=>'Birke','es'=>'Abedul','it'=>'Betulla','pt'=>'Bétula','nl'=>'Berk','pl'=>'Brzoza','uk'=>'Береза'],
@@ -428,10 +533,14 @@ function mm_message(array $events, array $s, string $when = 'tomorrow', array $e
   $types = array_column($events, 'type');
   $sfx = $when === 'today' ? 'Today' : '';
   if (!$events) return [mm_t(($when === 'today' ? 'sumToday' : 'sumTomorrow'), $lang, ['p' => $place]), implode(' ', $extra), 'sum'];
-  $title = (in_array('wind', $types, true) && in_array('rain', $types, true) ? 'stormTitle' : $types[0] . 'Title') . $sfx;
+  $title = (in_array($types[0], ['wind', 'rain'], true) && in_array('wind', $types, true) && in_array('rain', $types, true) ? 'stormTitle' : $types[0] . 'Title') . $sfx;
   $parts = [];
   foreach ($events as $e) {
-    if ($e['type'] === 'wind') $parts[] = mm_t('windBody', $lang, ['v' => mm_fmt_wind($e['value'], $imp, $lang), 'k' => $e['k'], 'm' => $e['n']]);
+    if ($e['type'] === 'snow') $parts[] = mm_t('snowBody', $lang, ['v' => mm_fmt_snow($e['value'], $imp, $lang), 'k' => $e['k'], 'm' => $e['n']]);
+    elseif ($e['type'] === 'ice') $parts[] = mm_t('iceBody', $lang, ['a' => mm_fmt_hour($e['a'], $imp), 'b' => mm_fmt_hour($e['b'], $imp), 't' => mm_fmt_temp($e['value'], $imp), 'k' => $e['k'], 'm' => $e['n']]);
+    elseif ($e['type'] === 'thunder') $parts[] = mm_t('thunderBody', $lang, ['k' => $e['k'], 'm' => $e['n']]);
+    elseif ($e['type'] === 'slick') $parts[] = mm_t('slickBody', $lang, ['d' => $e['days'], 'k' => $e['k'], 'm' => $e['n']]);
+    elseif ($e['type'] === 'wind') $parts[] = mm_t('windBody', $lang, ['v' => mm_fmt_wind($e['value'], $imp, $lang), 'k' => $e['k'], 'm' => $e['n']]);
     elseif ($e['type'] === 'rain') $parts[] = mm_t('rainBody', $lang, ['v' => mm_fmt_rain($e['value'], $imp, $lang), 'k' => $e['k'], 'm' => $e['n']]);
     else $parts[] = mm_t($e['type'] . 'Body', $lang, ['t' => mm_fmt_temp($e['value'], $imp), 'n' => mm_fmt_temp($e['normal'], $imp), 'k' => $e['k'], 'm' => $e['n']]);
   }
@@ -706,6 +815,106 @@ function mm_summary_ctx(array $fc, array $s, float $gl, float $go): array {
   $tp = mm_sub_topics($s);
   return ['fc' => $fc, 'date' => $fc['date'],
     'hourly' => array_intersect(['laundry', 'uv'], $tp) ? mm_hourly($gl, $go) : null,
-    'air' => array_intersect(['dust', 'pollen'], $tp) ? mm_air($gl, $go) : null];
+    'air' => array_intersect(['dust', 'pollen'], $tp) ? mm_air($gl, $go) : null,
+    'out' => array_intersect(['hike', 'driving', 'frost', 'pressure'], $tp) ? mm_out($gl, $go) : null];
+}
+
+// ===== Stage 5 (15.12.2026): outdoors. Summary lines for a hike, driving, frost and air pressure =====
+// Same thresholds as the app's cards (rules.json hike, drive, frost, pressure). Snow, ice, thunder and slick roads are safety alerts (above).
+const MM_OUT_VARS = ['temperature_2m', 'dew_point_2m', 'precipitation', 'wind_speed_10m', 'wind_gusts_10m', 'pressure_msl', 'weather_code'];
+/** Hourly outdoor variables of all models for a 0.1 degree cell, today and 2 days ahead. Cached 3 hours. Only for subscribers with an outdoor topic. */
+function mm_out(float $lat, float $lon): ?array {
+  $key = sprintf('out1_%.1f_%.1f', $lat, $lon);
+  $f = mm_data_dir() . '/' . sha1($key) . '.json';
+  if (is_file($f) && time() - filemtime($f) < 3 * 3600) { $j = json_decode((string)file_get_contents($f), true); if ($j) return $j; }
+  $j = mm_http_json('https://api.open-meteo.com/v1/forecast?latitude=' . $lat . '&longitude=' . $lon .
+    '&hourly=' . implode(',', MM_OUT_VARS) . '&models=' . MM_MODELS . '&timezone=auto&forecast_days=3');
+  if (!$j || empty($j['hourly']['time'])) return null;
+  $out = ['time' => $j['hourly']['time'], 'v' => []];
+  foreach (MM_OUT_VARS as $v) foreach (explode(',', MM_MODELS) as $m) if (isset($j['hourly']["{$v}_$m"])) $out['v'][$v][$m] = $j['hourly']["{$v}_$m"];
+  @file_put_contents($f, json_encode($out), LOCK_EX);
+  return $out;
+}
+/** Values of one variable at hour $i, one per model that has it. */
+function mm_ov(array $o, string $v, int $i): array {
+  $r = []; foreach ($o['v'][$v] ?? [] as $m => $a) if (isset($a[$i]) && is_numeric($a[$i])) $r[$m] = (float)$a[$i];
+  return $r;
+}
+/** Strict majority of the models with a value at hour $i for which $f(model values...) holds. $vars: variables passed to $f per model. */
+function mm_omaj(array $o, int $i, array $vars, callable $f): bool {
+  $cols = array_map(fn($v) => mm_ov($o, $v, $i), $vars); $n = 0; $k = 0;
+  foreach (array_keys($cols[0]) as $m) {
+    $args = []; foreach ($cols as $c) { if (!array_key_exists($m, $c)) continue 2; $args[] = $c[$m]; }
+    $n++; if ($f(...$args)) $k++;
+  }
+  return $n >= 2 && $k >= mm_need($n);
+}
+function mm_omed(array $o, string $v, int $i): ?float { $x = mm_ov($o, $v, $i); return $x ? mm_median(array_values($x)) : null; }
+/** Hour indexes of a local date, optionally within [$from, $to) local hours. */
+function mm_odx(array $o, string $date, int $from = 0, int $to = 24): array {
+  $r = []; foreach ($o['time'] as $i => $t) { $h = (int)substr($t, 11, 2); if (substr($t, 0, 10) === $date && $h >= $from && $h < $to) $r[] = $i; }
+  return $r;
+}
+/** A good day for a hike: no rain or thunder by a majority, pleasant mean temperature, gentle gusts. */
+function mm_topic_hike(array $s, string $when, array $ctx): ?string {
+  $o = $ctx['out'] ?? null; $date = $ctx['date'] ?? null; if (!$o || !$date) return null;
+  $R = mm_rules()['hike']; $thr = (float)(mm_rules()['rain_mm_h'] ?? 0.2); $tc = (int)mm_rules()['safety']['thunder_code'];
+  $ix = mm_odx($o, $date, (int)$R['from_h'], (int)$R['to_h']); if (count($ix) < 4) return null;
+  $ts = []; $gmax = 0.0;
+  foreach ($ix as $i) {
+    if (mm_omaj($o, $i, ['precipitation'], fn($p) => $p >= $thr) || mm_omaj($o, $i, ['weather_code'], fn($c) => $c >= $tc)) return null;
+    $t = mm_omed($o, 'temperature_2m', $i); if ($t !== null) $ts[] = $t;
+    $g = mm_omed($o, 'wind_gusts_10m', $i); if ($g !== null) $gmax = max($gmax, $g);
+  }
+  if (!$ts) return null; $mean = array_sum($ts) / count($ts);
+  if ($mean < (float)$R['min_c'] || $mean > (float)$R['max_c'] || $gmax >= (float)$R['gust_kmh']) return null;
+  return mm_t('hikeLn', mm_lang($s), ['v' => mm_fmt_temp($mean, (bool)($s['imperial'] ?? 0))]);
+}
+/** Spans of consecutive hours (from the given indexes) for which $ok holds, as "a to b" texts. */
+function mm_spans(array $o, array $ix, callable $ok, bool $imp): array {
+  $sp = []; $a = null; $prev = null;
+  foreach ($ix as $i) {
+    if ($ok($i)) { if ($a === null || $i !== $prev + 1) { if ($a !== null) $sp[] = [$a, $prev]; $a = $i; } $prev = $i; }
+  }
+  if ($a !== null) $sp[] = [$a, $prev];
+  return array_map(fn($x) => [mm_fmt_hour(substr($o['time'][$x[0]], 11, 5), $imp), mm_fmt_hour(sprintf('%02d:00', ((int)substr($o['time'][$x[1]], 11, 2) + 1) % 24), $imp)], $sp);
+}
+/** Driving over the day: fog, heavy rain, strong gusts (by majority). The first span of each. */
+function mm_topic_driving(array $s, string $when, array $ctx): ?string {
+  $o = $ctx['out'] ?? null; $date = $ctx['date'] ?? null; if (!$o || !$date) return null;
+  $R = mm_rules()['drive']; $lang = mm_lang($s); $imp = (bool)($s['imperial'] ?? 0); $ix = mm_odx($o, $date); $parts = [];
+  $chk = [
+    ['drvFog', fn($i) => mm_omaj($o, $i, ['temperature_2m', 'dew_point_2m', 'wind_speed_10m'], fn($t, $d, $w) => $t - $d <= (float)$R['fog_spread_c'] && $w < (float)$R['fog_wind_kmh'])],
+    ['drvRain', fn($i) => mm_omaj($o, $i, ['precipitation'], fn($p) => $p >= (float)$R['heavy_mm_h'])],
+    ['drvGust', fn($i) => mm_omaj($o, $i, ['wind_gusts_10m'], fn($g) => $g >= (float)$R['gust_kmh'])],
+  ];
+  foreach ($chk as [$k, $ok]) { $sp = mm_spans($o, $ix, $ok, $imp); if ($sp) $parts[] = mm_t($k, $lang, ['a' => $sp[0][0], 'b' => $sp[0][1]]); }
+  if (!$parts) return null;
+  return mm_t('drvLn', $lang, ['x' => implode(', ', $parts)]);
+}
+/** Frost tonight: the evening summary (about tomorrow) looks at tonight, so does the morning summary (the night after today). */
+function mm_topic_frost(array $s, string $when, array $ctx): ?string {
+  $o = $ctx['out'] ?? null; $date = $ctx['date'] ?? null; if (!$o || !$date) return null;
+  $R = mm_rules()['frost'];
+  $night = $when === 'today' ? $date : date('Y-m-d', strtotime($date . ' -1 day'));
+  $ix = array_merge(mm_odx($o, $night, (int)$R['from_h']), mm_odx($o, date('Y-m-d', strtotime($night . ' +1 day')), 0, (int)$R['to_h']));
+  $lo = null; $at = null;
+  foreach ($ix as $i) { $t = mm_omed($o, 'temperature_2m', $i); if ($t !== null && ($lo === null || $t < $lo)) { $lo = $t; $at = $i; } }
+  if ($lo === null || $lo > (float)$R['near_c']) return null;
+  $imp = (bool)($s['imperial'] ?? 0);
+  return mm_t($lo <= (float)$R['frost_c'] ? 'frostLn' : 'frostNearLn', mm_lang($s), ['t' => mm_fmt_temp($lo, $imp), 'h' => mm_fmt_hour(substr($o['time'][$at], 11, 5), $imp)]);
+}
+/** Air pressure: the largest swing within the day (median of the models), when sharp. */
+function mm_topic_pressure(array $s, string $when, array $ctx): ?string {
+  $o = $ctx['out'] ?? null; $date = $ctx['date'] ?? null; if (!$o || !$date) return null;
+  $R = mm_rules()['pressure']; $p = [];
+  foreach (mm_odx($o, $date) as $i) { $v = mm_omed($o, 'pressure_msl', $i); if ($v !== null) $p[] = $v; }
+  if (count($p) < 12) return null;
+  $best = 0.0; // largest signed change between an earlier and a later hour
+  $lo = $p[0]; $hi = $p[0];
+  foreach ($p as $v) { if ($v - $lo > abs($best)) $best = $v - $lo; if ($hi - $v > abs($best)) $best = -($hi - $v); $lo = min($lo, $v); $hi = max($hi, $v); }
+  if (abs($best) < (float)$R['sharp_hpa']) return null;
+  $v = (string)round(abs($best)); // number and unit kept left to right inside Hebrew and Arabic text
+  return str_replace("$v hPa", "\u{2066}$v hPa\u{2069}", mm_t($best < 0 ? 'pressDownLn' : 'pressUpLn', mm_lang($s), ['v' => $v]));
 }
 

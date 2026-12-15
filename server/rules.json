@@ -74,25 +74,25 @@
     "hike": {
       "channel": "summary",
       "default": false,
-      "ready": false,
+      "ready": true,
       "stage": 5
     },
     "driving": {
       "channel": "summary",
       "default": false,
-      "ready": false,
+      "ready": true,
       "stage": 5
     },
     "frost": {
       "channel": "summary",
       "default": false,
-      "ready": false,
+      "ready": true,
       "stage": 5
     },
     "pressure": {
       "channel": "summary",
       "default": false,
-      "ready": false,
+      "ready": true,
       "stage": 5
     }
   },
@@ -144,6 +144,46 @@
       "default": false,
       "ready": true,
       "stage": 4
+    },
+    "hike": {
+      "default": false,
+      "ready": true,
+      "stage": 5
+    },
+    "drive": {
+      "default": false,
+      "ready": true,
+      "stage": 5
+    },
+    "wear": {
+      "default": false,
+      "ready": true,
+      "stage": 5
+    },
+    "carwash": {
+      "default": false,
+      "ready": true,
+      "stage": 5
+    },
+    "frost": {
+      "default": false,
+      "ready": true,
+      "stage": 5
+    },
+    "pressure": {
+      "default": false,
+      "ready": true,
+      "stage": 5
+    },
+    "sky": {
+      "default": false,
+      "ready": true,
+      "stage": 5
+    },
+    "mosquito": {
+      "default": false,
+      "ready": true,
+      "stage": 5
     }
   },
   "laundry": {
@@ -278,5 +318,98 @@
     "cold_c": 10,
     "warm_c": 23,
     "muggy_dp_c": 19
+  },
+  "safety": {
+    "_about": "Stage 5. Safety alerts, sent with the evening summary (20:00, about tomorrow) to everyone with alerts on, chosen or not (Elad, 15.12.2026), like unusual weather. By strict majority of the models. Snow: daily snowfall per model, cm. Ice: an hour where a majority has temperature at or below ice_c with precipitation (ice_wet_mm), or at or below ice_frost_c with dew point within ice_spread_c (black ice, rime). Thunder: daily weather code 95 or more. Slick roads: rain (slick_rain_mm, median) after slick_dry_days days with under slick_dry_mm in all. In Israel with IMS working, only the types in ims_kept are sent (IMS warns on snow and thunderstorms itself).",
+    "snow_cm": 0.5,
+    "ice_c": 1,
+    "ice_wet_mm": 0.1,
+    "ice_frost_c": 0,
+    "ice_spread_c": 1,
+    "thunder_code": 95,
+    "slick_dry_days": 10,
+    "slick_dry_mm": 2,
+    "slick_rain_mm": 1,
+    "ims_kept": [
+      "ice",
+      "slick"
+    ],
+    "order": [
+      "snow",
+      "ice",
+      "thunder",
+      "wind",
+      "rain",
+      "slick",
+      "cold",
+      "heat"
+    ]
+  },
+  "hike": {
+    "_about": "A good day for a hike: from_h to to_h, no hour with rain by a majority, no thunder (code 95+), mean temperature between min_c and max_c, gusts under gust_kmh. Today until switch_h, then tomorrow.",
+    "from_h": 8,
+    "to_h": 16,
+    "switch_h": 11,
+    "min_c": 10,
+    "max_c": 28,
+    "gust_kmh": 40
+  },
+  "drive": {
+    "_about": "Driving, next `hours` hours (card) or the day (summary). Fog: a majority with temperature minus dew point at most fog_spread_c and wind under fog_wind_kmh. Heavy rain: a majority at heavy_mm_h. Strong gusts: a majority at gust_kmh. Snow and ice use the safety thresholds.",
+    "hours": 24,
+    "fog_spread_c": 1,
+    "fog_wind_kmh": 8,
+    "heavy_mm_h": 4,
+    "gust_kmh": 60
+  },
+  "wear": {
+    "_about": "What to wear: median feels-like temperature, from_h to to_h (today from now; after switch_h, tomorrow). Bands by upper limit (C).",
+    "from_h": 8,
+    "to_h": 20,
+    "switch_h": 17,
+    "bands": [
+      5,
+      12,
+      17,
+      22,
+      27
+    ],
+    "wind_kmh": 25
+  },
+  "carwash": {
+    "_about": "Car wash: no rain by a majority in the next `days` days.",
+    "days": 3
+  },
+  "frost": {
+    "_about": "Tonight from_h to to_h, lowest air temperature (median of the models). At or below near_c ground frost is possible, at or below frost_c frost.",
+    "from_h": 18,
+    "to_h": 9,
+    "near_c": 2,
+    "frost_c": 0
+  },
+  "pressure": {
+    "_about": "Sea-level pressure (median of the models): change over the next `hours` hours (card) or largest swing within the day (summary). Sharp from sharp_hpa.",
+    "hours": 24,
+    "sharp_hpa": 6,
+    "steady_hpa": 2
+  },
+  "sky": {
+    "_about": "Golden hour: golden_min minutes before sunset. Stars: tonight from_h to to_h, median cloud cover at most clear_pct. A moon lit above moon_lit percent washes out faint stars.",
+    "golden_min": 40,
+    "from_h": 21,
+    "to_h": 2,
+    "clear_pct": 30,
+    "part_pct": 60,
+    "moon_lit": 60
+  },
+  "mosquito": {
+    "_about": "Mosquito activity, an estimate: this evening from_h to to_h, mean temperature, wind and dew point.",
+    "from_h": 18,
+    "to_h": 22,
+    "hi_c": 22,
+    "lo_c": 16,
+    "max_c": 34,
+    "wind_kmh": 12,
+    "dry_dp_c": 8
   }
 }

@@ -93,6 +93,98 @@ insight({id:'sleep',icon:'🛏️',label:'sleep',compute(P){
   return {lvl:'hi',word:t('slGood'),text:t('sleepOk',{v})};
 }});
 
+// ===== Stage 5 (15.12.2026): outdoors. Hike, driving, what to wear, car wash, frost, air pressure, sky, mosquitoes =====
+// Same thresholds as the server (rules.json). Snow, ice and thunder by a strict majority of the models, as in the safety alerts.
+// Numbers with units kept left to right inside Hebrew and Arabic lines ("15°" not "°15", "1012 hPa" not "hPa 1012")
+function _l(x){return '\u2066'+x+'\u2069'}
+function _cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
+// Models at hour i for which f(value of each key...) holds: {n, k}
+function _cnt(P,i,keys,f){let n=0,k=0;for(const m of P.models){const v=keys.map(key=>(pick(P.H,key,m.id)||[])[i]);if(v.some(x=>x==null))continue;n++;if(f(...v))k++}return {n,k}}
+function _ice(P,i){const S=RULES.safety;return majority(_cnt(P,i,['temperature_2m','dew_point_2m','precipitation'],(x,d,p)=>(x<=S.ice_c&&p>=S.ice_wet_mm)||(x<=S.ice_frost_c&&x-d<=S.ice_spread_c)))}
+function _fog(P,i){const R=RULES.drive;return majority(_cnt(P,i,['temperature_2m','dew_point_2m','wind_speed_10m'],(x,d,w)=>x-d<=R.fog_spread_c&&w<R.fog_wind_kmh))}
+function _thunder(P,i){return majority(hourStats(P,i,'weather_code',RULES.safety.thunder_code))}
+// Day window [from_h, to_h) of today (from now) or tomorrow: {a, b, day}
+function _win(P,from,to,sw){const h=_hr(P,P.ni),day=h<sw?0:1;return {a:Math.max(day?0:P.ni,day*24+from),b:Math.min(day*24+to,P.H.time.length),day}}
+function _dlab(day){return _cap(day?t('tomorrow'):t('today'))}
+
+insight({id:'hike',icon:'🥾',label:'cq_hike',compute(P){
+  const R=RULES.hike;let w=_win(P,R.from_h,R.to_h,R.switch_h);if(w.b-w.a<4)w=_win(P,R.from_h,R.to_h,-1);
+  if(w.b-w.a<4)return null;const d=_dlab(w.day);let rain=0,ts=[],g=0,th=false;
+  for(let i=w.a;i<w.b;i++){if(majority(_rs(P,i)))rain++;if(_thunder(P,i))th=true;const x=_md(P,i,'temperature_2m');if(x!=null)ts.push(x);const y=_md(P,i,'wind_gusts_10m');if(y!=null)g=Math.max(g,y)}
+  if(!ts.length)return null;const mean=ts.reduce((a,b)=>a+b,0)/ts.length,v=_l(fT(mean));
+  if(th)return {lvl:'lo',word:t('no'),text:t('hkStorm',{d})};
+  if(rain)return {lvl:'lo',word:t('no'),text:t('hkRain',{d})};
+  if(mean>R.max_c)return {lvl:'md',word:t('maybe'),text:t('hkHot',{d,v})};
+  if(mean<R.min_c)return {lvl:'md',word:t('maybe'),text:t('hkCold',{d,v})};
+  if(g>=R.gust_kmh)return {lvl:'md',word:t('maybe'),text:t('hkWind',{d,w:_l(fW(g))})};
+  return {lvl:'hi',word:t('yes'),text:t('hkYes',{d,v})};
+}});
+
+insight({id:'drive',icon:'🚗',label:'cq_drive',compute(P){
+  const R=RULES.drive,T=P.H.time,end=Math.min(P.ni+R.hours,T.length),first={};
+  const tests=[['drSnow',i=>majority(hourStats(P,i,'snowfall',0.1)),'lo'],['drIce',i=>_ice(P,i),'lo'],['drFog',i=>_fog(P,i),'md'],
+    ['drRain',i=>majority(hourStats(P,i,'precipitation',R.heavy_mm_h)),'md'],['drGust',i=>majority(hourStats(P,i,'wind_gusts_10m',R.gust_kmh)),'md']];
+  for(let i=P.ni;i<end;i++)for(const [k,f] of tests)if(!(k in first)&&f(i))first[k]=i;
+  const hit=tests.filter(x=>x[0] in first);
+  if(!hit.length)return {lvl:'hi',word:t('okW'),text:t('drOk',{h:R.hours})};
+  const lo=hit.some(x=>x[2]==='lo');
+  return {lvl:lo?'lo':'md',word:t(lo?'cautionW':'attnW'),text:hit.map(([k])=>t(k,{d:dph(P,first[k]),t:fmtH(T[first[k]])})).join(' ')};
+}});
+
+insight({id:'wear',icon:'👕',label:'cq_wear',compute(P){
+  const R=RULES.wear;let w=_win(P,R.from_h,R.to_h,R.switch_h);if(w.b-w.a<2)w=_win(P,R.from_h,R.to_h,-1);
+  let s=0,n=0,rain=false,wn=0;for(let i=w.a;i<w.b;i++){const x=_md(P,i,'apparent_temperature');if(x!=null){s+=x;n++}if(majority(_rs(P,i)))rain=true;const y=_md(P,i,'wind_speed_10m');if(y!=null)wn=Math.max(wn,y)}
+  if(!n)return null;const v=s/n,b=R.bands.filter(x=>v>=x).length;
+  return {lvl:'hi',word:fT(v),text:t('wearTx',{d:_dlab(w.day),v:_l(fT(v)),c:t('wear'+b)})+(rain?t('wearUmb'):'')+(wn>=R.wind_kmh?t('wearWind'):'')};
+}});
+
+insight({id:'carwash',icon:'🚿',label:'cq_carwash',compute(P){
+  const T=P.H.time,end=Math.min(P.ni+RULES.carwash.days*24,T.length);let r=-1;
+  for(let i=P.ni;i<end;i++)if(majority(_rs(P,i))){r=i;break}
+  if(r<0)return {lvl:'hi',word:t('yes'),text:t('cwYes',{n:RULES.carwash.days})};
+  const x={d:dph(P,r),t:fmtH(T[r])};
+  return r-P.ni<24?{lvl:'lo',word:t('no'),text:t('cwNo',x)}:{lvl:'md',word:t('maybe'),text:t('cwMaybe',x)};
+}});
+
+insight({id:'frost',icon:'❄️',label:'cq_frost',compute(P){
+  const R=RULES.frost,h=_hr(P,P.ni),base=Math.floor(P.ni/24)*24;
+  const a=h<R.to_h?P.ni:Math.max(P.ni,base+R.from_h),b=Math.min(h<R.to_h?base+R.to_h:base+24+R.to_h,P.H.time.length);
+  let lo=null,at=-1;for(let i=a;i<b;i++){const x=_md(P,i,'temperature_2m');if(x!=null&&(lo==null||x<lo)){lo=x;at=i}}
+  if(lo==null)return null;const x={v:_l(fT(lo)),t:fmtH(P.H.time[at])};
+  return lo<=R.frost_c?{lvl:'lo',word:t('frW'),text:t('frYes',x)}:lo<=R.near_c?{lvl:'md',word:t('maybe'),text:t('frNear',x)}:{lvl:'hi',word:t('frNoW'),text:t('frNo',x)};
+}});
+
+insight({id:'pressure',icon:'🧭',label:'cq_pressure',compute(P){
+  const R=RULES.pressure,j=Math.min(P.ni+R.hours,P.H.time.length-1),p0=_md(P,P.ni,'pressure_msl'),p1=_md(P,j,'pressure_msl');
+  if(p0==null||p1==null)return null;const dd=p1-p0,v=Math.round(Math.abs(dd)),p=_l(Math.round(p0)+' hPa'),x={v,p,h:j-P.ni},L=o=>({...o,text:o.text.replace(v+' hPa',_l(v+' hPa'))});
+  if(Math.abs(dd)<R.steady_hpa)return L({lvl:'hi',word:t('prSteadyW'),text:t('prFlat',x)});
+  const sharp=Math.abs(dd)>=R.sharp_hpa;
+  return L({lvl:sharp?'md':'hi',word:t(dd<0?'prFallW':'prRiseW'),text:t(dd<0?(sharp?'prDownS':'prDown'):(sharp?'prUpS':'prUp'),x)});
+}});
+
+insight({id:'sky',icon:'🌅',label:'cq_sky',compute(P){
+  const R=RULES.sky,D=P.D||{},now=P.H.time[P.ni];let ss=null,day=0;
+  for(day=0;day<2&&!ss;day++)for(const m of MODELS){const a=pick(D,'sunset',m.id);if(a&&a[day]&&a[day]>now){ss=a[day];break}}
+  if(!ss)return null;day--;const sm=Date.parse(ss+':00Z'),g=new Date(sm-R.golden_min*6e4).toISOString().slice(0,16);
+  let text=t('skyGold',{d:_dlab(day),a:fmtH(g),b:fmtH(ss)}),lvl='hi',word=fmtH(g);
+  // stars: tonight from_h to to_h (or the rest of this night), median cloud cover
+  const h=_hr(P,P.ni),base=Math.floor(P.ni/24)*24,a=h<R.to_h?P.ni:Math.max(P.ni,base+R.from_h),b=Math.min(h<R.to_h?base+R.to_h:base+24+R.to_h,P.H.time.length);
+  let s=0,n=0;for(let i=a;i<b;i++){const c=_md(P,i,'cloud_cover');if(c!=null){s+=c;n++}}
+  if(n){const c=s/n;text+=t(c<=R.clear_pct?'skyClear':c<=R.part_pct?'skyPart':'skyCloudy');
+    if(c<=R.part_pct){const mp=moonPhase(Date.now());if(mp.lit>R.moon_lit)text+=t('skyMoon',{l:mp.lit})}}
+  return {lvl,word,text};
+}});
+
+insight({id:'mosquito',icon:'🦟',label:'cq_mosquito',compute(P){
+  const R=RULES.mosquito;let w=_win(P,R.from_h,R.to_h,R.to_h);if(w.b-w.a<2)w=_win(P,R.from_h,R.to_h,-1);
+  let ts=0,ws=0,ds=0,n=0;for(let i=w.a;i<w.b;i++){const x=_md(P,i,'temperature_2m'),y=_md(P,i,'wind_speed_10m'),z=_md(P,i,'dew_point_2m');if(x==null||y==null||z==null)continue;ts+=x;ws+=y;ds+=z;n++}
+  if(!n)return null;const tm=ts/n,wm=ws/n,dm=ds/n,x={d:_dlab(w.day),v:_l(fT(tm))};
+  const calm=wm<R.wind_kmh&&dm>=R.dry_dp_c;
+  if(calm&&tm>=R.hi_c&&tm<=R.max_c)return {lvl:'lo',word:t('mqWHi'),text:t('mqHi',x)};
+  if(calm&&tm>=R.lo_c)return {lvl:'md',word:t('mqWMd'),text:t('mqMd',x)};
+  return {lvl:'hi',word:t('mqWLo'),text:t('mqLo',x)};
+}});
+
 // The cards shown in "Everyday questions": only the ones the user chose, each computed once.
 function insights(P){
   const out=[];
@@ -106,7 +198,7 @@ function practical(P){return insights(P).map(r=>[r.icon,r.label,r.lvl,r.word,r.t
 function hh(h){return U.imp?((h%12)||12)+(h<12?' AM':' PM'):String(h).padStart(2,'0')+':00'}
 function dayUI(){
   const box=$('#cardsBox');if(!box)return;
-  const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle',date:'cd_date',hebdate:'cd_heb',yday:'cd_yday'};
+  const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle',date:'cd_date',hebdate:'cd_heb',yday:'cd_yday',hike:'cq_hike',drive:'cq_drive',wear:'cq_wear',carwash:'cq_carwash',frost:'cq_frost',pressure:'cq_pressure',sky:'cq_sky',mosquito:'cq_mosquito'};
   box.innerHTML=`<div class="stitle">${t('cardsTitle')}</div>`+cardIds().map(id=>
     `<label class="tgl"><input type="checkbox" data-card="${id}"${cardOn(id)?' checked':''}><span>${esc(t(lab[id]||id))}</span></label>`).join('');
   box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);if(el.dataset.card==='air'&&el.checked&&!state.air&&state.place)loadAir(state.place);if(state.data)render()});
@@ -120,7 +212,7 @@ function notifUI(){
     <label class="tgl"><input type="checkbox" data-sum="morn"${sumOn('morn')?' checked':''}><span>${t('sumMorn',{h:hh(RULES.summary.morn.hour)})}</span></label>
     <small>${t('sumSub')}</small>
     ${tp.length?`<div class="stitle">${t('topicsTitle')}</div>`+tp.map(id=>{const sub=id==='rain_heavy'&&topicsChosen().includes('rain_start');
-      return `<label class="tgl${sub?' off':''}"><input type="checkbox" data-topic="${id}"${sub||topicsChosen().includes(id)?' checked':''}${sub?' disabled':''}><span>${esc(t('tp_'+id))}</span></label>`}).join('')+`<small>${t('topicsSub')}</small>`:''}
+      return `<label class="tgl${sub?' off':''}"><input type="checkbox" data-topic="${id}"${sub||topicsChosen().includes(id)?' checked':''}${sub?' disabled':''}><span>${esc(t('tp_'+id))}</span></label>`}).join('')+`<small>${t('topicsSub')}</small><small>${t('safetyNote')}</small>`:''}
     <div class="stitle">${t('quietL')}</div>
     <div class="qh"><select id="qF" aria-label="${esc(t('quietL'))}">${opts(q.f)}</select><span>${t('quietTo')}</span><select id="qT" aria-label="${esc(t('quietL'))}">${opts(q.t)}</select></div>
     <small>${t('quietSub')}</small>`;

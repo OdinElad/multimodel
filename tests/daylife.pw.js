@@ -27,6 +27,8 @@ function fixture(past) {
     H['cape_' + m] = H.time.map(() => 50);
     // stage 4: sun 500 W/m2 from 08:00 to 16:00 (4.5 kWh/m2 a day), dew point 10
     H['shortwave_radiation_' + m] = H.time.map(x => { const h = +x.slice(11, 13); return h >= 8 && h <= 16 ? 500 : 0 }); H['dew_point_2m_' + m] = H.time.map(() => 10);
+    // stage 5: no snow, pressure falling 0.4 hPa an hour, clear sky
+    H['snowfall_' + m] = H.time.map(() => 0); H['pressure_msl_' + m] = H.time.map((_, j) => +(1020 - 0.4 * hi(j)).toFixed(1)); H['cloud_cover_' + m] = H.time.map(() => 10);
     D['temperature_2m_max_' + m] = D.time.map(() => 18 + k * 0.4); D['temperature_2m_min_' + m] = D.time.map(() => 6 + k * 0.4);
     D['precipitation_sum_' + m] = D.time.map((_, j) => j + P0 / 24 === 1 && k < 3 ? 8 : 0); D['wind_gusts_10m_max_' + m] = D.time.map(() => 30);
     D['weather_code_' + m] = D.time.map(() => 2);
@@ -81,7 +83,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
 
   // 2. card switches
   await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="run"]');
-  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'date,hebdate,yday,laundry,run,garden,air,boiler,vent,sleep', 'settings list the ready cards (stage 2 date cards, stage 4 home cards)');
+  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'date,hebdate,yday,laundry,run,garden,air,boiler,vent,sleep,hike,drive,wear,carwash,frost,pressure,sky,mosquito', 'settings list the ready cards (stage 2 date cards, stage 4 home cards, stage 5 outdoor cards)');
   await page.uncheck('#cardsBox [data-card="run"]');
   await page.uncheck('#cardsBox [data-card="air"]');
   ok(!(await qaText()).includes('🏃'), 'run card hidden after switching it off');
@@ -105,7 +107,8 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   });
   ok(!sent.hidden && sent.eve === true && sent.morn === false, 'defaults: evening summary on, morning off');
   ok(sent.qf === '22' && sent.qt === '7', 'default quiet hours 22:00 to 07:00');
-  ok(sent.topics === 8, 'eight topic switches (stage 1: rain and laundry; stage 3: dust, pollen, UV)');
+  ok(sent.topics === 12, 'twelve topic switches (stage 1: rain and laundry; stage 3: dust, pollen, UV; stage 5: hike, driving, frost, pressure)');
+  ok(await page.evaluate(() => document.querySelector('#notifBox').innerText.includes('נשלחים תמיד בסיכום הערב')), 'safety note shown under the topics');
   await page.screenshot({ path: '/tmp/pw_settings_he.png', fullPage: true });
   await page.check('[data-sum="morn"]'); await page.waitForTimeout(200);
   await page.check('[data-topic="rain_heavy"]'); await page.uncheck('[data-topic="rain_start"]'); await page.waitForTimeout(200);
@@ -183,7 +186,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
     const def = ['dust', 'pollen', 'uv'].map(x => document.querySelector(`[data-topic="${x}"]`).checked);
     return { ids, def, labels: ['dust', 'pollen', 'uv'].map(x => document.querySelector(`[data-topic="${x}"]`).parentElement.innerText) };
   });
-  ok(JSON.stringify(tp.ids.slice(-3)) === '["dust","pollen","uv"]' && tp.def.every(x => !x), 'air topics listed, off by default');
+  ok(JSON.stringify(tp.ids.slice(-7, -4)) === '["dust","pollen","uv"]' && tp.def.every(x => !x), 'air topics listed, off by default');
   await page.check('[data-topic="dust"]'); await page.check('[data-topic="uv"]'); await page.waitForTimeout(200);
   const lp = await page.evaluate(() => window.__posts[window.__posts.length - 1]);
   ok(lp && lp.topics.includes('dust') && lp.topics.includes('uv') && !lp.topics.includes('pollen'), 'chosen air topics are sent with the subscription: ' + (lp && lp.topics));
@@ -211,6 +214,39 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   const g2 = await page.evaluate(() => { const h = document.querySelector('[data-topic="rain_heavy"]'); return { c: h.checked, d: h.disabled, sent: notifPrefs().topics } });
   ok(g2.c && !g2.d && g2.sent.includes('rain_heavy') && !g2.sent.includes('rain_start'), 'rain start off: heavy rain stays on and can now be changed');
   await page.locator('#notifBox').screenshot({ path: '/tmp/pw_s4_topics.png' });
+
+  // 8. stage 5: outdoor cards (off by default), computed from the same forecast; extreme cases by changing the data in the page
+  await page.goto(base + NEW); await page.waitForSelector('.qa');
+  ok(!(await qaText()).includes('🥾') && !(await qaText()).includes('🚗'), 'outdoor cards are off by default');
+  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="hike"]');
+  for (const c of ['hike', 'drive', 'wear', 'carwash', 'frost', 'pressure', 'sky', 'mosquito']) await page.check(`#cardsBox [data-card="${c}"]`);
+  const s5 = await page.evaluate(() => { const r = {}; for (const x of insights(state.P)) r[x.id] = x; return r });
+  ok(['hike', 'drive', 'wear', 'carwash', 'frost', 'pressure', 'sky', 'mosquito'].every(k => s5[k] && s5[k].text), 'all 8 outdoor cards have a line: ' + Object.keys(s5).join(','));
+  ok(s5.drive.lvl === 'hi' && s5.drive.text.includes('בלי שלג, קרח'), 'driving: nothing special (' + s5.drive.text + ')');
+  ok(s5.pressure.lvl === 'md' && s5.pressure.text.replace(/[\u2066\u2069]/g, '').includes('ירידה חדה של 10 hPa'), 'pressure: sharp fall, 0.4 hPa an hour (' + s5.pressure.text + ')');
+  ok(s5.frost.lvl === 'hi' && s5.frost.text.includes('בלי קרה'), 'frost: none at 6 degrees (' + s5.frost.text + ')');
+  ok(s5.sky.text.includes('שעת הזהב') && s5.sky.text.includes('16:00 עד 16:40') && s5.sky.text.includes('שמיים בהירים'), 'golden hour 40 minutes before sunset, clear sky (' + s5.sky.text + ')');
+  ok(/גשם צפוי|יבש עד/.test(s5.carwash.text) && s5.carwash.lvl !== 'hi', 'car wash: rain tomorrow morning by 3 models (' + s5.carwash.text + ')');
+  ok(s5.wear.text.includes('מרגיש כמו'), 'what to wear line (' + s5.wear.text + ')');
+  await page.locator('#qaCard').screenshot({ path: '/tmp/pw_s5_cards.png' });
+  const cold = await page.evaluate(() => { const P = state.P, H = P.H; for (const m of P.models) { H['temperature_2m_' + m.id] = H['temperature_2m_' + m.id].map(() => 0); H['apparent_temperature_' + m.id] = H['apparent_temperature_' + m.id].map(() => -3); H['dew_point_2m_' + m.id] = H['dew_point_2m_' + m.id].map(() => -0.5) }
+    const r = {}; for (const x of insights(P)) r[x.id] = x; return r });
+  ok(cold.drive.lvl === 'lo' && cold.drive.text.includes('חשש לקרח בכביש'), 'driving: 0 degrees and near saturation, ice (' + cold.drive.text + ')');
+  ok(cold.frost.lvl === 'lo' && cold.frost.text.includes('צפויה קרה'), 'frost card at 0 degrees');
+  ok(cold.wear.text.includes('מעיל חם, כובע וכפפות'), 'what to wear at -3 feels-like: warm coat (' + cold.wear.text + ')');
+  ok(cold.mosquito.lvl === 'hi', 'no mosquitoes in the cold');
+  const snow = await page.evaluate(() => { const P = state.P, H = P.H; for (const m of P.models) H['snowfall_' + m.id] = H['snowfall_' + m.id].map(() => 0.4); return insights(P).find(x => x.id === 'drive').text });
+  ok(snow.startsWith('שלג צפוי'), 'driving: snow comes first (' + snow + ')');
+  const warm = await page.evaluate(() => { const P = state.P, H = P.H; for (const m of P.models) { H['temperature_2m_' + m.id] = H['temperature_2m_' + m.id].map(() => 26); H['apparent_temperature_' + m.id] = H['apparent_temperature_' + m.id].map(() => 25); H['dew_point_2m_' + m.id] = H['dew_point_2m_' + m.id].map(() => 18); H['wind_speed_10m_' + m.id] = H['wind_speed_10m_' + m.id].map(() => 3); H['precipitation_' + m.id] = H['precipitation_' + m.id].map(() => 0); H['snowfall_' + m.id] = H['snowfall_' + m.id].map(() => 0); H['weather_code_' + m.id] = H['weather_code_' + m.id].map(() => 2) }
+    const r = {}; for (const x of insights(P)) r[x.id] = x; return r });
+  ok(warm.mosquito.lvl === 'lo' && warm.mosquito.text.includes('תנאים נוחים ליתושים'), 'mosquitoes: warm, calm, moist evening (' + warm.mosquito.text + ')');
+  ok(warm.hike.lvl === 'hi' && warm.hike.text.includes('יום יפה לטיול'), 'hike: dry 26 degrees, gentle wind (' + warm.hike.text + ')');
+  ok(warm.wear.text.includes('חולצה קצרה') && warm.carwash.lvl === 'hi', 'T-shirt at 25 feels-like; car wash yes when no rain');
+  const storm = await page.evaluate(() => { const P = state.P, H = P.H; for (const m of P.models) H['weather_code_' + m.id] = H['weather_code_' + m.id].map(() => 95); return insights(P).find(x => x.id === 'hike') });
+  ok(storm.lvl === 'lo' && storm.text.includes('סופות רעמים'), 'hike: thunderstorms, no');
+  const nk = await page.evaluate(() => { const k = ['cq_hike', 'cq_drive', 'cq_wear', 'cq_carwash', 'cq_frost', 'cq_pressure', 'cq_sky', 'cq_mosquito', 'hkStorm', 'hkRain', 'hkHot', 'hkCold', 'hkWind', 'hkYes', 'drSnow', 'drIce', 'drFog', 'drRain', 'drGust', 'drOk', 'okW', 'cautionW', 'attnW', 'wearTx', 'wear0', 'wear1', 'wear2', 'wear3', 'wear4', 'wear5', 'wearUmb', 'wearWind', 'cwYes', 'cwNo', 'cwMaybe', 'frYes', 'frNear', 'frNo', 'frW', 'frNoW', 'prFlat', 'prDown', 'prDownS', 'prUp', 'prUpS', 'prSteadyW', 'prFallW', 'prRiseW', 'skyGold', 'skyClear', 'skyPart', 'skyCloudy', 'skyMoon', 'mqHi', 'mqMd', 'mqLo', 'mqWHi', 'mqWMd', 'mqWLo', 'tp_hike', 'tp_driving', 'tp_frost', 'tp_pressure', 'safetyNote'];
+    return { miss: k.filter(x => !S[x] || S[x].length !== 14 || S[x].some(v => !v)), dash: /[–—]/.test(k.map(x => (S[x] || []).join('')).join('')), n: k.length } });
+  ok(nk.n === 64 && nk.miss.length === 0 && !nk.dash, '64 new stage 5 texts in 14 languages, no long dashes' + (nk.miss.length ? ': ' + nk.miss : ''));
 
   // 4. all 14 languages have the new texts; English layout
   const miss = await page.evaluate(() => { const k = ['boiler', 'boilerYes', 'boilerMaybe', 'boilerNo', 'vent', 'ventWarm', 'ventCool', 'ventMild', 'ventRain', 'ventHumid', 'sleep', 'sleepOk', 'sleepWarm', 'sleepCold', 'sleepMuggy', 'slGood', 'slWarm', 'slCold', 'slMuggy', 'polIlNote', 'tp_dust', 'tp_pollen', 'tp_uv', 'cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'shabOut', 'chagIn', 'chagOut', 'ydWarm', 'ydCold', 'ydSame', 'moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5', 'moon6', 'moon7', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub', 'tp_rain_start', 'tp_rain_heavy', 'tp_rain_stop', 'tp_laundry_in', 'tp_laundry', 'topicsSub']; const out = [];

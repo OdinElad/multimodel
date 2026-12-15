@@ -35,9 +35,8 @@ if (($i = array_search('--skill', $argv, true)) !== false) {
 if (($i = array_search('--probe', $argv, true)) !== false) {
   $lat = (float)($argv[$i + 1] ?? 0); $lon = (float)($argv[$i + 2] ?? 0);
   $fc = mm_tomorrow($lat, $lon); $cl = $fc ? mm_climate($lat, $lon, $fc['date']) : null;
-  $res = ($fc && $cl) ? mm_evaluate($fc, $cl) : null;
-  $ex = $fc ? mm_extremes($lat, $lon) : null; $storm = $fc ? mm_evaluate_storm($fc, $ex) : [];
-  $events = array_merge($storm, $res ? [$res] : []);
+  $ex = $fc ? mm_extremes($lat, $lon) : null;
+  $events = $fc ? mm_day_events($fc, $cl, $ex) : [];
   echo json_encode(['fc' => $fc ? ['date' => $fc['date'], 'mins' => $fc['mins'], 'maxs' => $fc['maxs'], 'gusts' => $fc['gusts'], 'rains' => $fc['rains']] : null,
     'clim' => $cl ? ['min_p02' => $cl['min_p02'] ?? null, 'max_p98' => $cl['max_p98'] ?? null] : null, 'extremes' => $ex,
     'result' => $events ?: 'normal', 'he' => $events ? mm_message($events, ['lang' => 'he', 'name' => 'בדיקה']) : null], JSON_UNESCAPED_UNICODE), "\n";
@@ -171,9 +170,9 @@ foreach ($groups as $key => $list) {
     mm_log(sprintf('check %s: forecast or climate unavailable (%s), will retry', $key, $fc ? 'climate' : 'forecast'));
     continue;
   }
-  $res = mm_evaluate($fc, $cl);
   $ex = mm_extremes($s0['_gl'], $s0['_go']); // null when unavailable: cold/heat still work
-  $events = array_merge(mm_evaluate_storm($fc, $ex), $res ? [$res] : []);
+  $events = mm_day_events($fc, $cl, $ex); // stage 5: with snow, ice, thunder, slick roads (safety, sent to everyone with alerts on)
+  $eventsIl = mm_day_events($fc, $cl, $ex, true); // Israel with IMS working: only what IMS does not warn about (ice, slick roads)
   $backup = $imsOk ? '' : ' (IMS unavailable: model alerts used in Israel)';
   mm_log(sprintf('check %s %s: min %s max %s gust %s rain %s | clim min_p02 %.1f max_p98 %.1f gust_thr %s rain_thr %s -> %s', $key, $fc['date'],
     json_encode($fc['mins']), json_encode($fc['maxs']), json_encode($fc['gusts']), json_encode($fc['rains']), $cl['min_p02'] ?? NAN, $cl['max_p98'] ?? NAN,
@@ -183,7 +182,7 @@ foreach ($groups as $key => $list) {
     if (!$dry) $db->prepare('UPDATE subs SET last_checked=? WHERE endpoint=?')->execute([$s['_today'], $s['endpoint']]);
     // In Israel the official IMS warnings are sent instead; the model alerts are the backup when IMS is unavailable.
     // Unusual weather is a safety alert: sent while alerts are on, whatever the evening-summary switch says.
-    $ev = (isset($subRegion[$s['endpoint']]) && $imsOk) ? [] : $events;
+    $ev = (isset($subRegion[$s['endpoint']]) && $imsOk) ? $eventsIl : $events;
     $extra = ((int)($s['eve'] ?? 1)) ? mm_summary_lines($s, 'tomorrow', mm_summary_ctx($fc, $s, $s0['_gl'], $s0['_go'])) : [];
     if ((!$ev && !$extra) || $dry) continue;
     [$title, $body, $types] = mm_message($ev, $s, 'tomorrow', $extra);
@@ -212,12 +211,12 @@ foreach ($mGroups as $key => $list) {
   $fc = mm_day($s0['_gl'], $s0['_go'], 0);
   $cl = $fc ? mm_climate($s0['_gl'], $s0['_go'], $fc['date']) : null;
   if (!$fc || !$cl) { $mFailed += count($list); mm_log(sprintf('morning %s: forecast or climate unavailable, will retry', $key)); continue; }
-  $res = mm_evaluate($fc, $cl);
-  $events = array_merge(mm_evaluate_storm($fc, mm_extremes($s0['_gl'], $s0['_go'])), $res ? [$res] : []);
+  $ex = mm_extremes($s0['_gl'], $s0['_go']);
+  $events = mm_day_events($fc, $cl, $ex); $eventsIl = mm_day_events($fc, $cl, $ex, true);
   mm_log(sprintf('morning %s %s -> %s', $key, $fc['date'], $events ? implode('+', array_column($events, 'type')) : 'normal'));
   foreach ($list as $s) {
     if (!$dry) $db->prepare('UPDATE subs SET last_morning=? WHERE endpoint=?')->execute([$s['_today'], $s['endpoint']]);
-    $ev = (isset($subRegion[$s['endpoint']]) && $imsOk) ? [] : array_values(array_filter($events, fn($e) => !mm_sent($s, 'ext-' . $e['type'] . '-' . $fc['date'])));
+    $ev = array_values(array_filter((isset($subRegion[$s['endpoint']]) && $imsOk) ? $eventsIl : $events, fn($e) => !mm_sent($s, 'ext-' . $e['type'] . '-' . $fc['date'])));
     $extra = mm_summary_lines($s, 'today', mm_summary_ctx($fc, $s, $s0['_gl'], $s0['_go']));
     if ((!$ev && !$extra) || $dry) continue;
     [$title, $body, $types] = mm_message($ev, $s, 'today', $extra);
