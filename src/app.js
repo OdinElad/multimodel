@@ -185,36 +185,6 @@ function rainLine(P){
   return ['🌧️',title,t('rainMeta',{k:kmax,n:nn,s:fR(sum)})];
 }
 
-function practical(P){
-  const T=P.H.time,out=[];
-  const rs=i=>hourStats(P,i,'precipitation',0.2);
-  const tm=i=>hourStats(P,i,'temperature_2m',-999).mean;
-  const wn=i=>hourStats(P,i,'wind_speed_10m',-999).mean;
-  const hr=i=>+T[i].slice(11,13);
-  const base=hr(P.ni)<15?0:24,lab=base?t('tomorrow'):t('today');
-  let maj=0,minr=0,wmax=0;
-  for(let i=Math.max(P.ni,base+8);i<Math.min(base+17,T.length);i++){const s=rs(i);if(majority(s))maj++;else if(s.k>=1)minr++;wmax=Math.max(wmax,wn(i)||0)}
-  out.push(['🧺',t('laundry'),...(maj?['lo',t('no'),t('laundryNo',{d:lab})]:
-    minr?['md',t('maybe'),t('laundryMaybe',{d:lab})]:
-    ['hi',t('yes'),t('laundryYes',{d:lab})+(wmax>=35?t('windyAdd'):'')])]);
-  let best=-1,bs=1e9;
-  for(let i=P.ni;i<Math.min(P.ni+24,T.length);i++){
-    if(hr(i)<6||hr(i)>21)continue;const s=rs(i);if(majority(s))continue;
-    const x=tm(i),w=wn(i)||0;if(x==null)continue;
-    const sc=Math.abs(x-16)+w/4+s.k*5;if(sc<bs){bs=sc;best=i}}
-  // צבע לפי כמה מודלים צופים גשם בשעה שנבחרה: 0 ירוק, 1 כתום בהיר, 2 ומעלה (בלי רוב) כתום
-  const rb=best<0?null:rs(best),runTxt=best<0?'':t('runYes',{d:dph(P,best),t:fmtH(T[best]),v:fT(tm(best)),w:fW(wn(best)||0)});
-  out.push(['🏃',t('run'),...(best<0?['lo',t('no'),t('runNo')]:
-    rb.k===0?['hi',t('yes'),runTxt]:
-    [rb.k===1?'lt':'md',rb.k===1?t('likely'):t('maybe'),runTxt+t('runRainK',{k:rb.k,n:rb.n})])]);
-  let sum=0,mh=0,tmin=Infinity;
-  for(let i=P.ni;i<Math.min(P.ni+48,T.length);i++){sum+=hourStats(P,i,'precipitation',0).mean||0;if(majority(rs(i)))mh++;const x=tm(i);if(x!=null&&x<tmin)tmin=x}
-  out.push(['🌱',t('garden'),...(tmin<=0?['lo',t('no'),t('gardenFrost',{v:fT(tmin)})]:sum>=5&&mh?['lo',t('no'),t('gardenNo',{v:fR(sum)})]:
-    sum>=1?['md',t('little'),t('gardenLittle',{v:fR(sum)})]:
-    ['hi',t('yes'),t('gardenYes')])]);
-  return out;
-}
-
 function render(){
   const {data,place,obs}=state;
   let P=process(data,activeIds());
@@ -314,11 +284,11 @@ function render(){
     <div id="stInline"></div>
   </section>
 
-  <section class="card">
+  ${qa.length?`<section class="card" id="qaCard">
     <h2>${t('qaTitle')}</h2>
     <p class="sub">${t('qaSub')}</p>
     ${qa.map(q=>`<div class="qa"><div class="e">${q[0]}</div><div><b>${q[1]} <span class="pill ${q[2]}">${q[3]}</span></b><span class="t">${q[4]}</span></div></div>`).join('')}
-  </section>
+  </section>`:''}
 
   <section class="card" id="skillCard">${state.skill===undefined?`<h2>${t('skillTitle')}</h2><p class="sub">${t('loading')}</p>`:skillHTML(state.skill)}</section>
 
@@ -568,6 +538,7 @@ function airInfo(d){
   return {lvl,idx,kind,dust,pol};
 }
 function airCard(){
+  if(!cardOn('air'))return '';
   const A=airInfo(state.air);if(!A)return '';
   const cls=['hi','hi','lt','md','lo','lo'];
   const rows=[];
@@ -814,11 +785,11 @@ async function currentSub(){if(!pushOK())return null;const reg=await navigator.s
 async function sendSub(sub){
   const p=state.place;if(!p||!sub)return false;
   let tz='UTC';try{tz=(state.data&&state.data.timezone)||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){}
-  const j=await postSub({action:'subscribe',subscription:sub.toJSON(),lat:q2(p.lat),lon:q2(p.lon),name:p.name,lang:LANG,imperial:U.imp,tz});
+  const j=await postSub({action:'subscribe',subscription:sub.toJSON(),lat:q2(p.lat),lon:q2(p.lon),name:p.name,lang:LANG,imperial:U.imp,tz,...notifPrefs()});
   if(j&&j.ok){store('mm_alerts_sync',{sig:syncSig(p),at:Date.now()});return true}
   return false;
 }
-const syncSig=p=>[q2(p.lat),q2(p.lon),p.name,LANG,U.imp?1:0].join('|');
+const syncSig=p=>[q2(p.lat),q2(p.lon),p.name,LANG,U.imp?1:0,JSON.stringify(notifPrefs())].join('|');
 async function alertsEnable(){
   if(!pushOK()){alertsMsg(t('alertsUnsupported'),1);return false}
   if(NP_BLOCKED){showBlocked();return false}
@@ -934,6 +905,7 @@ function alertsUI(){
   tg.checked=on&&!NP_BLOCKED;$('#alertsTest').hidden=!on||NP_BLOCKED;const f=$('#alertsFix');if(f)f.hidden=true;
   if(NP_BLOCKED&&load('mm_alerts')){showBlocked();return}
   if(on&&state.place)alertsMsg(t('alertsOn',{p:state.place.name}));else if(!pushOK())alertsMsg(t('alertsUnsupported'),1);else alertsMsg('');
+  notifUI();
 }
 
 // ===== הגדרות =====
@@ -943,7 +915,7 @@ function openSettings(){
   $('#selUnits').innerHTML=`<option value="auto">${t('unitsAuto')}</option><option value="metric">${t('metric')}</option><option value="imperial">${t('imperial')}</option>`;
   $('#selLang').value=pl;$('#selUnits').value=pu;
   $('#aboutBox').innerHTML=aboutHTML();
-  $('#ovS').classList.add('show');lockBg();alertsUI();
+  $('#ovS').classList.add('show');lockBg();alertsUI();dayUI();
 }
 function closeSettings(){$('#ovS').classList.remove('show');lockBg();const a=$('#alertsAsk');if(a)a.hidden=true;clearTimeout(askTimer)}
 
@@ -1011,9 +983,9 @@ function wire(){
     if(tg.checked){
       alertsMsg(t('aWorking'));
       const ok=await alertsEnable();tg.checked=ok;
-      if(ok){$('#alertsTest').hidden=false;await sendTest(true)}
+      if(ok){$('#alertsTest').hidden=false;notifUI();await sendTest(true)}
     }else{const ok=await alertsDisable();alertsMsg(t(ok?'aOff':'aOffPending'))}
-    tg.disabled=false;
+    tg.disabled=false;notifUI();
   });
   $('#alertsTest').addEventListener('click',()=>sendTest(false));
   $('#aYes').addEventListener('click',()=>answerArrived(true));

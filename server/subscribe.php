@@ -1,13 +1,15 @@
 <?php
 /**
  * MultiModel: alert subscriptions.
- * POST   {action:"subscribe", subscription:{endpoint,keys:{p256dh,auth}}, lat, lon, name, lang, imperial, tz}
+ * POST   {action:"subscribe", subscription:{endpoint,keys:{p256dh,auth}}, lat, lon, name, lang, imperial, tz,
+ *          topics:[ids from rules.json], eve:bool, morn:bool, qf:0-23, qt:0-23}   (the last five are optional)
  * POST   {action:"unsubscribe", endpoint}
  * POST   {action:"test", endpoint}            sends a test notification to that same subscription (max once a minute)
  * Limits: POST only (405 otherwise), body up to 8 KB (413), 60 requests per client address per hour except unsubscribe (429),
  *         5000 new subscribers per day overall (503 full). All three numbers can be changed in config.php. The client address is stored only as a keyed hash for up to two hours.
  * GET    ?key=1                                returns the public VAPID key
- * Privacy: only the push address, a rounded location (~1 km), language, units and time zone are stored.
+ * Privacy: only the push address, a rounded location (~1 km), language, units, time zone, the chosen notification topics,
+ *          the two summary switches and the quiet hours are stored.
  */
 declare(strict_types=1);
 ini_set('display_errors', '0'); // never print PHP errors into the JSON answer
@@ -68,6 +70,14 @@ if ($action === 'subscribe') {
   $lang = in_array($in['lang'] ?? '', MM_LANGS, true) ? $in['lang'] : 'en';
   $tz = (string)($in['tz'] ?? 'UTC'); try { new DateTimeZone($tz); } catch (Throwable $e) { $tz = 'UTC'; }
   $name = mb_substr(trim(strip_tags((string)($in['name'] ?? ''))), 0, 60);
+  // Daily-life settings (all optional; older app versions send none of them and get the defaults of rules.json)
+  if (isset($in['topics']) && (!is_array($in['topics']) || count($in['topics']) > 30)) reply(['ok' => false, 'error' => 'bad_topics'], 400);
+  $topics = isset($in['topics']) ? json_encode(mm_topics_clean($in['topics'])) : null;
+  foreach (['eve', 'morn'] as $f) if (isset($in[$f]) && !is_bool($in[$f])) reply(['ok' => false, 'error' => 'bad_' . $f], 400);
+  foreach (['qf', 'qt'] as $f) if (isset($in[$f]) && (!is_int($in[$f]) || $in[$f] < 0 || $in[$f] > 23)) reply(['ok' => false, 'error' => 'bad_' . $f], 400);
+  $R = mm_rules();
+  $eve = (int)($in['eve'] ?? ($R['summary']['eve']['default'] ?? true)); $morn = (int)($in['morn'] ?? ($R['summary']['morn']['default'] ?? false));
+  $qf = $in['qf'] ?? (int)($R['quiet']['from'] ?? 22); $qt = $in['qt'] ?? (int)($R['quiet']['to'] ?? 7);
   $count = (int)$db->query('SELECT COUNT(*) FROM subs')->fetchColumn();
   $exists = $db->prepare('SELECT 1 FROM subs WHERE endpoint=?'); $exists->execute([$ep]);
   if (!$exists->fetchColumn()) {
@@ -75,10 +85,11 @@ if ($action === 'subscribe') {
     if ($count >= mm_limit('max_subs', 50000) || (int)$new24->fetchColumn() >= mm_limit('new_per_day', 5000)) reply(['ok' => false, 'error' => 'full'], 503); // global caps (config.php)
   }
   $now = time();
-  $db->prepare('INSERT INTO subs (endpoint,p256dh,auth,lat,lon,name,lang,imperial,tz,created,updated,fails) VALUES (?,?,?,?,?,?,?,?,?,?,?,0)
+  $db->prepare('INSERT INTO subs (endpoint,p256dh,auth,lat,lon,name,lang,imperial,tz,created,updated,fails,topics,eve,morn,qf,qt) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)
     ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, lat=excluded.lat, lon=excluded.lon, name=excluded.name,
-    lang=excluded.lang, imperial=excluded.imperial, tz=excluded.tz, updated=excluded.updated, fails=0')
-    ->execute([$ep, $p, $a, round($lat, 2), round($lon, 2), $name, $lang, empty($in['imperial']) ? 0 : 1, $tz, $now, $now]);
+    lang=excluded.lang, imperial=excluded.imperial, tz=excluded.tz, updated=excluded.updated, fails=0,
+    topics=excluded.topics, eve=excluded.eve, morn=excluded.morn, qf=excluded.qf, qt=excluded.qt')
+    ->execute([$ep, $p, $a, round($lat, 2), round($lon, 2), $name, $lang, empty($in['imperial']) ? 0 : 1, $tz, $now, $now, $topics, $eve, $morn, $qf, $qt]);
   reply(['ok' => true]);
 }
 if ($action === 'unsubscribe') {

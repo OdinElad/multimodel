@@ -20,14 +20,14 @@ p,li{color:#c9d3ef;font-size:15px}a{color:#9cc3ff}
 <p>תחזית (Tahazit) היא אפליקציית מזג אוויר חינמית, ללא פרסומות וללא מטרת רווח, שפותחה על ידי אלעד אלימלך כפרויקט אישי.</p>
 
 <h2>מה נשמר במכשיר שלך</h2>
-<p>המקום שבחרת, מקומות אחרונים, השפה, היחידות והתחזית האחרונה נשמרים בדפדפן או באפליקציה במכשיר שלך (אחסון מקומי).</p>
+<p>המקום שבחרת, מקומות אחרונים, השפה, היחידות, הכרטיסים שבחרת להציג והתחזית האחרונה נשמרים בדפדפן או באפליקציה במכשיר שלך (אחסון מקומי).</p>
 
 <h2>מיקום</h2>
 <p>אם אישרת גישה למיקום, האפליקציה משתמשת בו כדי להציג תחזית למקום שלך. הקואורדינטות (מעוגלות לכקילומטר) נשלחות ל-Open-Meteo לקבלת תחזית, ולשרת שלנו (Hostinger) לקבלת מדידה מהתחנה הקרובה. השרת שלנו שומר את תוצאת המדידה במטמון כ-10 דקות, לפי מפתח שנגזר מהמיקום המעוגל. לשירות המטאורולוגי ול-NOAA לא נשלח מיקום המשתמש: השרת שולח להם רק מזהה תחנה או אזור. איתור שם היישוב נעשה במכשיר עצמו, בלי שליחה לאף שירות.</p>
 <p>לפי המדיניות של Open-Meteo, יומני ה-API שלהם עשויים לכלול קואורדינטות ונשמרים עד 90 יום. לפרטים: <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">open-meteo.com/en/terms</a>.</p>
 
 <h2>התראות על מזג אוויר חריג (רק אם הפעלת אותן)</h2>
-<p>כדי לשלוח התראות, השרת שלנו שומר: כתובת Push (מזהה שנוצר בדפדפן או במכשיר ומאפשר לשלוח אליו התראות), מיקום מעוגל לכקילומטר, שם המקום, שפה, יחידות, אזור זמן ותאריכי בדיקה ושליחה. לא נדרשים שם, מייל, טלפון או חשבון. לצורך בדיקת ההתראות, השרת שולח ל-Open-Meteo את המיקום המעוגל.</p>
+<p>כדי לשלוח התראות, השרת שלנו שומר: כתובת Push (מזהה שנוצר בדפדפן או במכשיר ומאפשר לשלוח אליו התראות), מיקום מעוגל לכקילומטר, שם המקום, שפה, יחידות, אזור זמן, הנושאים שבחרת לקבל עליהם התראות, אם הפעלת סיכום ערב או בוקר, שעות השקט, ותאריכי בדיקה ושליחה (כולל רשימה קצרה של מה שכבר נשלח, כדי לא לשלוח פעמיים, שנמחקת אחרי 3 ימים). לא נדרשים שם, מייל, טלפון או חשבון. לצורך בדיקת ההתראות, השרת שולח ל-Open-Meteo את המיקום המעוגל.</p>
 <p>המידע נמחק כשמכבים התראות (ואם המחיקה נכשלה, האפליקציה מנסה שוב), כששירות ה-Push מודיע שהכתובת לא בתוקף, או אוטומטית אחרי 120 יום בלי פתיחת האפליקציה.</p>
 
 <h2>הגנה מפני שימוש לרעה</h2>
@@ -57,14 +57,14 @@ p,li{color:#c9d3ef;font-size:15px}a{color:#9cc3ff}
 <p>Tahazit is a free, ad-free, non-commercial weather app built by Elad Elimelech as a personal project.</p>
 
 <h2>Stored on your device</h2>
-<p>Your chosen place, recent places, language, units and the last forecast are stored in the browser or app on your device (local storage).</p>
+<p>Your chosen place, recent places, language, units, the cards you chose to show and the last forecast are stored in the browser or app on your device (local storage).</p>
 
 <h2>Location</h2>
 <p>If you allow location access, the app uses it to show the forecast for your location. The coordinates (rounded to about 1 km) are sent to Open-Meteo to get the forecast, and to our server (Hostinger) to get a measurement from the nearest station. Our server caches the measurement for about 10 minutes, under a key derived from the rounded location. Your location is not sent to the meteorological service or to NOAA: our server sends them only a station ID or an area. The place name is worked out on your device, without sending your position to any service.</p>
 <p>According to Open-Meteo's policy, their API logs may include coordinates and are kept for up to 90 days. Details: <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">open-meteo.com/en/terms</a>.</p>
 
 <h2>Unusual weather alerts (only if you turn them on)</h2>
-<p>To send alerts, our server stores: the push address (an identifier created by your browser or device that lets notifications be sent to it), your location rounded to about 1 km, the place name, language, units, time zone, and the dates of the last check and send. No name, email, phone number or account is required. To check for alerts, our server sends the rounded location to Open-Meteo.</p>
+<p>To send alerts, our server stores: the push address (an identifier created by your browser or device that lets notifications be sent to it), your location rounded to about 1 km, the place name, language, units, time zone, the notification topics you chose, whether the evening or morning summary is on, your quiet hours, and the dates of the last check and send (including a short list of what was already sent, so nothing is sent twice, deleted after 3 days). No name, email, phone number or account is required. To check for alerts, our server sends the rounded location to Open-Meteo.</p>
 <p>The data is deleted when you turn alerts off (and if deletion fails, the app tries again), when the push service reports that the address is no longer valid, or automatically after 120 days without opening the app.</p>
 
 <h2>Abuse protection</h2>

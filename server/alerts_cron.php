@@ -3,12 +3,15 @@
  * MultiModel: runs every 30 minutes from cron. For every subscriber whose location is now between 20:00 and 21:59
  * local time (20:xx first try, 21:xx retry) and who was not checked today, checks tomorrow for unusual cold/heat and extreme wind/rain, and sends one notification if needed.
  * Every run (Israel): sends new orange/red IMS warnings for the subscriber's IMS region, between 10:00 and 22:00 Israel time.
- * CLI only. Options: --dry (evaluate and log, send nothing), --force (ignore the time windows, for testing), --probe LAT LON, --ims LAT LON.
+ * Morning summary (only for subscribers who turned it on): between 07:00 and 08:59 local, unusual weather for today that was not
+ * already sent the evening before, plus the lines of their chosen topics. Nothing is sent when there is nothing to say.
+ * CLI only. Options: --dry (evaluate and log, send nothing), --force (ignore the evening time window, for testing),
+ * --force-morning (ignore the morning time window), --probe LAT LON, --ims LAT LON.
  */
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/alerts_lib.php';
-$dry = in_array('--dry', $argv, true); $force = in_array('--force', $argv, true);
+$dry = in_array('--dry', $argv, true); $force = in_array('--force', $argv, true); $forceM = in_array('--force-morning', $argv, true);
 // --skill LAT LON: diagnostic for the in-app accuracy card (Previous Runs API field names and per-model error)
 if (($i = array_search('--skill', $argv, true)) !== false) {
   $ids = 'ecmwf_ifs025,gfs_seamless,icon_seamless,ukmo_seamless,meteofrance_seamless';
@@ -60,6 +63,7 @@ $db = mm_db();
 if (!$dry) {
   $del = $db->prepare('DELETE FROM subs WHERE updated < ?'); $del->execute([time() - 120 * 86400]);
   if ($del->rowCount() > 0) mm_log('retention: deleted ' . $del->rowCount() . ' subscriptions not refreshed for 120 days');
+  $db->prepare('DELETE FROM sent_log WHERE sent < ? OR endpoint NOT IN (SELECT endpoint FROM subs)')->execute([time() - 3 * 86400]);
 }
 $subs = $db->query('SELECT * FROM subs')->fetchAll(PDO::FETCH_ASSOC);
 
@@ -128,13 +132,49 @@ foreach ($groups as $key => $list) {
   foreach ($list as $s) {
     $checked++;
     if (!$dry) $db->prepare('UPDATE subs SET last_checked=? WHERE endpoint=?')->execute([$s['_today'], $s['endpoint']]);
-    // In Israel the official IMS warnings are sent instead; the model alerts are the backup when IMS is unavailable
-    if (isset($subRegion[$s['endpoint']]) && $imsOk) continue;
-    if (!$events || $dry) continue;
-    [$title, $body, $types] = mm_message($events, $s);
+    // In Israel the official IMS warnings are sent instead; the model alerts are the backup when IMS is unavailable.
+    // Unusual weather is a safety alert: sent while alerts are on, whatever the evening-summary switch says.
+    $ev = (isset($subRegion[$s['endpoint']]) && $imsOk) ? [] : $events;
+    $extra = ((int)($s['eve'] ?? 1)) ? mm_summary_lines($s, 'tomorrow', ['fc' => $fc]) : [];
+    if ((!$ev && !$extra) || $dry) continue;
+    [$title, $body, $types] = mm_message($ev, $s, 'tomorrow', $extra);
     $code = mm_push($s, $title, $body, 'mm-' . $types . '-' . $fc['date']);
-    if ($code >= 200 && $code < 300) { $sent++; $db->prepare('UPDATE subs SET last_sent=? WHERE endpoint=?')->execute([$fc['date'], $s['endpoint']]); }
+    if ($code >= 200 && $code < 300) {
+      $sent++; $db->prepare('UPDATE subs SET last_sent=? WHERE endpoint=?')->execute([$fc['date'], $s['endpoint']]);
+      foreach ($ev as $e) mm_mark($s, 'ext-' . $e['type'] . '-' . $fc['date'], $s['_today'], 'eve'); // the morning summary will not repeat it
+    }
   }
 }
-$msg = sprintf('run: %d subscribers (%d in Israel, IMS %s), %d due, %d checked, %d failed (retry later), %d sent, %d IMS sent%s', count($subs), count($subRegion), $imsOk ? 'ok' : 'unavailable', $due, $checked, $failed, $sent, $imsSent, $dry ? ' (dry)' : '');
+
+// ===== Morning summary (07:00, about today), only for subscribers who turned it on =====
+$mGroups = []; $mDue = 0;
+foreach ($subs as $s) {
+  if (!(int)($s['morn'] ?? 0)) continue;
+  try { $now = new DateTime('now', new DateTimeZone($s['tz'] ?: 'UTC')); } catch (Throwable $e) { $now = new DateTime('now', new DateTimeZone('UTC')); }
+  $today = $now->format('Y-m-d');
+  if (!$forceM && (!in_array((int)$now->format('G'), [7, 8], true) || ($s['last_morning'] ?? '') === $today)) continue; // 07:00 window, 08:00 retry
+  $mDue++;
+  $gl = round((float)$s['lat'] * 10) / 10 + 0.0; $go = round((float)$s['lon'] * 10) / 10 + 0.0;
+  $mGroups[sprintf('%.1f,%.1f', $gl, $go)][] = $s + ['_today' => $today, '_gl' => $gl, '_go' => $go];
+}
+$mSent = 0; $mFailed = 0;
+foreach ($mGroups as $key => $list) {
+  $s0 = $list[0];
+  $fc = mm_day($s0['_gl'], $s0['_go'], 0);
+  $cl = $fc ? mm_climate($s0['_gl'], $s0['_go'], $fc['date']) : null;
+  if (!$fc || !$cl) { $mFailed += count($list); mm_log(sprintf('morning %s: forecast or climate unavailable, will retry', $key)); continue; }
+  $res = mm_evaluate($fc, $cl);
+  $events = array_merge(mm_evaluate_storm($fc, mm_extremes($s0['_gl'], $s0['_go'])), $res ? [$res] : []);
+  mm_log(sprintf('morning %s %s -> %s', $key, $fc['date'], $events ? implode('+', array_column($events, 'type')) : 'normal'));
+  foreach ($list as $s) {
+    if (!$dry) $db->prepare('UPDATE subs SET last_morning=? WHERE endpoint=?')->execute([$s['_today'], $s['endpoint']]);
+    $ev = (isset($subRegion[$s['endpoint']]) && $imsOk) ? [] : array_values(array_filter($events, fn($e) => !mm_sent($s, 'ext-' . $e['type'] . '-' . $fc['date'])));
+    $extra = mm_summary_lines($s, 'today', ['fc' => $fc]);
+    if ((!$ev && !$extra) || $dry) continue;
+    [$title, $body, $types] = mm_message($ev, $s, 'today', $extra);
+    $code = mm_push($s, $title, $body, 'mm-am-' . $types . '-' . $fc['date']);
+    if ($code >= 200 && $code < 300) { $mSent++; foreach ($ev as $e) mm_mark($s, 'ext-' . $e['type'] . '-' . $fc['date'], $s['_today'], 'morn'); }
+  }
+}
+$msg = sprintf('run: %d subscribers (%d in Israel, IMS %s), %d due, %d checked, %d failed (retry later), %d sent, %d IMS sent, morning %d due %d sent %d failed%s', count($subs), count($subRegion), $imsOk ? 'ok' : 'unavailable', $due, $checked, $failed, $sent, $imsSent, $mDue, $mSent, $mFailed, $dry ? ' (dry)' : '');
 mm_log($msg); echo $msg, "\n";

@@ -4,7 +4,7 @@
 set -e
 ROOT=$(mktemp -d)
 mkdir -p "$ROOT/public_html/weather"
-cp "$(dirname "$0")"/../server/*.php "$ROOT/public_html/weather/"
+cp "$(dirname "$0")"/../server/*.php "$(dirname "$0")"/../server/rules.json "$ROOT/public_html/weather/"
 cd "$ROOT/public_html/weather"
 php -r 'require "push_lib.php"; $k=vapid_generate(); file_put_contents("config.php","<?php return ".var_export(["vapid_private_pem"=>$k["private_pem"],"vapid_public"=>$k["public_b64u"],"vapid_subject"=>"mailto:t@example.com"],true).";");'
 PORT=18765
@@ -53,6 +53,18 @@ check "subscription as a string is 400, no PHP error" "$(post '{"action":"subscr
 check "action as an array is 400" "$(post '{"action":["x"]}')" 400
 check "endpoint as an array is 400" "$(post '{"action":"unsubscribe","endpoint":["x"]}')" 400
 check "no PHP warning text in answers" "$(post '{"action":"subscribe","subscription":{"endpoint":5,"keys":"x"}}' >/dev/null; grep -c -i 'warning\|notice\|fatal' /tmp/mm_smoke_body)" 0
+# Daily-life settings (topics, two summary switches, quiet hours)
+q() { php -r '$d=new PDO("sqlite:'"$ROOT"'/multimodel-data/subscriptions.sqlite");echo $d->query("'"$1"'")->fetchColumn();'; }
+post "$SUB" >/dev/null
+check "older app (no settings): topics null = defaults" "$(q "select coalesce(topics,'null')||'|'||eve||morn||'|'||qf||'-'||qt from subs where endpoint='$EP'")" "null|10|22-7"
+SUB2=$(echo "$SUB" | sed 's/}$/,"topics":["rain_start","laundry","bogus",5],"eve":false,"morn":true,"qf":23,"qt":6}/')
+check "subscribe with settings" "$(post "$SUB2")" 200
+check "settings stored, unknown topics dropped" "$(q "select topics||'|'||eve||morn||'|'||qf||'-'||qt from subs where endpoint='$EP'")" '["rain_start","laundry"]|01|23-6'
+check "topics as a string is 400" "$(post "$(echo "$SUB" | sed 's/}$/,"topics":"rain"}/')")" 400
+check "morn as a number is 400" "$(post "$(echo "$SUB" | sed 's/}$/,"morn":1}/')")" 400
+check "qf 24 is 400" "$(post "$(echo "$SUB" | sed 's/}$/,"qf":24}/')")" 400
+check "qt as a string is 400" "$(post "$(echo "$SUB" | sed 's/}$/,"qt":"7"}/')")" 400
+php -r '$d=new PDO("sqlite:'"$ROOT"'/multimodel-data/subscriptions.sqlite");$d->exec("DELETE FROM rl");'
 post "$SUB" >/dev/null
 r1=$(post "{\"action\":\"test\",\"endpoint\":\"$EP\"}"); r2=$(post "{\"action\":\"test\",\"endpoint\":\"$EP\"}")
 check "first test claims the slot (not 429)" "$([ "$r1" = 429 ] && echo 429 || echo ok)" ok

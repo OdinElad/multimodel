@@ -44,7 +44,58 @@ function mm_db(): PDO {
   $db->exec('CREATE TABLE IF NOT EXISTS rl (k TEXT, win INTEGER, n INTEGER, PRIMARY KEY (k, win))');
   // IMS warnings already sent: one row per subscriber and warning, kept until a week after the warning ends.
   $db->exec('CREATE TABLE IF NOT EXISTS ims_sent (endpoint TEXT, wid TEXT, type TEXT, rank INTEGER, valid_to TEXT, sent INTEGER, PRIMARY KEY (endpoint, wid))');
+  // Daily-life settings (15.12.2026): chosen topics, the two summary switches, quiet hours. Added to older databases in place.
+  $have = array_column($db->query('PRAGMA table_info(subs)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+  foreach (['topics' => 'TEXT', 'eve' => 'INTEGER DEFAULT 1', 'morn' => 'INTEGER DEFAULT 0', 'qf' => 'INTEGER DEFAULT 22',
+            'qt' => 'INTEGER DEFAULT 7', 'last_morning' => 'TEXT'] as $col => $type)
+    if (!in_array($col, $have, true)) $db->exec("ALTER TABLE subs ADD COLUMN $col $type");
+  // Every event or summary item sent once: one row per subscriber and key (e.g. "rain_start-2026-12-16T14", "ext-wind-2026-12-16").
+  // day = the subscriber's local date when sent (for the daily cap). Rows are deleted after 3 days.
+  $db->exec('CREATE TABLE IF NOT EXISTS sent_log (endpoint TEXT, k TEXT, day TEXT, ch TEXT, sent INTEGER, PRIMARY KEY (endpoint, k))');
   return $db;
+}
+
+/** Shared thresholds and topics (server/rules.json, also embedded into the app by build.py). */
+function mm_rules(): array {
+  static $r = null;
+  if ($r === null) { $j = json_decode((string)@file_get_contents(__DIR__ . '/rules.json'), true); $r = is_array($j) ? $j : []; }
+  return $r;
+}
+/** Known topic ids only, unique, at most 30. Anything else is dropped. */
+function mm_topics_clean($in): array {
+  if (!is_array($in)) return [];
+  $known = array_keys(mm_rules()['topics'] ?? []);
+  return array_values(array_unique(array_filter($in, fn($x) => is_string($x) && in_array($x, $known, true))));
+}
+/** Topics of a subscriber: what they chose, or the defaults of rules.json when they never chose (older app versions). */
+function mm_sub_topics(array $s): array {
+  $t = isset($s['topics']) && $s['topics'] !== null ? json_decode((string)$s['topics'], true) : null;
+  if (is_array($t)) return mm_topics_clean($t);
+  $out = []; foreach ((mm_rules()['topics'] ?? []) as $id => $d) if (!empty($d['default'])) $out[] = $id;
+  return $out;
+}
+/** Quiet hours: from qf:00 up to qt:00 local time (may run over midnight). qf == qt means no quiet hours. */
+function mm_quiet(array $s, DateTime $now): bool {
+  $q = mm_rules()['quiet'] ?? ['from' => 22, 'to' => 7];
+  $f = isset($s['qf']) && $s['qf'] !== null ? (int)$s['qf'] : (int)$q['from'];
+  $t = isset($s['qt']) && $s['qt'] !== null ? (int)$s['qt'] : (int)$q['to'];
+  $h = (int)$now->format('G');
+  if ($f === $t) return false;
+  return $f < $t ? ($h >= $f && $h < $t) : ($h >= $f || $h < $t);
+}
+function mm_sent(array $s, string $k): bool {
+  $q = mm_db()->prepare('SELECT 1 FROM sent_log WHERE endpoint=? AND k=?'); $q->execute([$s['endpoint'], $k]);
+  return (bool)$q->fetchColumn();
+}
+function mm_mark(array $s, string $k, string $day, string $ch): void {
+  mm_db()->prepare('INSERT OR REPLACE INTO sent_log (endpoint, k, day, ch, sent) VALUES (?,?,?,?,?)')->execute([$s['endpoint'], $k, $day, $ch, time()]);
+}
+/** May a real-time event go out now? Not in quiet hours, not sent before, and under the daily cap of event notifications. */
+function mm_event_ok(array $s, string $k, DateTime $now): bool {
+  if (mm_quiet($s, $now) || mm_sent($s, $k)) return false;
+  $q = mm_db()->prepare("SELECT COUNT(*) FROM sent_log WHERE endpoint=? AND day=? AND ch='event'");
+  $q->execute([$s['endpoint'], $now->format('Y-m-d')]);
+  return (int)$q->fetchColumn() < (int)(mm_rules()['event_daily_cap'] ?? 6);
 }
 /** Secret for hashing client addresses. Created once, kept in the private data folder (never in the repo). */
 function mm_rl_secret(): string {
@@ -66,6 +117,8 @@ function mm_client_key(): string {
 }
 
 function mm_http_json(string $url, int $timeout = 20): ?array {
+  $t = getenv('MM_TEST_HTTP_DIR'); // tests only (CLI): answer from saved files named by host, never the network
+  if ($t && PHP_SAPI === 'cli') { $j = json_decode((string)@file_get_contents($t . '/' . parse_url($url, PHP_URL_HOST) . '.json'), true); return is_array($j) ? $j : null; }
   $ch = curl_init($url);
   curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 6,
     CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4, CURLOPT_USERAGENT => 'MultiModel/1.0 (free personal weather app)']);
@@ -112,22 +165,37 @@ function mm_climate(float $lat, float $lon, string $date): ?array {
   return $r;
 }
 
+/** Summary lines of the subscriber's chosen topics for one day ('today' or 'tomorrow'), in their language.
+ *  Each topic that is ready (rules.json) adds a line only when it has something to say. Stage 0: no topic is ready yet,
+ *  so this returns nothing and the summaries carry only the unusual-weather events. Topics are added here from stage 1 on. */
+function mm_summary_lines(array $s, string $when, array $ctx): array {
+  $out = []; $R = mm_rules()['topics'] ?? [];
+  foreach (mm_sub_topics($s) as $id) {
+    if (($R[$id]['channel'] ?? '') !== 'summary' || empty($R[$id]['ready'])) continue;
+    $fn = 'mm_topic_' . $id;
+    if (function_exists($fn)) { $line = $fn($s, $when, $ctx); if (is_string($line) && $line !== '') $out[] = $line; }
+  }
+  return $out;
+}
+
 /** Tomorrow's forecast (in the location's own time zone) from all models. */
-function mm_tomorrow(float $lat, float $lon): ?array {
+function mm_tomorrow(float $lat, float $lon): ?array { return mm_day($lat, $lon, 1); }
+/** One day's forecast from all models: $d = 0 today, 1 tomorrow (in the location's own time zone). */
+function mm_day(float $lat, float $lon, int $d): ?array {
   $j = mm_http_json('https://api.open-meteo.com/v1/forecast?latitude=' . $lat . '&longitude=' . $lon .
     '&daily=temperature_2m_max,temperature_2m_min,wind_gusts_10m_max,precipitation_sum&models=' . MM_MODELS . '&timezone=auto&forecast_days=3');
-  if (!$j || empty($j['daily']['time'][1])) return null;
+  if (!$j || empty($j['daily']['time'][$d])) return null;
   $mins = []; $maxs = []; $gusts = []; $rains = [];
   foreach (explode(',', MM_MODELS) as $m) {
-    $a = $j['daily']["temperature_2m_min_$m"][1] ?? null; $b = $j['daily']["temperature_2m_max_$m"][1] ?? null;
-    $g = $j['daily']["wind_gusts_10m_max_$m"][1] ?? null; $r = $j['daily']["precipitation_sum_$m"][1] ?? null;
+    $a = $j['daily']["temperature_2m_min_$m"][$d] ?? null; $b = $j['daily']["temperature_2m_max_$m"][$d] ?? null;
+    $g = $j['daily']["wind_gusts_10m_max_$m"][$d] ?? null; $r = $j['daily']["precipitation_sum_$m"][$d] ?? null;
     if (is_numeric($a)) $mins[] = (float)$a;
     if (is_numeric($b)) $maxs[] = (float)$b;
     if (is_numeric($g)) $gusts[] = (float)$g; // km/h
     if (is_numeric($r)) $rains[] = (float)$r; // mm
   }
   if (count($mins) < 3 || count($maxs) < 3) return null;
-  return ['date' => $j['daily']['time'][1], 'tz' => $j['timezone'] ?? 'UTC', 'mins' => $mins, 'maxs' => $maxs, 'gusts' => $gusts, 'rains' => $rains];
+  return ['date' => $j['daily']['time'][$d], 'tz' => $j['timezone'] ?? 'UTC', 'mins' => $mins, 'maxs' => $maxs, 'gusts' => $gusts, 'rains' => $rains];
 }
 
 /** What is extreme at a place for wind and rain, measured on the models themselves (their values are smoother
@@ -298,6 +366,13 @@ function mm_texts(): array {
     'stormTitle' => ['he'=>'סערה מחר ב{p}','en'=>'Storm tomorrow in {p}','ar'=>'عاصفة غدًا في {p}','ru'=>'Шторм завтра: {p}','zh'=>'{p}明天有暴风雨','ja'=>'{p}は明日、嵐','fr'=>'Tempête demain à {p}','de'=>'Sturm morgen in {p}','es'=>'Temporal mañana en {p}','it'=>'Tempesta domani a {p}','pt'=>'Tempestade amanhã em {p}','nl'=>'Storm morgen in {p}','pl'=>'Burza jutro: {p}','uk'=>'Шторм завтра: {p}'],
     'windBody' => ['he'=>'צפויים משבי רוח של כ-{v}. {k}/{m} מודלים מסכימים.','en'=>'Wind gusts of about {v} expected. {k}/{m} models agree.','ar'=>'يُتوقع هبوب رياح تصل إلى نحو {v}. {k}/{m} نماذج متفقة.','ru'=>'Ожидаются порывы ветра около {v}. Согласны {k}/{m} моделей.','zh'=>'预计阵风约{v}。{k}/{m}个模型一致。','ja'=>'約{v}の突風が予想されます。{k}/{m}モデルが一致。','fr'=>'Rafales d\'environ {v} prévues. {k}/{m} modèles sont d\'accord.','de'=>'Böen von etwa {v} erwartet. {k}/{m} Modelle stimmen überein.','es'=>'Se esperan rachas de unos {v}. {k}/{m} modelos coinciden.','it'=>'Previste raffiche di circa {v}. {k}/{m} modelli concordano.','pt'=>'Esperam-se rajadas de cerca de {v}. {k}/{m} modelos concordam.','nl'=>'Windstoten van ongeveer {v} verwacht. {k}/{m} modellen zijn het eens.','pl'=>'Prognozowane porywy około {v}. Zgodnych {k}/{m} modeli.','uk'=>'Очікуються пориви вітру близько {v}. Згодні {k}/{m} моделей.'],
     'rainBody' => ['he'=>'צפויים כ-{v} גשם במשך היום. {k}/{m} מודלים מסכימים.','en'=>'About {v} of rain expected over the day. {k}/{m} models agree.','ar'=>'يُتوقع هطول نحو {v} من الأمطار خلال اليوم. {k}/{m} نماذج متفقة.','ru'=>'Ожидается около {v} осадков за день. Согласны {k}/{m} моделей.','zh'=>'预计全天降雨约{v}。{k}/{m}个模型一致。','ja'=>'1日で約{v}の雨が予想されます。{k}/{m}モデルが一致。','fr'=>'Environ {v} de pluie prévus sur la journée. {k}/{m} modèles sont d\'accord.','de'=>'Etwa {v} Regen im Laufe des Tages erwartet. {k}/{m} Modelle stimmen überein.','es'=>'Se esperan unos {v} de lluvia en el día. {k}/{m} modelos coinciden.','it'=>'Previsti circa {v} di pioggia nella giornata. {k}/{m} modelli concordano.','pt'=>'Esperam-se cerca de {v} de chuva ao longo do dia. {k}/{m} modelos concordam.','nl'=>'Ongeveer {v} regen verwacht over de dag. {k}/{m} modellen zijn het eens.','pl'=>'Prognozowane około {v} deszczu w ciągu dnia. Zgodnych {k}/{m} modeli.','uk'=>'Очікується близько {v} опадів за день. Згодні {k}/{m} моделей.'],
+    'coldTitleToday' => ['he'=>'קור חריג היום ב{p}','en'=>'Unusual cold today in {p}','ar'=>'برد غير اعتيادي اليوم في {p}','ru'=>'Аномальный холод сегодня: {p}','zh'=>'{p}今天异常寒冷','ja'=>'{p}は今日、異例の寒さ','fr'=>'Froid inhabituel aujourd\'hui à {p}','de'=>'Ungewöhnliche Kälte heute in {p}','es'=>'Frío inusual hoy en {p}','it'=>'Freddo insolito oggi a {p}','pt'=>'Frio incomum hoje em {p}','nl'=>'Ongewone kou vandaag in {p}','pl'=>'Nietypowe zimno dziś: {p}','uk'=>'Аномальний холод сьогодні: {p}'],
+    'heatTitleToday' => ['he'=>'חום חריג היום ב{p}','en'=>'Unusual heat today in {p}','ar'=>'حر غير اعتيادي اليوم في {p}','ru'=>'Аномальная жара сегодня: {p}','zh'=>'{p}今天异常炎热','ja'=>'{p}は今日、異例の暑さ','fr'=>'Chaleur inhabituelle aujourd\'hui à {p}','de'=>'Ungewöhnliche Hitze heute in {p}','es'=>'Calor inusual hoy en {p}','it'=>'Caldo insolito oggi a {p}','pt'=>'Calor incomum hoje em {p}','nl'=>'Ongewone hitte vandaag in {p}','pl'=>'Nietypowy upał dziś: {p}','uk'=>'Аномальна спека сьогодні: {p}'],
+    'windTitleToday' => ['he'=>'רוחות חזקות במיוחד היום ב{p}','en'=>'Very strong winds today in {p}','ar'=>'رياح قوية جدًا اليوم في {p}','ru'=>'Очень сильный ветер сегодня: {p}','zh'=>'{p}今天有特大强风','ja'=>'{p}は今日、非常に強い風','fr'=>'Vents très forts aujourd\'hui à {p}','de'=>'Sehr starker Wind heute in {p}','es'=>'Vientos muy fuertes hoy en {p}','it'=>'Venti molto forti oggi a {p}','pt'=>'Ventos muito fortes hoje em {p}','nl'=>'Zeer harde wind vandaag in {p}','pl'=>'Bardzo silny wiatr dziś: {p}','uk'=>'Дуже сильний вітер сьогодні: {p}'],
+    'rainTitleToday' => ['he'=>'גשם כבד במיוחד היום ב{p}','en'=>'Very heavy rain today in {p}','ar'=>'أمطار غزيرة جدًا اليوم في {p}','ru'=>'Очень сильный дождь сегодня: {p}','zh'=>'{p}今天有特大暴雨','ja'=>'{p}は今日、非常に激しい雨','fr'=>'Pluie très forte aujourd\'hui à {p}','de'=>'Sehr starker Regen heute in {p}','es'=>'Lluvia muy fuerte hoy en {p}','it'=>'Pioggia molto forte oggi a {p}','pt'=>'Chuva muito forte hoje em {p}','nl'=>'Zeer zware regen vandaag in {p}','pl'=>'Bardzo silny deszcz dziś: {p}','uk'=>'Дуже сильний дощ сьогодні: {p}'],
+    'stormTitleToday' => ['he'=>'סערה היום ב{p}','en'=>'Storm today in {p}','ar'=>'عاصفة اليوم في {p}','ru'=>'Шторм сегодня: {p}','zh'=>'{p}今天有暴风雨','ja'=>'{p}は今日、嵐','fr'=>'Tempête aujourd\'hui à {p}','de'=>'Sturm heute in {p}','es'=>'Temporal hoy en {p}','it'=>'Tempesta oggi a {p}','pt'=>'Tempestade hoje em {p}','nl'=>'Storm vandaag in {p}','pl'=>'Burza dziś: {p}','uk'=>'Шторм сьогодні: {p}'],
+    'sumToday' => ['he'=>'היום ב{p}','en'=>'Today in {p}','ar'=>'اليوم في {p}','ru'=>'Сегодня: {p}','zh'=>'{p}今天','ja'=>'{p}の今日','fr'=>'Aujourd\'hui à {p}','de'=>'Heute in {p}','es'=>'Hoy en {p}','it'=>'Oggi a {p}','pt'=>'Hoje em {p}','nl'=>'Vandaag in {p}','pl'=>'Dziś: {p}','uk'=>'Сьогодні: {p}'],
+    'sumTomorrow' => ['he'=>'מחר ב{p}','en'=>'Tomorrow in {p}','ar'=>'غدًا في {p}','ru'=>'Завтра: {p}','zh'=>'{p}明天','ja'=>'{p}の明日','fr'=>'Demain à {p}','de'=>'Morgen in {p}','es'=>'Mañana en {p}','it'=>'Domani a {p}','pt'=>'Amanhã em {p}','nl'=>'Morgen in {p}','pl'=>'Jutro: {p}','uk'=>'Завтра: {p}'],
     'imsOrange' => ['he'=>'אזהרה כתומה מהשירות המטאורולוגי','en'=>'Orange warning from the Israel Meteorological Service','ar'=>'تحذير برتقالي من خدمة الأرصاد الجوية الإسرائيلية','ru'=>'Оранжевое предупреждение Метеослужбы Израиля','zh'=>'以色列气象局橙色预警','ja'=>'イスラエル気象局のオレンジ警報','fr'=>'Alerte orange du Service météorologique israélien','de'=>'Orange Warnung des Israelischen Wetterdienstes','es'=>'Aviso naranja del Servicio Meteorológico de Israel','it'=>'Allerta arancione del Servizio meteorologico israeliano','pt'=>'Aviso laranja do Serviço Meteorológico de Israel','nl'=>'Oranje waarschuwing van de Israëlische weerdienst','pl'=>'Pomarańczowe ostrzeżenie Izraelskiej Służby Meteorologicznej','uk'=>'Помаранчеве попередження Метеослужби Ізраїлю'],
     'imsRed' => ['he'=>'אזהרה אדומה מהשירות המטאורולוגי','en'=>'Red warning from the Israel Meteorological Service','ar'=>'تحذير أحمر من خدمة الأرصاد الجوية الإسرائيلية','ru'=>'Красное предупреждение Метеослужбы Израиля','zh'=>'以色列气象局红色预警','ja'=>'イスラエル気象局の赤色警報','fr'=>'Alerte rouge du Service météorologique israélien','de'=>'Rote Warnung des Israelischen Wetterdienstes','es'=>'Aviso rojo del Servicio Meteorológico de Israel','it'=>'Allerta rossa del Servizio meteorologico israeliano','pt'=>'Aviso vermelho do Serviço Meteorológico de Israel','nl'=>'Rode waarschuwing van de Israëlische weerdienst','pl'=>'Czerwone ostrzeżenie Izraelskiej Służby Meteorologicznej','uk'=>'Червоне попередження Метеослужби Ізраїлю'],
     'testTitle' => ['he'=>'בדיקת התראות','en'=>'Test notification','ar'=>'إشعار تجريبي','ru'=>'Тестовое уведомление','zh'=>'测试通知','ja'=>'テスト通知','fr'=>'Notification de test','de'=>'Testbenachrichtigung','es'=>'Notificación de prueba','it'=>'Notifica di prova','pt'=>'Notificação de teste','nl'=>'Testmelding','pl'=>'Powiadomienie testowe','uk'=>'Тестове сповіщення'],
@@ -321,18 +396,21 @@ function mm_fmt_rain(float $mm, bool $imp, string $lang = 'en'): string {
   return round($mm) . ' ' . $u;
 }
 /** One notification for the evening: title of the most important event, the body lists all of them. */
-function mm_message(array $events, array $s): array {
+/** $when: 'tomorrow' (evening summary) or 'today' (morning summary). $extra: summary lines of the chosen topics (already in the right language). */
+function mm_message(array $events, array $s, string $when = 'tomorrow', array $extra = []): array {
   $lang = in_array($s['lang'] ?? '', MM_LANGS, true) ? $s['lang'] : 'en';
   $imp = (bool)($s['imperial'] ?? 0); $place = (string)($s['name'] ?? '');
   $types = array_column($events, 'type');
-  $title = in_array('wind', $types, true) && in_array('rain', $types, true) ? 'stormTitle' : $types[0] . 'Title';
+  $sfx = $when === 'today' ? 'Today' : '';
+  if (!$events) return [mm_t(($when === 'today' ? 'sumToday' : 'sumTomorrow'), $lang, ['p' => $place]), implode(' ', $extra), 'sum'];
+  $title = (in_array('wind', $types, true) && in_array('rain', $types, true) ? 'stormTitle' : $types[0] . 'Title') . $sfx;
   $parts = [];
   foreach ($events as $e) {
     if ($e['type'] === 'wind') $parts[] = mm_t('windBody', $lang, ['v' => mm_fmt_wind($e['value'], $imp, $lang), 'k' => $e['k'], 'm' => $e['n']]);
     elseif ($e['type'] === 'rain') $parts[] = mm_t('rainBody', $lang, ['v' => mm_fmt_rain($e['value'], $imp, $lang), 'k' => $e['k'], 'm' => $e['n']]);
     else $parts[] = mm_t($e['type'] . 'Body', $lang, ['t' => mm_fmt_temp($e['value'], $imp), 'n' => mm_fmt_temp($e['normal'], $imp), 'k' => $e['k'], 'm' => $e['n']]);
   }
-  return [mm_t($title, $lang, ['p' => $place]), implode(' ', $parts), implode('-', $types)];
+  return [mm_t($title, $lang, ['p' => $place]), implode(' ', array_merge($parts, $extra)), implode('-', $types)];
 }
 
 /** One notification for the new IMS warnings of a subscriber: title by the highest level, body = IMS text (Hebrew or English). */
