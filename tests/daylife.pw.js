@@ -100,20 +100,21 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   });
   ok(!sent.hidden && sent.eve === true && sent.morn === false, 'defaults: evening summary on, morning off');
   ok(sent.qf === '22' && sent.qt === '7', 'default quiet hours 22:00 to 07:00');
-  ok(sent.topics === 0, 'no topic switches yet (none ready in stage 0)');
+  ok(sent.topics === 5, 'five topic switches (stage 1: rain start, heavy rain, rain stop, laundry in, laundry window)');
   await page.screenshot({ path: '/tmp/pw_settings_he.png', fullPage: true });
   await page.check('[data-sum="morn"]'); await page.waitForTimeout(200);
+  await page.check('[data-topic="rain_heavy"]'); await page.uncheck('[data-topic="rain_start"]'); await page.waitForTimeout(200);
   await page.selectOption('#qF', '23'); await page.waitForTimeout(200);
   const posts = await page.evaluate(() => window.__posts);
   const last = posts[posts.length - 1] || {};
   ok(posts.length >= 2 && last.action === 'subscribe', 'each change is sent to the server at once');
   ok(last.morn === true && last.eve === true && last.qf === 23 && last.qt === 7 && Array.isArray(last.topics), 'subscription carries morn, eve, quiet hours and topics');
-  ok(JSON.stringify(last.topics) === JSON.stringify(['rain_start', 'laundry_in', 'laundry']), 'topics = defaults of rules.json');
+  ok(JSON.stringify(last.topics) === JSON.stringify(['rain_heavy', 'rain_stop', 'laundry_in', 'laundry']), 'topic switches are sent (heavy rain on, rain start off)');
   await page.reload(); await page.waitForSelector('.qa');
   ok(await page.evaluate(() => { const p = notifPrefs(); return p.morn && p.qf === 23 }), 'notification choices kept after reload');
 
   // 4. all 14 languages have the new texts; English layout
-  const miss = await page.evaluate(() => { const k = ['cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub']; const out = [];
+  const miss = await page.evaluate(() => { const k = ['cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub', 'tp_rain_start', 'tp_rain_heavy', 'tp_rain_stop', 'tp_laundry_in', 'tp_laundry', 'topicsSub']; const out = [];
     for (const x of k) { if (!S[x] || S[x].length !== 14 || S[x].some(v => !v)) out.push(x) } return out; });
   ok(miss.length === 0, '14 languages for every new text' + (miss.length ? ': ' + miss : ''));
   ok(await page.evaluate(() => !/[–—]/.test(['cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub'].map(k => S[k].join('')).join(''))), 'no long dashes in the new texts');

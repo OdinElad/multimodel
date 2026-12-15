@@ -4,31 +4,144 @@
   "rain_mm_h": 0.2,
   "majority": "strict majority of models, at least 2 (calc.js needFor, alerts_lib.php mm_need)",
   "summary": {
-    "eve": { "hour": 20, "retry_hour": 21, "day": "tomorrow", "default": true },
-    "morn": { "hour": 7, "retry_hour": 8, "day": "today", "default": false }
+    "eve": {
+      "hour": 20,
+      "retry_hour": 21,
+      "day": "tomorrow",
+      "default": true
+    },
+    "morn": {
+      "hour": 7,
+      "retry_hour": 8,
+      "day": "today",
+      "default": false
+    }
   },
-  "quiet": { "from": 22, "to": 7 },
+  "quiet": {
+    "from": 22,
+    "to": 7
+  },
   "event_daily_cap": 6,
   "topics": {
-    "rain_start": { "channel": "event", "default": true, "ready": false, "stage": 1 },
-    "rain_stop": { "channel": "event", "default": false, "ready": false, "stage": 1 },
-    "laundry_in": { "channel": "event", "default": true, "ready": false, "stage": 1 },
-    "laundry": { "channel": "summary", "default": true, "ready": false, "stage": 1 },
-    "dust": { "channel": "summary", "default": false, "ready": false, "stage": 3 },
-    "pollen": { "channel": "summary", "default": false, "ready": false, "stage": 3 },
-    "uv": { "channel": "summary", "default": false, "ready": false, "stage": 3 },
-    "hike": { "channel": "summary", "default": false, "ready": false, "stage": 5 },
-    "driving": { "channel": "summary", "default": false, "ready": false, "stage": 5 },
-    "frost": { "channel": "summary", "default": false, "ready": false, "stage": 5 },
-    "pressure": { "channel": "summary", "default": false, "ready": false, "stage": 5 }
+    "rain_start": {
+      "channel": "event",
+      "default": true,
+      "ready": true,
+      "stage": 1
+    },
+    "rain_heavy": {
+      "channel": "event",
+      "default": false,
+      "ready": true,
+      "stage": 1
+    },
+    "rain_stop": {
+      "channel": "event",
+      "default": true,
+      "ready": true,
+      "stage": 1
+    },
+    "laundry_in": {
+      "channel": "event",
+      "default": true,
+      "ready": true,
+      "stage": 1
+    },
+    "laundry": {
+      "channel": "summary",
+      "default": true,
+      "ready": true,
+      "stage": 1
+    },
+    "dust": {
+      "channel": "summary",
+      "default": false,
+      "ready": false,
+      "stage": 3
+    },
+    "pollen": {
+      "channel": "summary",
+      "default": false,
+      "ready": false,
+      "stage": 3
+    },
+    "uv": {
+      "channel": "summary",
+      "default": false,
+      "ready": false,
+      "stage": 3
+    },
+    "hike": {
+      "channel": "summary",
+      "default": false,
+      "ready": false,
+      "stage": 5
+    },
+    "driving": {
+      "channel": "summary",
+      "default": false,
+      "ready": false,
+      "stage": 5
+    },
+    "frost": {
+      "channel": "summary",
+      "default": false,
+      "ready": false,
+      "stage": 5
+    },
+    "pressure": {
+      "channel": "summary",
+      "default": false,
+      "ready": false,
+      "stage": 5
+    }
   },
   "cards": {
-    "laundry": { "default": true, "ready": true },
-    "run": { "default": true, "ready": true },
-    "garden": { "default": true, "ready": true },
-    "air": { "default": true, "ready": true }
+    "laundry": {
+      "default": true,
+      "ready": true
+    },
+    "run": {
+      "default": true,
+      "ready": true
+    },
+    "garden": {
+      "default": true,
+      "ready": true
+    },
+    "air": {
+      "default": true,
+      "ready": true
+    }
   },
-  "laundry": { "from_h": 8, "to_h": 17, "after_h": 15, "windy_kmh": 35 },
-  "run": { "ideal_c": 16, "from_h": 6, "to_h": 21, "wind_div": 4, "rain_model_penalty": 5 },
-  "garden": { "hours": 48, "much_mm": 5, "some_mm": 1, "frost_c": 0 }
+  "laundry": {
+    "from_h": 8,
+    "to_h": 17,
+    "after_h": 15,
+    "windy_kmh": 35
+  },
+  "run": {
+    "ideal_c": 16,
+    "from_h": 6,
+    "to_h": 21,
+    "wind_div": 4,
+    "rain_model_penalty": 5
+  },
+  "garden": {
+    "hours": 48,
+    "much_mm": 5,
+    "some_mm": 1,
+    "frost_c": 0
+  },
+  "rain_rt": {
+    "ims_wet_mm10": 0.1,
+    "ims_heavy_mm10": 2.0,
+    "fc_heavy_mm_h": 4.0,
+    "station_km": 10,
+    "station_max_age_min": 30,
+    "ims_stop_dry_runs": 2,
+    "laundry_in_ahead_h": 2,
+    "laundry_in_from_h": 8,
+    "laundry_in_to_h": 18
+  }
 }

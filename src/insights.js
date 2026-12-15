@@ -82,7 +82,7 @@ function notifUI(){
   box.innerHTML=`<label class="tgl"><input type="checkbox" data-sum="eve"${sumOn('eve')?' checked':''}><span>${t('sumEve',{h:hh(RULES.summary.eve.hour)})}</span></label>
     <label class="tgl"><input type="checkbox" data-sum="morn"${sumOn('morn')?' checked':''}><span>${t('sumMorn',{h:hh(RULES.summary.morn.hour)})}</span></label>
     <small>${t('sumSub')}</small>
-    ${tp.length?`<div class="stitle">${t('topicsTitle')}</div>`+tp.map(id=>`<label class="tgl"><input type="checkbox" data-topic="${id}"${topicsChosen().includes(id)?' checked':''}><span>${esc(t('tp_'+id))}</span></label>`).join(''):''}
+    ${tp.length?`<div class="stitle">${t('topicsTitle')}</div>`+tp.map(id=>`<label class="tgl"><input type="checkbox" data-topic="${id}"${topicsChosen().includes(id)?' checked':''}><span>${esc(t('tp_'+id))}</span></label>`).join('')+`<small>${t('topicsSub')}</small>`:''}
     <div class="stitle">${t('quietL')}</div>
     <div class="qh"><select id="qF" aria-label="${esc(t('quietL'))}">${opts(q.f)}</select><span>${t('quietTo')}</span><select id="qT" aria-label="${esc(t('quietL'))}">${opts(q.t)}</select></div>
     <small>${t('quietSub')}</small>`;

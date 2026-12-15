@@ -55,5 +55,5 @@ check "no quiet hours when from equals to" "$(php -r 'require "alerts_lib.php"; 
 check "daily cap: 6 events allowed, the 7th is not" "$(php -r 'require "alerts_lib.php"; $s=["endpoint"=>"https://x/cap","qf"=>0,"qt"=>0]; $n=new DateTime("2026-12-15 12:00"); $ok=0;
   for($i=0;$i<8;$i++){ if(mm_event_ok($s,"e$i",$n)){ $ok++; mm_mark($s,"e$i","2026-12-15","event"); } } echo $ok;')" 6
 check "same event key never twice" "$(php -r 'require "alerts_lib.php"; echo (int)mm_event_ok(["endpoint"=>"https://x/cap","qf"=>0,"qt"=>0],"e0",new DateTime("2026-12-16 12:00"));')" 0
-check "topics default for an older subscriber" "$(php -r 'require "alerts_lib.php"; echo implode(",",mm_sub_topics(["topics"=>null]));')" "rain_start,laundry_in,laundry"
+check "topics default for an older subscriber" "$(php -r 'require "alerts_lib.php"; echo implode(",",mm_sub_topics(["topics"=>null]));')" "rain_start,rain_stop,laundry_in,laundry"
 if [ $fail = 0 ]; then echo "ALL OK"; else echo "SOME FAILED"; exit 1; fi

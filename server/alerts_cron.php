@@ -103,6 +103,55 @@ if ($subRegion) {
   }
 }
 $imsOk = $subRegion && mm_ims_healthy();
+
+// ===== Rain right now (every run): start, heavy, stop, and "take the laundry in" =====
+// Only cells with a subscriber who chose one of these topics are checked (one forecast request per cell, cached 25 minutes).
+$rtTopics = ['rain_start', 'rain_heavy', 'rain_stop', 'laundry_in'];
+$rtCells = [];
+foreach ($subs as $s) {
+  if (!array_intersect($rtTopics, mm_sub_topics($s))) continue;
+  $gl = round((float)$s['lat'] * 10) / 10 + 0.0; $go = round((float)$s['lon'] * 10) / 10 + 0.0;
+  $rtCells[sprintf('%.1f,%.1f', $gl, $go)][] = $s + ['_gl' => $gl, '_go' => $go];
+}
+$rtSent = 0; $rtNow = time(); $Rrt = mm_rules()['rain_rt'] ?? [];
+foreach ($rtCells as $cell => $list) {
+  $s0 = $list[0];
+  $h = mm_hourly($s0['_gl'], $s0['_go']);
+  $inIL = isset($subRegion[$s0['endpoint']]) || ($s0['_gl'] >= 29.3 && $s0['_gl'] <= 33.5 && $s0['_go'] >= 34.1 && $s0['_go'] <= 36.0);
+  $obs = $inIL ? mm_ims_rain($s0['_gl'], $s0['_go']) : null; // Israel: measured; when no station reading, the forecast is the backup
+  if ($inIL && !$obs) mm_log("rain $cell: no IMS station reading, forecast used as backup");
+  $r = mm_rain_step($cell, $obs, $h, $rtNow, !$dry);
+  $st = $r['state'];
+  $wetNow = $st && (int)$st['raining'];
+  $lin = ($h && ($r['i'] ?? -1) >= 0) ? mm_laundry_in($h, $r['i'], $wetNow) : null;
+  mm_log(sprintf('rain %s: %s %s -> %s%s', $cell, $obs ? 'ims ' . $obs['station'] . ' ' . $obs['mm10'] . 'mm/10min' : 'forecast',
+    $st ? ($wetNow ? 'raining' : 'dry') : 'unknown', $r['events'] ? implode('+', $r['events']) : 'no change', $lin ? ' | laundry_in ' . $lin['t'] : ''));
+  if (!$st) continue;
+  $info = ['src' => $r['src'], 'cur' => $r['cur'], 'heavy' => (int)$st['heavy']] + ($obs ?: []);
+  $ep = (int)$st['since'];
+  foreach ($list as $s) {
+    $tp = mm_sub_topics($s);
+    try { $now = new DateTime('now', new DateTimeZone($s['tz'] ?: 'UTC')); } catch (Throwable $e) { $now = new DateTime('now', new DateTimeZone('UTC')); }
+    $send = []; // [kind, key]
+    $ev = $r['events'];
+    if (in_array('start', $ev, true) && in_array('rain_start', $tp, true)) $send[] = ['start', "rain-$cell-$ep"];
+    // heavy rain: for whoever chose heavy rain, and for whoever chose rain in general. Rain that starts heavy is one message.
+    if (!in_array('start', $ev, true) || !in_array('rain_start', $tp, true))
+      if (in_array('heavy', $ev, true) && (in_array('rain_heavy', $tp, true) || in_array('rain_start', $tp, true))) $send[] = ['heavy', "heavy-$cell-$ep"];
+    if (in_array('stop', $ev, true) && in_array('rain_stop', $tp, true)) $send[] = ['stop', "stop-$cell-$ep"];
+    if ($lin && in_array('laundry_in', $tp, true)) $send[] = ['laundry_in', 'lin-' . $lin['date'] . '-' . intdiv((int)substr($lin['t'], 0, 2), 3)];
+    foreach ($send as [$kind, $key]) {
+      if (!mm_event_ok($s, $key, $now)) continue;
+      if ($dry) { mm_log("rain $cell: would send $kind to one subscriber"); continue; }
+      [$title, $body] = mm_rain_message($kind, $s, $kind === 'laundry_in' ? $lin : $info);
+      $code = mm_push($s, $title, $body, 'mm-rain-' . $kind);
+      if ($code >= 200 && $code < 300) {
+        $rtSent++; mm_mark($s, $key, $now->format('Y-m-d'), 'event');
+        if ($kind === 'start' && (int)$st['heavy']) mm_mark($s, "heavy-$cell-$ep", $now->format('Y-m-d'), 'event-x'); // heavy already said
+      }
+    }
+  }
+}
 $groups = []; $due = 0;
 foreach ($subs as $s) {
   try { $now = new DateTime('now', new DateTimeZone($s['tz'] ?: 'UTC')); } catch (Throwable $e) { $now = new DateTime('now', new DateTimeZone('UTC')); }
@@ -135,7 +184,7 @@ foreach ($groups as $key => $list) {
     // In Israel the official IMS warnings are sent instead; the model alerts are the backup when IMS is unavailable.
     // Unusual weather is a safety alert: sent while alerts are on, whatever the evening-summary switch says.
     $ev = (isset($subRegion[$s['endpoint']]) && $imsOk) ? [] : $events;
-    $extra = ((int)($s['eve'] ?? 1)) ? mm_summary_lines($s, 'tomorrow', ['fc' => $fc]) : [];
+    $extra = ((int)($s['eve'] ?? 1)) ? mm_summary_lines($s, 'tomorrow', ['fc' => $fc, 'date' => $fc['date'], 'hourly' => in_array('laundry', mm_sub_topics($s), true) ? mm_hourly($s0['_gl'], $s0['_go']) : null]) : [];
     if ((!$ev && !$extra) || $dry) continue;
     [$title, $body, $types] = mm_message($ev, $s, 'tomorrow', $extra);
     $code = mm_push($s, $title, $body, 'mm-' . $types . '-' . $fc['date']);
@@ -169,12 +218,12 @@ foreach ($mGroups as $key => $list) {
   foreach ($list as $s) {
     if (!$dry) $db->prepare('UPDATE subs SET last_morning=? WHERE endpoint=?')->execute([$s['_today'], $s['endpoint']]);
     $ev = (isset($subRegion[$s['endpoint']]) && $imsOk) ? [] : array_values(array_filter($events, fn($e) => !mm_sent($s, 'ext-' . $e['type'] . '-' . $fc['date'])));
-    $extra = mm_summary_lines($s, 'today', ['fc' => $fc]);
+    $extra = mm_summary_lines($s, 'today', ['fc' => $fc, 'date' => $fc['date'], 'hourly' => in_array('laundry', mm_sub_topics($s), true) ? mm_hourly($s0['_gl'], $s0['_go']) : null]);
     if ((!$ev && !$extra) || $dry) continue;
     [$title, $body, $types] = mm_message($ev, $s, 'today', $extra);
     $code = mm_push($s, $title, $body, 'mm-am-' . $types . '-' . $fc['date']);
     if ($code >= 200 && $code < 300) { $mSent++; foreach ($ev as $e) mm_mark($s, 'ext-' . $e['type'] . '-' . $fc['date'], $s['_today'], 'morn'); }
   }
 }
-$msg = sprintf('run: %d subscribers (%d in Israel, IMS %s), %d due, %d checked, %d failed (retry later), %d sent, %d IMS sent, morning %d due %d sent %d failed%s', count($subs), count($subRegion), $imsOk ? 'ok' : 'unavailable', $due, $checked, $failed, $sent, $imsSent, $mDue, $mSent, $mFailed, $dry ? ' (dry)' : '');
+$msg = sprintf('run: %d subscribers (%d in Israel, IMS %s), %d due, %d checked, %d failed (retry later), %d sent, %d IMS sent, rain %d cells %d sent, morning %d due %d sent %d failed%s', count($subs), count($subRegion), $imsOk ? 'ok' : 'unavailable', $due, $checked, $failed, $sent, $imsSent, count($rtCells), $rtSent, $mDue, $mSent, $mFailed, $dry ? ' (dry)' : '');
 mm_log($msg); echo $msg, "\n";

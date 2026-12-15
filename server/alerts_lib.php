@@ -373,6 +373,19 @@ function mm_texts(): array {
     'stormTitleToday' => ['he'=>'סערה היום ב{p}','en'=>'Storm today in {p}','ar'=>'عاصفة اليوم في {p}','ru'=>'Шторм сегодня: {p}','zh'=>'{p}今天有暴风雨','ja'=>'{p}は今日、嵐','fr'=>'Tempête aujourd\'hui à {p}','de'=>'Sturm heute in {p}','es'=>'Temporal hoy en {p}','it'=>'Tempesta oggi a {p}','pt'=>'Tempestade hoje em {p}','nl'=>'Storm vandaag in {p}','pl'=>'Burza dziś: {p}','uk'=>'Шторм сьогодні: {p}'],
     'sumToday' => ['he'=>'היום ב{p}','en'=>'Today in {p}','ar'=>'اليوم في {p}','ru'=>'Сегодня: {p}','zh'=>'{p}今天','ja'=>'{p}の今日','fr'=>'Aujourd\'hui à {p}','de'=>'Heute in {p}','es'=>'Hoy en {p}','it'=>'Oggi a {p}','pt'=>'Hoje em {p}','nl'=>'Vandaag in {p}','pl'=>'Dziś: {p}','uk'=>'Сьогодні: {p}'],
     'sumTomorrow' => ['he'=>'מחר ב{p}','en'=>'Tomorrow in {p}','ar'=>'غدًا في {p}','ru'=>'Завтра: {p}','zh'=>'{p}明天','ja'=>'{p}の明日','fr'=>'Demain à {p}','de'=>'Morgen in {p}','es'=>'Mañana en {p}','it'=>'Domani a {p}','pt'=>'Amanhã em {p}','nl'=>'Morgen in {p}','pl'=>'Jutro: {p}','uk'=>'Завтра: {p}'],
+    'rStartTitle' => ['he'=>'התחיל לרדת גשם ב{p}','en'=>'Rain has started in {p}','ar'=>'بدأ المطر في {p}','ru'=>'Начался дождь: {p}','zh'=>'{p}开始下雨了','ja'=>'{p}で雨が降り始めました','fr'=>'La pluie a commencé à {p}','de'=>'In {p} hat es angefangen zu regnen','es'=>'Empezó a llover en {p}','it'=>'Ha iniziato a piovere a {p}','pt'=>'Começou a chover em {p}','nl'=>'Het is gaan regenen in {p}','pl'=>'Zaczęło padać: {p}','uk'=>'Почався дощ: {p}'],
+    'rHeavyTitle' => ['he'=>'גשם חזק ב{p}','en'=>'Heavy rain in {p}','ar'=>'مطر غزير في {p}','ru'=>'Сильный дождь: {p}','zh'=>'{p}正在下大雨','ja'=>'{p}で強い雨','fr'=>'Forte pluie à {p}','de'=>'Starker Regen in {p}','es'=>'Lluvia fuerte en {p}','it'=>'Pioggia forte a {p}','pt'=>'Chuva forte em {p}','nl'=>'Zware regen in {p}','pl'=>'Silny deszcz: {p}','uk'=>'Сильний дощ: {p}'],
+    'rStopTitle' => ['he'=>'הגשם נפסק ב{p}','en'=>'The rain has stopped in {p}','ar'=>'توقف المطر في {p}','ru'=>'Дождь прекратился: {p}','zh'=>'{p}雨停了','ja'=>'{p}の雨がやみました','fr'=>'La pluie s\'est arrêtée à {p}','de'=>'In {p} hat der Regen aufgehört','es'=>'Dejó de llover en {p}','it'=>'Ha smesso di piovere a {p}','pt'=>'Parou de chover em {p}','nl'=>'De regen is gestopt in {p}','pl'=>'Przestało padać: {p}','uk'=>'Дощ припинився: {p}'],
+    'rNowIms' => ['he'=>'נמדדו {v} גשם ב-10 הדקות האחרונות בתחנת {s} של השירות המטאורולוגי.','en'=>'{v} of rain measured in the last 10 minutes at the {s} station of the Israel Meteorological Service.','ar'=>'تم قياس {v} من المطر في آخر 10 دقائق في محطة {s} التابعة لخدمة الأرصاد الجوية الإسرائيلية.','ru'=>'За последние 10 минут на станции {s} Метеослужбы Израиля выпало {v}.','zh'=>'以色列气象局{s}站过去10分钟测得降雨{v}。','ja'=>'イスラエル気象局の{s}観測所で、直近10分間に{v}の雨を観測。','fr'=>'{v} de pluie mesurés ces 10 dernières minutes à la station {s} du Service météorologique israélien.','de'=>'{v} Regen in den letzten 10 Minuten an der Station {s} des Israelischen Wetterdienstes gemessen.','es'=>'{v} de lluvia medidos en los últimos 10 minutos en la estación {s} del Servicio Meteorológico de Israel.','it'=>'{v} di pioggia misurati negli ultimi 10 minuti alla stazione {s} del Servizio meteorologico israeliano.','pt'=>'{v} de chuva medidos nos últimos 10 minutos na estação {s} do Serviço Meteorológico de Israel.','nl'=>'{v} regen gemeten in de afgelopen 10 minuten bij station {s} van de Israëlische weerdienst.','pl'=>'{v} deszczu zmierzone w ostatnich 10 minutach na stacji {s} Izraelskiej Służby Meteorologicznej.','uk'=>'За останні 10 хвилин на станції {s} Метеослужби Ізраїлю випало {v}.'],
+    'rStopIms' => ['he'=>'בתחנת {s} של השירות המטאורולוגי לא נמדד גשם בחצי השעה האחרונה.','en'=>'No rain measured in the last half hour at the {s} station of the Israel Meteorological Service.','ar'=>'لم يُقَس أي مطر في آخر نصف ساعة في محطة {s} التابعة لخدمة الأرصاد الجوية الإسرائيلية.','ru'=>'За последние полчаса на станции {s} Метеослужбы Израиля осадков не было.','zh'=>'以色列气象局{s}站过去半小时未测得降雨。','ja'=>'イスラエル気象局の{s}観測所では、直近30分間雨は観測されていません。','fr'=>'Aucune pluie mesurée cette dernière demi-heure à la station {s} du Service météorologique israélien.','de'=>'Kein Regen in der letzten halben Stunde an der Station {s} des Israelischen Wetterdienstes.','es'=>'Sin lluvia en la última media hora en la estación {s} del Servicio Meteorológico de Israel.','it'=>'Nessuna pioggia nell\'ultima mezz\'ora alla stazione {s} del Servizio meteorologico israeliano.','pt'=>'Sem chuva na última meia hora na estação {s} do Serviço Meteorológico de Israel.','nl'=>'Geen regen gemeten in het afgelopen halfuur bij station {s} van de Israëlische weerdienst.','pl'=>'Brak deszczu w ostatnich 30 minutach na stacji {s} Izraelskiej Służby Meteorologicznej.','uk'=>'За останні пів години на станції {s} Метеослужби Ізраїлю опадів не було.'],
+    'rNowFc' => ['he'=>'לפי התחזית לשעה הזו: {k} מתוך {m} מודלים צופים גשם.','en'=>'By the forecast for this hour: {k} of {m} models expect rain.','ar'=>'حسب توقعات هذه الساعة: {k} من {m} نماذج تتوقع المطر.','ru'=>'По прогнозу на этот час: дождь ожидают {k} из {m} моделей.','zh'=>'根据本小时的预报：{m}个模型中有{k}个预计有雨。','ja'=>'この時間の予報：{m}モデル中{k}が雨を予想。','fr'=>'Selon la prévision pour cette heure : {k} modèles sur {m} prévoient de la pluie.','de'=>'Laut Vorhersage für diese Stunde: {k} von {m} Modellen erwarten Regen.','es'=>'Según el pronóstico para esta hora: {k} de {m} modelos prevén lluvia.','it'=>'Secondo la previsione per quest\'ora: {k} modelli su {m} prevedono pioggia.','pt'=>'Segundo a previsão para esta hora: {k} de {m} modelos preveem chuva.','nl'=>'Volgens de verwachting voor dit uur: {k} van {m} modellen verwachten regen.','pl'=>'Według prognozy na tę godzinę: {k} z {m} modeli przewiduje deszcz.','uk'=>'За прогнозом на цю годину: дощ очікують {k} з {m} моделей.'],
+    'rStopFc' => ['he'=>'לפי התחזית, רוב המודלים לא צופים גשם בשעה הקרובה.','en'=>'By the forecast, most models expect no rain in the next hour.','ar'=>'حسب التوقعات، لا تتوقع معظم النماذج مطرًا في الساعة القادمة.','ru'=>'По прогнозу, большинство моделей не ждут дождя в ближайший час.','zh'=>'根据预报，多数模型预计未来一小时无雨。','ja'=>'予報では、大半のモデルが今後1時間は雨なしと予想。','fr'=>'Selon la prévision, la plupart des modèles ne prévoient pas de pluie dans l\'heure.','de'=>'Laut Vorhersage erwarten die meisten Modelle in der nächsten Stunde keinen Regen.','es'=>'Según el pronóstico, la mayoría de los modelos no prevé lluvia en la próxima hora.','it'=>'Secondo la previsione, la maggior parte dei modelli non prevede pioggia nella prossima ora.','pt'=>'Segundo a previsão, a maioria dos modelos não prevê chuva na próxima hora.','nl'=>'Volgens de verwachting verwachten de meeste modellen het komende uur geen regen.','pl'=>'Według prognozy większość modeli nie przewiduje deszczu w najbliższej godzinie.','uk'=>'За прогнозом, більшість моделей не очікують дощу найближчу годину.'],
+    'imsShort' => ['he'=>'מקור: השירות המטאורולוגי, שאינו אחראי למידע ואינו צד לפרסומו.','en'=>'Source: Israel Meteorological Service, which is not responsible for this information and is not a party to its publication.','ar'=>'المصدر: خدمة الأرصاد الجوية الإسرائيلية، وهي ليست مسؤولة عن هذه المعلومات وليست طرفًا في نشرها.','ru'=>'Источник: Метеослужба Израиля, которая не отвечает за эти данные и не является стороной их публикации.','zh'=>'来源：以色列气象局，其不对该信息负责，也不是发布方。','ja'=>'出典：イスラエル気象局（本情報に責任を負わず、公開の当事者ではありません）。','fr'=>'Source : Service météorologique israélien, qui n\'est pas responsable de ces informations et n\'est pas partie à leur publication.','de'=>'Quelle: Israelischer Wetterdienst, der für diese Angaben nicht verantwortlich und nicht an ihrer Veröffentlichung beteiligt ist.','es'=>'Fuente: Servicio Meteorológico de Israel, que no es responsable de esta información ni parte en su publicación.','it'=>'Fonte: Servizio meteorologico israeliano, che non è responsabile di queste informazioni e non è parte della loro pubblicazione.','pt'=>'Fonte: Serviço Meteorológico de Israel, que não é responsável por esta informação nem parte na sua publicação.','nl'=>'Bron: Israëlische weerdienst, die niet verantwoordelijk is voor deze informatie en geen partij is bij de publicatie ervan.','pl'=>'Źródło: Izraelska Służba Meteorologiczna, która nie odpowiada za te informacje i nie jest stroną ich publikacji.','uk'=>'Джерело: Метеослужба Ізраїлю, яка не відповідає за ці дані й не є стороною їх публікації.'],
+    'lInTitle' => ['he'=>'כדאי להוריד כביסה, גשם בדרך ל{p}','en'=>'Take the laundry in: rain is on its way to {p}','ar'=>'أدخل الغسيل: المطر في طريقه إلى {p}','ru'=>'Пора снимать бельё: к {p} идёт дождь','zh'=>'快收衣服：{p}即将下雨','ja'=>'洗濯物を取り込んで：{p}に雨が近づいています','fr'=>'Rentrez le linge : la pluie arrive à {p}','de'=>'Wäsche reinholen: Regen zieht nach {p}','es'=>'Recoge la ropa: llega lluvia a {p}','it'=>'Ritira il bucato: la pioggia sta arrivando a {p}','pt'=>'Recolha a roupa: vem aí chuva em {p}','nl'=>'Haal de was binnen: er komt regen naar {p}','pl'=>'Zdejmij pranie: nad {p} nadciąga deszcz','uk'=>'Час знімати білизну: до {p} іде дощ'],
+    'lInBody' => ['he'=>'גשם צפוי בסביבות {t}, לפי {k} מתוך {m} מודלים.','en'=>'Rain expected around {t}, by {k} of {m} models.','ar'=>'يُتوقع المطر نحو الساعة {t}، حسب {k} من {m} نماذج.','ru'=>'Дождь ожидается около {t}, по {k} из {m} моделей.','zh'=>'预计{t}左右下雨（{m}个模型中有{k}个）。','ja'=>'{t}ごろ雨の予報（{m}モデル中{k}）。','fr'=>'Pluie attendue vers {t}, selon {k} modèles sur {m}.','de'=>'Regen gegen {t} erwartet, laut {k} von {m} Modellen.','es'=>'Se espera lluvia hacia las {t}, según {k} de {m} modelos.','it'=>'Pioggia prevista verso le {t}, secondo {k} modelli su {m}.','pt'=>'Chuva prevista por volta das {t}, segundo {k} de {m} modelos.','nl'=>'Regen verwacht rond {t}, volgens {k} van {m} modellen.','pl'=>'Deszcz spodziewany około {t}, według {k} z {m} modeli.','uk'=>'Дощ очікується близько {t}, за {k} з {m} моделей.'],
+    'lnNo' => ['he'=>'🧺 כביסה: צפוי גשם בשעות היום, עדיף לא לתלות בחוץ.','en'=>'🧺 Laundry: rain expected during the day, better not to hang it outside.','ar'=>'🧺 الغسيل: يُتوقع مطر خلال النهار، الأفضل عدم نشره في الخارج.','ru'=>'🧺 Бельё: днём ожидается дождь, лучше не вешать на улице.','zh'=>'🧺 晾衣：白天预计有雨，最好不要在室外晾晒。','ja'=>'🧺 洗濯：日中に雨の予報、外干しは避けたほうがよさそうです。','fr'=>'🧺 Linge : pluie prévue dans la journée, mieux vaut ne pas l\'étendre dehors.','de'=>'🧺 Wäsche: tagsüber Regen erwartet, besser nicht draußen aufhängen.','es'=>'🧺 Ropa: se espera lluvia durante el día, mejor no tenderla fuera.','it'=>'🧺 Bucato: pioggia prevista durante il giorno, meglio non stenderlo fuori.','pt'=>'🧺 Roupa: prevê-se chuva durante o dia, melhor não estender lá fora.','nl'=>'🧺 Was: overdag regen verwacht, beter niet buiten ophangen.','pl'=>'🧺 Pranie: w ciągu dnia spodziewany deszcz, lepiej nie wieszać na zewnątrz.','uk'=>'🧺 Білизна: удень очікується дощ, краще не вішати надворі.'],
+    'lnMaybe' => ['he'=>'🧺 כביסה: ייתכן גשם קל בשעות היום, אפשר לתלות עם השגחה.','en'=>'🧺 Laundry: some light rain is possible during the day, hang it with an eye on the sky.','ar'=>'🧺 الغسيل: قد يهطل مطر خفيف خلال النهار، يمكن نشره مع المراقبة.','ru'=>'🧺 Бельё: днём возможен небольшой дождь, вешать можно, но присматривайте.','zh'=>'🧺 晾衣：白天可能有小雨，可以晾但要留意。','ja'=>'🧺 洗濯：日中に弱い雨の可能性、様子を見ながら干せます。','fr'=>'🧺 Linge : petite pluie possible dans la journée, étendez-le en surveillant le ciel.','de'=>'🧺 Wäsche: tagsüber leichter Regen möglich, aufhängen mit Blick auf den Himmel.','es'=>'🧺 Ropa: posible lluvia ligera durante el día, se puede tender vigilando el cielo.','it'=>'🧺 Bucato: possibile pioggia leggera durante il giorno, si può stendere tenendo d\'occhio il cielo.','pt'=>'🧺 Roupa: possível chuva fraca durante o dia, pode estender com atenção ao céu.','nl'=>'🧺 Was: overdag mogelijk lichte regen, ophangen met een oog op de lucht.','pl'=>'🧺 Pranie: w ciągu dnia możliwy lekki deszcz, można wieszać, obserwując niebo.','uk'=>'🧺 Білизна: удень можливий невеликий дощ, вішати можна, але стежте за небом.'],
+    'lnDry' => ['he'=>'🧺 כביסה: יום יבש אחרי הגשם, אפשר לתלות בחוץ.','en'=>'🧺 Laundry: a dry day after the rain, good for hanging it outside.','ar'=>'🧺 الغسيل: يوم جاف بعد المطر، مناسب لنشره في الخارج.','ru'=>'🧺 Бельё: сухой день после дождя, можно вешать на улице.','zh'=>'🧺 晾衣：雨后的干燥天，适合室外晾晒。','ja'=>'🧺 洗濯：雨のあとの乾いた日、外干しにぴったりです。','fr'=>'🧺 Linge : journée sèche après la pluie, idéale pour l\'étendre dehors.','de'=>'🧺 Wäsche: ein trockener Tag nach dem Regen, gut zum Aufhängen draußen.','es'=>'🧺 Ropa: un día seco después de la lluvia, bueno para tender fuera.','it'=>'🧺 Bucato: giornata asciutta dopo la pioggia, ottima per stendere fuori.','pt'=>'🧺 Roupa: dia seco depois da chuva, bom para estender lá fora.','nl'=>'🧺 Was: een droge dag na de regen, goed om buiten op te hangen.','pl'=>'🧺 Pranie: suchy dzień po deszczu, dobry do suszenia na zewnątrz.','uk'=>'🧺 Білизна: сухий день після дощу, можна вішати надворі.'],
     'imsOrange' => ['he'=>'אזהרה כתומה מהשירות המטאורולוגי','en'=>'Orange warning from the Israel Meteorological Service','ar'=>'تحذير برتقالي من خدمة الأرصاد الجوية الإسرائيلية','ru'=>'Оранжевое предупреждение Метеослужбы Израиля','zh'=>'以色列气象局橙色预警','ja'=>'イスラエル気象局のオレンジ警報','fr'=>'Alerte orange du Service météorologique israélien','de'=>'Orange Warnung des Israelischen Wetterdienstes','es'=>'Aviso naranja del Servicio Meteorológico de Israel','it'=>'Allerta arancione del Servizio meteorologico israeliano','pt'=>'Aviso laranja do Serviço Meteorológico de Israel','nl'=>'Oranje waarschuwing van de Israëlische weerdienst','pl'=>'Pomarańczowe ostrzeżenie Izraelskiej Służby Meteorologicznej','uk'=>'Помаранчеве попередження Метеослужби Ізраїлю'],
     'imsRed' => ['he'=>'אזהרה אדומה מהשירות המטאורולוגי','en'=>'Red warning from the Israel Meteorological Service','ar'=>'تحذير أحمر من خدمة الأرصاد الجوية الإسرائيلية','ru'=>'Красное предупреждение Метеослужбы Израиля','zh'=>'以色列气象局红色预警','ja'=>'イスラエル気象局の赤色警報','fr'=>'Alerte rouge du Service météorologique israélien','de'=>'Rote Warnung des Israelischen Wetterdienstes','es'=>'Aviso rojo del Servicio Meteorológico de Israel','it'=>'Allerta rossa del Servizio meteorologico israeliano','pt'=>'Aviso vermelho do Serviço Meteorológico de Israel','nl'=>'Rode waarschuwing van de Israëlische weerdienst','pl'=>'Czerwone ostrzeżenie Izraelskiej Służby Meteorologicznej','uk'=>'Червоне попередження Метеослужби Ізраїлю'],
     'testTitle' => ['he'=>'בדיקת התראות','en'=>'Test notification','ar'=>'إشعار تجريبي','ru'=>'Тестовое уведомление','zh'=>'测试通知','ja'=>'テスト通知','fr'=>'Notification de test','de'=>'Testbenachrichtigung','es'=>'Notificación de prueba','it'=>'Notifica di prova','pt'=>'Notificação de teste','nl'=>'Testmelding','pl'=>'Powiadomienie testowe','uk'=>'Тестове сповіщення'],
@@ -449,4 +462,169 @@ function mm_push(array $s, string $title, string $body, string $tag): int {
     mm_log("push failed HTTP $code");
   }
   return $code;
+}
+
+// ===== Stage 1 (15.12.2026): rain right now (start, heavy, stop), "take the laundry in", and the laundry summary line =====
+// Israel: the latest 10-minute rain reading of the nearest IMS station (the same station data and the same 10-minute cache
+// as api.php, so every station is still read at most once per 10 minutes, as undertaken with IMS). Credit and the IMS
+// disclaimer are part of every notification built on a reading. If no station reading is available, the forecast for the
+// current hour is the backup (IMS terms of use, section 10: monitoring plus a backup for a continuous service).
+// Elsewhere: the forecast for the current hour, by majority of models (the text then says "forecast", never "measured").
+
+/** Hourly precipitation of all models for a 0.1 degree cell: yesterday to 3 days ahead. Cached 25 minutes per cell. */
+function mm_hourly(float $lat, float $lon): ?array {
+  $key = sprintf('hourly1_%.1f_%.1f', $lat, $lon);
+  $f = mm_data_dir() . '/' . sha1($key) . '.json';
+  if (is_file($f) && time() - filemtime($f) < 25 * 60) { $j = json_decode((string)file_get_contents($f), true); if ($j) return $j; }
+  $j = mm_http_json('https://api.open-meteo.com/v1/forecast?latitude=' . $lat . '&longitude=' . $lon .
+    '&hourly=precipitation&models=' . MM_MODELS . '&timezone=auto&past_days=1&forecast_days=3');
+  if (!$j || empty($j['hourly']['time'])) return null;
+  $out = ['off' => (int)($j['utc_offset_seconds'] ?? 0), 'time' => $j['hourly']['time'], 'p' => []];
+  foreach (explode(',', MM_MODELS) as $m) if (isset($j['hourly']["precipitation_$m"])) $out['p'][$m] = $j['hourly']["precipitation_$m"];
+  @file_put_contents($f, json_encode($out), LOCK_EX);
+  return $out;
+}
+/** Index of the current local hour in mm_hourly()['time'], or -1. */
+function mm_hour_index(array $h, ?int $now = null): int {
+  $t = gmdate('Y-m-d\TH', ($now ?? time()) + $h['off']);
+  foreach ($h['time'] as $i => $x) if (substr($x, 0, 13) === $t) return $i;
+  return -1;
+}
+/** Models at one hour: n with a value, k at or above $thr mm, median of those k. */
+function mm_hour_stat(array $h, int $i, float $thr): array {
+  $v = []; foreach ($h['p'] as $a) if (isset($a[$i]) && is_numeric($a[$i])) $v[] = (float)$a[$i];
+  $hit = array_values(array_filter($v, fn($x) => $x >= $thr));
+  return ['n' => count($v), 'k' => count($hit), 'maj' => count($v) >= 2 && count($hit) >= mm_need(count($v)), 'med' => $hit ? mm_median($hit) : 0.0];
+}
+
+/** Station cache shared with api.php (same folder, key and format). */
+function mm_obs_cache_dir(): string { return dirname(__DIR__, 2) . '/multimodel-cache'; }
+function mm_obs_cache_get(string $key, int $ttl): ?array {
+  $f = mm_obs_cache_dir() . '/' . sha1($key) . '.json';
+  if (is_file($f) && time() - filemtime($f) < $ttl) { $d = json_decode((string)file_get_contents($f), true); return is_array($d) ? $d : null; }
+  return null;
+}
+function mm_obs_cache_put(string $key, $data): void {
+  $d = mm_obs_cache_dir(); if (!is_dir($d)) @mkdir($d, 0700, true);
+  @file_put_contents($d . '/' . sha1($key) . '.json', json_encode(['v' => $data], JSON_UNESCAPED_UNICODE), LOCK_EX);
+}
+function mm_ims_get(string $path): ?array {
+  $t = getenv('MM_TEST_IMS_DIR'); // tests only (CLI)
+  if ($t && PHP_SAPI === 'cli') { $j = json_decode((string)@file_get_contents($t . '/' . str_replace('/', '_', $path) . '.json'), true); return is_array($j) ? $j : null; }
+  $tok = trim((string)(mm_cfg()['ims_token'] ?? '')); if ($tok === '') return null;
+  $ch = curl_init('https://api.ims.gov.il/v1/envista/' . $path);
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+    CURLOPT_HTTPHEADER => ['Authorization: ApiToken ' . $tok], CURLOPT_USERAGENT => 'MultiModel/1.0 (free personal weather app)']);
+  $b = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  if ($code !== 200) { mm_log("ims $path: HTTP $code"); return null; }
+  $j = json_decode((string)$b, true); return is_array($j) ? $j : null;
+}
+/** IMS station list: api.php's daily copy when it exists, else read once and stored in the same place (1 hour, so api.php adds elevations soon). */
+function mm_ims_station_list(): array {
+  $c = mm_obs_cache_get('ims_stations_v2', 86400);
+  if ($c !== null && is_array($c['v'] ?? null) && $c['v']) return $c['v'];
+  $raw = mm_ims_get('stations'); $list = [];
+  foreach ((array)$raw as $s) {
+    if (!is_array($s) || (isset($s['active']) && !$s['active'])) continue;
+    $la = $s['location']['latitude'] ?? null; $lo = $s['location']['longitude'] ?? null;
+    if (is_numeric($la) && is_numeric($lo)) $list[] = ['id' => (int)$s['stationId'], 'name' => (string)$s['name'], 'lat' => (float)$la, 'lon' => (float)$lo, 'coast_km' => null, 'elev' => null];
+  }
+  if ($list) { mm_obs_cache_put('ims_stations_v2', $list); @touch(mm_obs_cache_dir() . '/' . sha1('ims_stations_v2') . '.json', time() - 86400 + 3600); }
+  return $list;
+}
+/** Latest 10-minute rain at the nearest IMS station with a fresh valid reading, within rules rain_rt.station_km. Null when none. */
+function mm_ims_rain(float $lat, float $lon): ?array {
+  $R = mm_rules()['rain_rt'] ?? [];
+  $st = mm_ims_station_list();
+  foreach ($st as &$s) $s['d'] = mm_km($lat, $lon, (float)$s['lat'], (float)$s['lon']); unset($s);
+  usort($st, fn($a, $b) => $a['d'] <=> $b['d']);
+  foreach (array_slice($st, 0, 3) as $s) {
+    if ($s['d'] > (float)($R['station_km'] ?? 10)) break;
+    $ck = 'ims_' . $s['id']; $c = mm_obs_cache_get($ck, 600);
+    if ($c === null) { $d = mm_ims_get("stations/{$s['id']}/data/latest"); mm_obs_cache_put($ck, $d); } else $d = $c['v'];
+    $row = $d['data'][0] ?? null; if (!is_array($row)) continue;
+    $mm = null;
+    foreach ((array)($row['channels'] ?? []) as $ch)
+      if (strcasecmp((string)($ch['name'] ?? ''), 'Rain') === 0 && (!isset($ch['valid']) || $ch['valid']) && is_numeric($ch['value'] ?? null)) { $mm = (float)$ch['value']; break; }
+    // IMS times are Israel local time without an offset
+    try { $ts = (new DateTime((string)($row['datetime'] ?? ''), new DateTimeZone('Asia/Jerusalem')))->getTimestamp(); } catch (Throwable $e) { $ts = 0; }
+    if ($mm === null || !$ts || time() - $ts > 60 * (int)($R['station_max_age_min'] ?? 30)) continue;
+    return ['src' => 'ims', 'station' => ucwords(strtolower($s['name'])), 'km' => round($s['d'], 1), 'mm10' => $mm, 'ts' => $ts];
+  }
+  return null;
+}
+
+/** Rain state of one cell, updated once per run. Returns the events of this run: start, heavy, stop (each with the episode id). */
+function mm_rain_step(string $cell, ?array $obs, ?array $h, int $now, bool $persist = true): array {
+  $R = mm_rules()['rain_rt'] ?? []; $db = mm_db();
+  $db->exec('CREATE TABLE IF NOT EXISTS rain_cells (cell TEXT PRIMARY KEY, raining INTEGER, since INTEGER, dry_runs INTEGER, heavy INTEGER, src TEXT, upd INTEGER)');
+  $q = $db->prepare('SELECT * FROM rain_cells WHERE cell=?'); $q->execute([$cell]);
+  $st = $q->fetch(PDO::FETCH_ASSOC) ?: ['raining' => 0, 'since' => 0, 'dry_runs' => 0, 'heavy' => 0, 'src' => ''];
+  $i = $h ? mm_hour_index($h, $now) : -1;
+  $cur = $i >= 0 ? mm_hour_stat($h, $i, (float)(mm_rules()['rain_mm_h'] ?? 0.2)) : null;
+  $next = $i >= 0 && isset($h['time'][$i + 1]) ? mm_hour_stat($h, $i + 1, (float)(mm_rules()['rain_mm_h'] ?? 0.2)) : null;
+  if ($obs) { $wet = $obs['mm10'] >= (float)($R['ims_wet_mm10'] ?? 0.1); $heavy = $obs['mm10'] >= (float)($R['ims_heavy_mm10'] ?? 2.0); $src = 'ims'; }
+  elseif ($cur) { $wet = $cur['maj']; $heavy = $wet && mm_hour_stat($h, $i, (float)($R['fc_heavy_mm_h'] ?? 4.0))['maj']; $src = 'fc'; }
+  else return ['state' => null, 'events' => []]; // nothing to judge by: keep the state as it is
+  $ev = [];
+  if ($wet) {
+    if (!(int)$st['raining']) { $st = ['raining' => 1, 'since' => $now, 'dry_runs' => 0, 'heavy' => 0, 'src' => $src]; $ev[] = 'start'; }
+    else $st['dry_runs'] = 0;
+    if ($heavy && !(int)$st['heavy']) { $st['heavy'] = 1; $ev[] = 'heavy'; }
+  } elseif ((int)$st['raining']) {
+    $st['dry_runs'] = (int)$st['dry_runs'] + 1;
+    $need = $src === 'ims' ? (int)($R['ims_stop_dry_runs'] ?? 2) : 1;
+    if ($st['dry_runs'] >= $need && !($next && $next['maj'])) { $ev[] = 'stop'; $ep = (int)$st['since']; $st = ['raining' => 0, 'since' => $ep, 'dry_runs' => 0, 'heavy' => 0, 'src' => $src]; }
+  }
+  if ($persist) $db->prepare('INSERT OR REPLACE INTO rain_cells (cell, raining, since, dry_runs, heavy, src, upd) VALUES (?,?,?,?,?,?,?)')
+    ->execute([$cell, (int)$st['raining'], (int)$st['since'], (int)$st['dry_runs'], (int)$st['heavy'], $src, $now]);
+  return ['state' => $st, 'events' => $ev, 'src' => $src, 'cur' => $cur, 'i' => $i];
+}
+
+/** "Take the laundry in": dry now, daytime, and most models expect rain within the next hours. Returns the local hour of the rain, or null. */
+function mm_laundry_in(array $h, int $i, bool $wetNow): ?array {
+  $R = mm_rules()['rain_rt'] ?? []; if ($i < 0 || $wetNow) return null;
+  $hr = (int)substr($h['time'][$i], 11, 2);
+  if ($hr < (int)($R['laundry_in_from_h'] ?? 8) || $hr >= (int)($R['laundry_in_to_h'] ?? 18)) return null;
+  for ($j = $i + 1; $j <= $i + (int)($R['laundry_in_ahead_h'] ?? 2) && isset($h['time'][$j]); $j++) {
+    $s = mm_hour_stat($h, $j, (float)(mm_rules()['rain_mm_h'] ?? 0.2));
+    if ($s['maj']) return ['t' => substr($h['time'][$j], 11, 5), 'date' => substr($h['time'][$j], 0, 10), 'k' => $s['k'], 'n' => $s['n']];
+  }
+  return null;
+}
+
+/** One rain notification for a subscriber. $kind: start, heavy, stop, laundry_in. */
+function mm_rain_message(string $kind, array $s, array $info): array {
+  $lang = in_array($s['lang'] ?? '', MM_LANGS, true) ? $s['lang'] : 'en'; $place = (string)($s['name'] ?? ''); $imp = (bool)($s['imperial'] ?? 0);
+  $ims = ($info['src'] ?? '') === 'ims';
+  if ($kind === 'laundry_in') return [mm_t('lInTitle', $lang, ['p' => $place]), mm_t('lInBody', $lang, ['t' => $info['t'], 'k' => $info['k'], 'm' => $info['n']])];
+  $title = mm_t($kind === 'stop' ? 'rStopTitle' : ($kind === 'heavy' || !empty($info['heavy']) ? 'rHeavyTitle' : 'rStartTitle'), $lang, ['p' => $place]);
+  if ($ims) {
+    $b = $kind === 'stop' ? mm_t('rStopIms', $lang, ['s' => $info['station']])
+      : mm_t('rNowIms', $lang, ['s' => $info['station'], 'v' => ($imp ? number_format($info['mm10'] / 25.4, 2) . ' in' : $info['mm10'] . ' ' . (['he' => 'מ"מ', 'ru' => 'мм', 'uk' => 'мм', 'ar' => 'مم'][$lang] ?? 'mm'))]);
+    $b .= ' ' . mm_t('imsShort', $lang, []);
+  } else {
+    $b = $kind === 'stop' ? mm_t('rStopFc', $lang, []) : mm_t('rNowFc', $lang, ['k' => $info['cur']['k'] ?? 0, 'm' => $info['cur']['n'] ?? 0]);
+  }
+  return [$title, $b];
+}
+
+/** Laundry line for the evening (tomorrow) or morning (today) summary: only when there is something to say. */
+function mm_topic_laundry(array $s, string $when, array $ctx): ?string {
+  $h = $ctx['hourly'] ?? null; if (!$h) return null;
+  $L = mm_rules()['laundry'] ?? ['from_h' => 8, 'to_h' => 17];
+  $date = $ctx['date'] ?? null; if (!$date) return null;
+  $prev = date('Y-m-d', strtotime($date . ' -1 day'));
+  $maj = 0; $minr = 0; $prevMaj = 0; $thr = (float)(mm_rules()['rain_mm_h'] ?? 0.2);
+  foreach ($h['time'] as $i => $t) {
+    $d = substr($t, 0, 10); $hr = (int)substr($t, 11, 2);
+    if ($hr < (int)$L['from_h'] || $hr >= (int)$L['to_h']) continue;
+    if ($d === $date) { $x = mm_hour_stat($h, $i, $thr); if ($x['maj']) $maj++; elseif ($x['k'] >= 1) $minr++; }
+    elseif ($d === $prev) { if (mm_hour_stat($h, $i, $thr)['maj']) $prevMaj++; }
+  }
+  $lang = in_array($s['lang'] ?? '', MM_LANGS, true) ? $s['lang'] : 'en';
+  if ($maj) return mm_t('lnNo', $lang, []);
+  if ($minr) return mm_t('lnMaybe', $lang, []);
+  if ($prevMaj) return mm_t('lnDry', $lang, []);
+  return null;
 }
