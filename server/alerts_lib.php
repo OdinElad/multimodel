@@ -559,7 +559,8 @@ function mm_rain_step(string $cell, ?array $obs, ?array $h, int $now, bool $pers
   $R = mm_rules()['rain_rt'] ?? []; $db = mm_db();
   $db->exec('CREATE TABLE IF NOT EXISTS rain_cells (cell TEXT PRIMARY KEY, raining INTEGER, since INTEGER, dry_runs INTEGER, heavy INTEGER, src TEXT, upd INTEGER)');
   $q = $db->prepare('SELECT * FROM rain_cells WHERE cell=?'); $q->execute([$cell]);
-  $st = $q->fetch(PDO::FETCH_ASSOC) ?: ['raining' => 0, 'since' => 0, 'dry_runs' => 0, 'heavy' => 0, 'src' => ''];
+  $row = $q->fetch(PDO::FETCH_ASSOC); $first = !$row; // first look at this cell: record the state, announce nothing (the rain may have started long ago)
+  $st = $row ?: ['raining' => 0, 'since' => 0, 'dry_runs' => 0, 'heavy' => 0, 'src' => ''];
   $i = $h ? mm_hour_index($h, $now) : -1;
   $cur = $i >= 0 ? mm_hour_stat($h, $i, (float)(mm_rules()['rain_mm_h'] ?? 0.2)) : null;
   $next = $i >= 0 && isset($h['time'][$i + 1]) ? mm_hour_stat($h, $i + 1, (float)(mm_rules()['rain_mm_h'] ?? 0.2)) : null;
@@ -576,6 +577,7 @@ function mm_rain_step(string $cell, ?array $obs, ?array $h, int $now, bool $pers
     $need = $src === 'ims' ? (int)($R['ims_stop_dry_runs'] ?? 2) : 1;
     if ($st['dry_runs'] >= $need && !($next && $next['maj'])) { $ev[] = 'stop'; $ep = (int)$st['since']; $st = ['raining' => 0, 'since' => $ep, 'dry_runs' => 0, 'heavy' => 0, 'src' => $src]; }
   }
+  if ($first) $ev = [];
   if ($persist) $db->prepare('INSERT OR REPLACE INTO rain_cells (cell, raining, since, dry_runs, heavy, src, upd) VALUES (?,?,?,?,?,?,?)')
     ->execute([$cell, (int)$st['raining'], (int)$st['since'], (int)$st['dry_runs'], (int)$st['heavy'], $src, $now]);
   return ['state' => $st, 'events' => $ev, 'src' => $src, 'cur' => $cur, 'i' => $i];

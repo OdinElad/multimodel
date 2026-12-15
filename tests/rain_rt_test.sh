@@ -45,6 +45,9 @@ pushes() { echo "$1" | grep 'TEST PUSH' || true; }
 cnt() { echo "$1" | grep -c "TEST PUSH to $2" || true; }
 
 fx ""; station 0.3 5; OUT=$(run)
+check "first look at a cell while it rains: nothing announced" "$(pushes "$OUT" | wc -l | tr -d ' ')" 0
+php -r '$d=new PDO("sqlite:'"$DB"'");$d->exec("UPDATE rain_cells SET raining=0, since=0");'
+station 0.3 5; OUT=$(run)
 check "light rain measured: start to the rain subscriber" "$(cnt "$OUT" https://x/all)" 1
 check "light rain: nothing to the heavy-only subscriber" "$(cnt "$OUT" https://x/heavy)" 0
 check "nothing to a subscriber without rain topics" "$(cnt "$OUT" https://x/none)" 0
@@ -64,7 +67,7 @@ station 0 5; fx ""; OUT=$(run)
 check "dry and next hour dry: stop sent" "$(cnt "$OUT" https://x/all)" 1
 echo "$OUT" | grep -q "הגשם נפסק בחדרה" && echo "ok   stop title" || { echo "FAIL stop title"; fail=1; }
 # backup: the station reading is stale, the forecast decides (and the text says forecast, not measured)
-station 0.5 90; fx "now"; OUT=$(run)
+sleep 1; station 0.5 90; fx "now"; OUT=$(run)
 check "stale station: forecast backup starts rain" "$(cnt "$OUT" https://x/all)" 1
 echo "$OUT" | grep -q "לפי התחזית לשעה הזו: 3 מתוך 5" && echo "ok   backup text says forecast" || { echo "FAIL backup text"; echo "$OUT"; fail=1; }
 grep -q "forecast used as backup" "$ROOT/multimodel-data/alerts.log" && echo "ok   backup is logged (monitoring)" || { echo "FAIL backup log"; fail=1; }
@@ -83,4 +86,5 @@ check "summary: dry after a rainy day -> dry line" "$(php -r "$LN"' $p=array_fil
 check "summary: plain dry day -> nothing to say" "$(php -r "$LN"' $p=array_fill(0,48,0);$h=["off"=>0,"time"=>$t,"p"=>["a"=>$p,"b"=>$p,"c"=>$p]]; var_export(mm_topic_laundry(["lang"=>"en"],"tomorrow",["hourly"=>$h,"date"=>"2026-12-16"]));')" "NULL"
 # the station is read at most once per 10 minutes (shared cache with api.php)
 check "station cache file is api.php's key" "$(ls "$ROOT/multimodel-cache/$(php -r 'echo sha1("ims_45");').json" >/dev/null 2>&1 && echo yes || echo no)" yes
+cat "$ROOT/multimodel-data/alerts.log" | grep rain | tail -5
 if [ $fail = 0 ]; then echo "ALL OK"; else echo "SOME FAILED"; exit 1; fi
