@@ -66,4 +66,21 @@ function obsEstimate(modelNow,cands,userCoast,userElev){
   const corr=Math.max(-EST.maxCorr,Math.min(EST.maxCorr,sum/ws));
   return {value:modelNow+corr,corr,n};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST};
+// Station for the accuracy card: the most representative candidate that can be checked (IMS id or METAR ICAO),
+// within 15 km for IMS (dense network) or 25 km for METAR, under 250 m height difference, and similar enough
+// in setting (coast distance, elevation). Returns null when no station qualifies (the card is then hidden).
+function pickVerifyStation(cands,userCoast,userElev){
+  let best=null,bs=-1;
+  for(const c of cands||[]){
+    if(!c||!Number.isFinite(c.dist_km))continue;
+    const key=c.source==='IMS'&&c.id!=null?'IMS:'+c.id:c.source==='METAR'&&c.icao?'METAR:'+c.icao:null;
+    if(!key||c.dist_km>(c.source==='IMS'?15:25))continue;
+    if(c.elev!=null&&userElev!=null&&Math.abs(c.elev-userElev)>=250)continue;
+    const sim=similarity(c,userCoast,userElev);if(sim<EST.minSim)continue;
+    const sc=sim/(c.dist_km*c.dist_km+4);if(sc>bs){bs=sc;best={key,name:c.name,lat:c.lat,lon:c.lon}}
+  }
+  return best;
+}
+// Two leaders closer than this (degrees) are shown together instead of crowning one.
+const TIE=0.15;
+if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST,pickVerifyStation,TIE};

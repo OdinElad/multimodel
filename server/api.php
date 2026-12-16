@@ -151,7 +151,7 @@ function ims_candidates(float $lat, float $lon, string $tok): array {
     }
     $ts = strtotime((string)($row['datetime'] ?? ''));
     if ($td === null || !$ts || time() - $ts > 7200) { log_issue('IMS', "station {$s['id']} has no valid recent TD reading"); continue; }
-    $out[] = ['source' => 'IMS', 'name' => ucwords(strtolower($s['name'])), 'lat' => $s['lat'], 'lon' => $s['lon'],
+    $out[] = ['source' => 'IMS', 'id' => $s['id'], 'name' => ucwords(strtolower($s['name'])), 'lat' => $s['lat'], 'lon' => $s['lon'],
               'dist_km' => round($s['d'], 1), 'elev' => $s['elev'], 'coast_km' => $s['coast_km'], 'temp_c' => $td, 'time' => $ts];
   }
   return $out;
@@ -255,9 +255,129 @@ if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === 'diag') {
   out($r);
 }
 
+// ---------- accuracy check against a real station (the "most accurate model here" card) ----------
+// For one station: the forecast each model gave a day ahead (Open-Meteo Previous Runs API, temperature_2m_previous_day1),
+// at the station's own position, compared hour by hour with what the station measured over the last 7 days.
+// The app chooses the station (the most representative one near the user) and sends only its id, never the user's position.
+// Only the station position is sent to Open-Meteo. Results are cached for 1 hour per station.
+const VERIFY_DAYS = 7;
+const VERIFY_MIN_HOURS = 118; // about 70% of the 168 hours in 7 days
+function hour_key(int $ts): int { return intdiv($ts, 3600) * 3600; }
+// IMS: 10-minute readings. Keep the reading at minute :00 of every hour. One request per day, past days cached for 8 days.
+function ims_hourly(int $id, string $tok): array {
+  $tz = new DateTimeZone('Asia/Jerusalem'); $out = [];
+  for ($k = VERIFY_DAYS + 1; $k >= 0; $k--) {
+    $day = (new DateTime('now', $tz))->modify("-$k day")->format('Y/m/d');
+    $ck = "ims_day_{$id}_$day"; $c = cache_get($ck, $k === 0 ? 1800 : 8 * 86400);
+    if ($c === null) {
+      [$code, $body, $err] = http_get("https://api.ims.gov.il/v1/envista/stations/$id/data/daily/$day", ['Authorization: ApiToken ' . $tok], 20);
+      if ($code !== 200 && $code !== 204) { log_issue('IMS', "station $id daily $day failed: HTTP $code $err"); continue; }
+      $rows = [];
+      foreach ((array)(json_decode($body, true)['data'] ?? []) as $row) {
+        $ts = strtotime((string)($row['datetime'] ?? ''));
+        if (!$ts || $ts % 3600 !== 0) continue;
+        foreach ((array)($row['channels'] ?? []) as $ch) {
+          if (($ch['name'] ?? '') === 'TD' && (!isset($ch['valid']) || $ch['valid']) && is_numeric($ch['value'] ?? null)) { $rows[$ts] = (float)$ch['value']; break; }
+        }
+      }
+      cache_put($ck, $rows); $c = ['v' => $rows];
+    }
+    foreach ((array)$c['v'] as $ts => $v) $out[(int)$ts] = (float)$v;
+  }
+  return $out;
+}
+// METAR: reports usually come at :00 or :50/:20. Each hour takes the report closest to it, within 25 minutes.
+function metar_hourly(string $icao): array {
+  $ck = "metar_hist_$icao"; $c = cache_get($ck, 3600);
+  if ($c === null) {
+    [$code, $body, $err] = http_get('https://aviationweather.gov/api/data/metar?format=json&hours=' . (VERIFY_DAYS * 24 + 12) . '&ids=' . $icao, [], 15);
+    $j = $code === 200 ? json_decode($body, true) : null;
+    if (!is_array($j)) { log_issue('METAR', "history $icao failed: HTTP $code $err"); return ['info' => null, 'obs' => []]; }
+    $info = null; $best = [];
+    foreach ($j as $m) {
+      if (!is_array($m) || !is_numeric($m['temp'] ?? null) || !is_numeric($m['obsTime'] ?? null)) continue;
+      if ($info === null && is_numeric($m['lat'] ?? null) && is_numeric($m['lon'] ?? null))
+        $info = ['name' => trim(explode(',', (string)($m['name'] ?? $icao))[0]) ?: $icao, 'lat' => (float)$m['lat'], 'lon' => (float)$m['lon']];
+      $t = (int)$m['obsTime']; $h = hour_key($t + 1800); $d = abs($t - $h);
+      if ($d > 1500) continue;
+      if (!isset($best[$h]) || $d < $best[$h][0]) $best[$h] = [$d, (float)$m['temp']];
+    }
+    $c = ['v' => ['info' => $info, 'obs' => array_map(fn($x) => $x[1], $best)]];
+    cache_put($ck, $c['v']);
+  }
+  $v = (array)$c['v']; $obs = [];
+  foreach ((array)($v['obs'] ?? []) as $ts => $t) $obs[(int)$ts] = (float)$t;
+  return ['info' => $v['info'] ?? null, 'obs' => $obs];
+}
+// Day-ahead forecast of every model at the station position, hourly, for the last 7 days.
+function prev_day_forecasts(float $lat, float $lon): ?array {
+  $ck = sprintf('prev1_%.3f_%.3f', $lat, $lon); $c = cache_get($ck, 3 * 3600);
+  if ($c !== null) return (array)$c['v'];
+  [$code, $body, $err] = http_get(sprintf('https://previous-runs-api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f', $lat, $lon) .
+    '&hourly=temperature_2m_previous_day1&models=' . OM_MODELS . '&past_days=' . VERIFY_DAYS . '&forecast_days=1&timezone=GMT&timeformat=unixtime', [], 20);
+  $j = $code === 200 ? json_decode($body, true) : null;
+  $h = is_array($j) ? ($j['hourly'] ?? null) : null;
+  if (!is_array($h) || !isset($h['time'])) { log_issue('OM', "previous runs failed: HTTP $code $err"); return null; }
+  cache_put($ck, $h);
+  return $h;
+}
+function verify_station(string $src, string $id, string $tok): array {
+  if ($src === 'IMS') {
+    if ($tok === '' || !ctype_digit($id)) return ['ok' => false, 'error' => 'bad_station'];
+    $st = null;
+    foreach (ims_stations($tok) as $s) if ((int)$s['id'] === (int)$id) { $st = $s; break; }
+    if (!$st) return ['ok' => false, 'error' => 'bad_station'];
+    $info = ['name' => ucwords(strtolower($st['name'])), 'lat' => $st['lat'], 'lon' => $st['lon']];
+    $obs = ims_hourly((int)$id, $tok);
+  } elseif ($src === 'METAR') {
+    if (!preg_match('/^[A-Z0-9]{4}$/', $id)) return ['ok' => false, 'error' => 'bad_station'];
+    $m = metar_hourly($id); $info = $m['info']; $obs = $m['obs'];
+    if (!$info) return ['ok' => false, 'error' => 'no_data'];
+  } else return ['ok' => false, 'error' => 'bad_station'];
+  $h = prev_day_forecasts((float)$info['lat'], (float)$info['lon']);
+  if (!$h) return ['ok' => false, 'error' => 'no_forecast'];
+  $now = time(); $series = [];
+  foreach (explode(',', OM_MODELS) as $mid) {
+    $a = $h['temperature_2m_previous_day1_' . $mid] ?? null;
+    if (is_array($a)) $series[$mid] = $a;
+  }
+  if (count($series) < 3) return ['ok' => false, 'error' => 'no_forecast'];
+  // Only hours where the station and every model have a value, so all models are judged on the same hours.
+  $err = array_fill_keys(array_keys($series), []); $from = $now - VERIFY_DAYS * 86400;
+  foreach ($h['time'] as $i => $ts) {
+    $ts = (int)$ts;
+    if ($ts < $from || $ts > $now || !isset($obs[$ts])) continue;
+    $row = [];
+    foreach ($series as $mid => $a) { if (!is_numeric($a[$i] ?? null)) { $row = null; break; } $row[$mid] = (float)$a[$i] - $obs[$ts]; }
+    if ($row === null) continue;
+    foreach ($row as $mid => $e) $err[$mid][] = $e;
+  }
+  $n = count(reset($err));
+  if ($n < VERIFY_MIN_HOURS) return ['ok' => false, 'error' => 'few_hours', 'hours' => $n];
+  $list = [];
+  foreach ($err as $mid => $e) {
+    $list[] = ['id' => $mid, 'mae' => round(array_sum(array_map('abs', $e)) / $n, 2), 'bias' => round(array_sum($e) / $n, 2), 'n' => $n];
+  }
+  usort($list, fn($a, $b) => $a['mae'] <=> $b['mae']);
+  return ['ok' => true, 'source' => $src, 'id' => $id, 'name' => $info['name'], 'lat' => $info['lat'], 'lon' => $info['lon'],
+          'hours' => $n, 'days' => (int)round($n / 24), 'list' => $list];
+}
+if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === 'verify') {
+  [$src, $id] = array_pad(explode(':', (string)($argv[2] ?? ''), 2), 2, '');
+  out(verify_station(strtoupper($src), strtoupper($id), $IMS_TOKEN));
+}
+
 // ---------- main ----------
 // Without the private cache the 10 minute cache (which protects the IMS and NOAA rate limits) cannot work: refuse.
 if (!$CACHE_OK) out(['ok' => false, 'error' => 'storage'], 503);
+if (isset($_GET['verify'])) {
+  [$src, $id] = array_pad(explode(':', strtoupper(substr((string)$_GET['verify'], 0, 16)), 2), 2, '');
+  $vk = 'verify1_' . $src . '_' . $id; $hit = cache_get($vk, 3600);
+  if ($hit !== null) out((array)$hit['v']);
+  $v = verify_station($src, $id, $IMS_TOKEN);
+  if (($v['error'] ?? '') !== 'bad_station') cache_put($vk, $v);
+  out($v, ($v['error'] ?? '') === 'bad_station' ? 400 : 200);
+}
 $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT);
 $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
 if (!is_float($lat) || !is_float($lon) || abs($lat) > 90 || abs($lon) > 180) out(['ok' => false, 'error' => 'bad_coords'], 400);

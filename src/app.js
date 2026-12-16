@@ -300,7 +300,7 @@ function render(){
     ${qa.map(q=>`<div class="qa"><div class="e">${q[0]}</div><div><b>${q[1]} <span class="pill ${q[2]}">${q[3]}</span></b><span class="t">${q[4]}</span></div></div>`).join('')}
   </section>`:''}
 
-  <section class="card" id="skillCard">${state.skill===undefined?`<h2>${t('skillTitle')}</h2><p class="sub">${t('loading')}</p>`:skillHTML(state.skill)}</section>
+  ${state.skill===null?'':`<section class="card" id="skillCard">${state.skill===undefined?`<h2>${t('skillTitle')}</h2><p class="sub">${t('loading')}</p>`:skillHTML(state.skill)}</section>`}
 
 
   <button class="card opener" id="openC"><span>📈 ${t('chartTitle')}</span><span class="chev">›</span></button>
@@ -459,49 +459,35 @@ function hourly(P){
   return `<table${P.models.length<=3?' style="min-width:0"':''}><tr><th class="l">${t('hourH')}</th>${P.models.map(m=>`<th${m.id===bestId()?' style="color:#fff"':''}><span class="dot" style="background:${m.color}"></span> ${m.id===bestId()&&P.models.length>1?'⭐ ':''}${m.name}</th>`).join('')}${P.models.length>1?`<th>${t('mean')}</th>`:''}</tr>${rows.join('')}</table>`;
 }
 
-// ===== איזה מודל הכי קרוב לקונצנזוס: בדיקה על 7 הימים האחרונים במקום הזה =====
-// כל מודל נבדק לפי התחזית שנתן יום מראש (previous_day1) מול החציון של כל המודלים.
-// ההשוואה היא לחציון של כל המודלים לאותה שעה אחרי מעשה, בשעות שכבר עברו. זו לא מדידה בפועל.
-async function fetchSkill(p){
-  const key='mm_skill_'+p.lat.toFixed(1)+'_'+p.lon.toFixed(1);
-  const c=load(key);
-  if(c&&Date.now()-c.at<6*3600e3)return c.r;
-  const ids=MODELS.map(m=>m.id).join(',');
-  const u=`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}`+
-    `&hourly=temperature_2m,temperature_2m_previous_day1&models=${ids}&past_days=7&forecast_days=1&timezone=auto`;
-  try{
-    const r=await fetch(u);if(!r.ok)return null;
-    const res=skillCompute(await r.json());
-    if(res)store(key,{at:Date.now(),r:res});
-    return res;
-  }catch(e){return null}
-}
-function skillCompute(d){
-  const H=d&&d.hourly;if(!H||!H.time)return null;
-  const nowLocal=new Date(Date.now()+(d.utc_offset_seconds||0)*1000).toISOString().slice(0,13);
-  const ms=MODELS.map(m=>({m,a:pick(H,'temperature_2m',m.id),f:pick(H,'temperature_2m_previous_day1',m.id),e:[]}))
-    .filter(x=>x.a&&x.f);
-  if(ms.length<3)return null;
-  for(let i=0;i<H.time.length;i++){
-    if(H.time[i].slice(0,13)>=nowLocal)break;
-    const act=ms.map(x=>x.a[i]).filter(v=>v!=null);
-    if(act.length<3)continue;
-    const truth=med(act);
-    ms.forEach(x=>{const f=x.f[i];if(f!=null)x.e.push(f-truth)});
+// ===== Which model was most accurate here: day-ahead forecasts vs. what a nearby station measured (last 7 days) =====
+// The server (api.php?verify=) does the comparison at the station's own position. Only the station id is sent.
+async function fetchSkill(p,obs){
+  if(!obs||!/^https?:/.test(location.protocol))return null;
+  const st=pickVerifyStation(obs.cands,obs.user_coast_km,state.data&&typeof state.data.elevation==='number'?state.data.elevation:null);
+  if(!st)return null;
+  const dist=km(p.lat,p.lon,st.lat,st.lon),key='mm_ver_'+st.key;
+  const c=load(key);let r=c&&Date.now()-c.at<3600e3?c.r:null;
+  if(!r){
+    try{
+      const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),15000);
+      const res=await fetch(`${OBS_API}?verify=${encodeURIComponent(st.key)}`,{signal:ac.signal});clearTimeout(tm);
+      if(!res.ok)return null;r=await res.json();store(key,{at:Date.now(),r});
+    }catch(e){return null}
   }
-  const out=ms.filter(x=>x.e.length>=48).map(x=>({id:x.m.id,mae:avg(x.e.map(Math.abs)),bias:avg(x.e),n:x.e.length}))
-    .sort((a,b)=>a.mae-b.mae);
-  return out.length>=3?{list:out,days:Math.round(Math.max(...out.map(x=>x.n))/24)}:null;
+  if(!r||!r.ok||!Array.isArray(r.list))return null;
+  const list=r.list.filter(x=>MODELS.some(m=>m.id===x.id)&&Number.isFinite(x.mae));
+  return list.length>=3?{list,days:r.days||7,name:r.name||st.name,dist}:null;
 }
 function mOrg(m){return t('nat_'+m.id)+' · '+m.org.split(' · ')[0]}
 function skillHTML(s){
-  if(!s)return `<h2>${t('skillTitle')}</h2><p class="sub">${t('skillNA')}</p>`;
-  const top=MODELS.find(m=>m.id===s.list[0].id);
+  if(!s)return '';
+  const top=MODELS.find(m=>m.id===s.list[0].id),sec=MODELS.find(m=>m.id===s.list[1].id);
+  const tie=s.list[1].mae-s.list[0].mae<TIE;
   const worst=s.list[s.list.length-1].mae||1;
-  return `<div class="skbest">⭐ ${t('skillBest',{m:top.name})}</div>
-    <p class="sub" style="margin:4px 0 0">${t('skillLine',{d:s.days})}</p>
+  return `<div class="skbest">⭐ ${tie?t('skillBest2',{m:top.name,n:sec.name}):t('skillBest',{m:top.name})}</div>
+    <p class="sub" style="margin:4px 0 0">${t('skillLine',{s:esc(s.name),k:`<bdi>${fDist(s.dist)}</bdi>`,d:s.days})}</p>
     <div class="skchips">${s.list.map((x,i)=>{const m=MODELS.find(y=>y.id===x.id);
-      return `<span class="skchip${i?'':' top'}"><span class="dot" style="background:${m.color}"></span>${m.short||m.name} · <b>${t('skillGap',{v:`<span dir="ltr">${fDiff(x.mae)}</span>`})}</b></span>`}).join('')}</div>
+      return `<span class="skchip${i===0||(tie&&i===1)?' top':''}"><span class="dot" style="background:${m.color}"></span>${m.short||m.name} · <b>${t('skillGap',{v:`<span dir="ltr">${fDiff(x.mae)}</span>`})}</b></span>`}).join('')}</div>
     <details class="skdet" id="skillDet"${state.skillOpen?' open':''}><summary>${t('skillMore')}</summary>
     <p class="sub" style="margin-top:8px">${t('skillSub',{d:s.days})}</p>
     ${s.list.map((x,i)=>{const m=MODELS.find(y=>y.id===x.id);const b=Math.abs(x.bias)>=0.5?(x.bias>0?t('skillWarm',{v:fDiff(x.bias)}):t('skillCold',{v:fDiff(-x.bias)})):'';
@@ -570,9 +556,8 @@ async function loadAir(p){
   if(state.place!==p)return;
   state.air=d;if(d&&state.data)render();
 }
-async function loadSkill(p){
-  const el=$('#skillCard');if(!el)return;
-  const s=await fetchSkill(p);
+async function loadSkill(p,obs){
+  const s=await fetchSkill(p,obs);
   state.skill=s;
   if(state.place===p&&state.data)render();
 }
@@ -710,9 +695,10 @@ async function go(p){
   }
   render();
   alertsSync();
-  loadSkill(p);
   const o=await obsP;
-  if(o&&state.place===p){state.obs=o;render()}
+  if(state.place!==p)return;
+  if(o){state.obs=o;render()}
+  loadSkill(p,o);
 }
 
 // ===== חלון בחירת מיקום: בחירה מרשימה ואישור =====
