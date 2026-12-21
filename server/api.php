@@ -8,9 +8,17 @@
  * Diagnostics: run `php api.php diag` on the server (command line only; over HTTP ?diag returns 404).
  */
 declare(strict_types=1);
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
-header('X-Content-Type-Options: nosniff');
+// Hourly collection for one fixed place (Pardes Hanna), started from alerts_cron.php or with: php api.php collect
+// It is the same request the app makes for that place, with the same caches, so a station is still asked at most once in 10 minutes.
+if (PHP_SAPI === 'cli' && (defined('MM_COLLECT') || ($argv[1] ?? '') === 'collect')) {
+  if (!defined('MM_COLLECT')) define('MM_COLLECT', true);
+  $_GET = ['lat' => '32.47', 'lon' => '34.97'];
+}
+if (PHP_SAPI !== 'cli') {
+  header('Content-Type: application/json; charset=utf-8');
+  header('Cache-Control: no-store');
+  header('X-Content-Type-Options: nosniff');
+}
 // Allow the app (hosted on GitHub Pages) to call this endpoint.
 $allowed = ['https://odinelad.github.io'];
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -25,7 +33,9 @@ if (!is_dir($CACHE)) { @mkdir($CACHE, 0700, true); }
 $CACHE_OK = is_dir($CACHE) && is_writable($CACHE);
 if (!$CACHE_OK) { error_log('multimodel: private cache folder missing or not writable: ' . $CACHE); }
 
-function out(array $a, int $code = 200): void { http_response_code($code); echo json_encode($a, JSON_UNESCAPED_UNICODE); exit; }
+function out(array $a, int $code = 200): void {
+  if (defined('MM_COLLECT')) { echo 'collect: ', !empty($a['ok']) ? 'ok, ' . count($a['cands'] ?? []) . ' stations' : 'failed (' . ($a['error'] ?? '') . ')', "\n"; exit; }
+  http_response_code($code); echo json_encode($a, JSON_UNESCAPED_UNICODE); exit; }
 
 if (!function_exists('http_get')) {
   function http_get(string $url, array $headers = [], int $timeout = 8): array {
@@ -145,14 +155,16 @@ function ims_candidates(float $lat, float $lon, string $tok): array {
     } else { $d = $c['v']; }
     $row = $d['data'][0] ?? null;
     if (!is_array($row)) continue;
-    $td = null;
+    $x = []; // the channels used later: temperature, humidity, wind speed, rain
     foreach ((array)($row['channels'] ?? []) as $ch) {
-      if (($ch['name'] ?? '') === 'TD' && (!isset($ch['valid']) || $ch['valid']) && is_numeric($ch['value'] ?? null)) { $td = (float)$ch['value']; break; }
+      $nm = $ch['name'] ?? '';
+      if (in_array($nm, ['TD', 'RH', 'WS', 'Rain'], true) && !isset($x[$nm]) && (!isset($ch['valid']) || $ch['valid']) && is_numeric($ch['value'] ?? null)) $x[$nm] = (float)$ch['value'];
     }
+    $td = $x['TD'] ?? null;
     $ts = strtotime((string)($row['datetime'] ?? ''));
     if ($td === null || !$ts || time() - $ts > 7200) { log_issue('IMS', "station {$s['id']} has no valid recent TD reading"); continue; }
     $out[] = ['source' => 'IMS', 'id' => $s['id'], 'name' => ucwords(strtolower($s['name'])), 'lat' => $s['lat'], 'lon' => $s['lon'],
-              'dist_km' => round($s['d'], 1), 'elev' => $s['elev'], 'coast_km' => $s['coast_km'], 'temp_c' => $td, 'time' => $ts];
+              'dist_km' => round($s['d'], 1), 'elev' => $s['elev'], 'coast_km' => $s['coast_km'], 'temp_c' => $td, 'time' => $ts, '_x' => $x];
   }
   return $out;
 }
@@ -222,18 +234,42 @@ function add_model_temps(array $cands): array {
     for ($x = 0; $x < $n - 1; $x++) if ($T[$x] <= $t && $t <= $T[$x + 1]) { $k = $x; break; }
     if ($k === null) continue;
     $f = ($t - $T[$k]) / max(1, $T[$k + 1] - $T[$k]);
-    $vals = [];
+    $vals = []; $mv = [];
     foreach (explode(',', OM_MODELS) as $m) {
       $a = $h['temperature_2m_' . $m] ?? null;
       if (!is_array($a) || !is_numeric($a[$k] ?? null) || !is_numeric($a[$k + 1] ?? null)) continue;
-      $vals[] = $a[$k] + ($a[$k + 1] - $a[$k]) * $f;
+      $vals[] = $mv[$m] = $a[$k] + ($a[$k + 1] - $a[$k]) * $f;
     }
     if (count($vals) < 2) continue;
+    $cands[$i]['_mv'] = $mv;
     sort($vals); $m = count($vals);
     $cands[$i]['model_c'] = round($m % 2 ? $vals[intdiv($m, 2)] : ($vals[$m / 2 - 1] + $vals[$m / 2]) / 2, 1);
   }
   return $cands;
 }
+
+// ---------- history for testing the station correction ----------
+// Keeps the station readings that were fetched anyway, next to what each model said for the station at that time.
+// Station data only: nothing about the user or the place that was asked for. Outside the web folder, deleted after 120 days.
+// A failure here never affects the answer to the app.
+function obs_history(array $cands): void {
+  try {
+    $dir = dirname(__DIR__, 2) . '/multimodel-data';
+    if (!is_dir($dir) || !is_writable($dir)) return;
+    $db = new PDO('sqlite:' . $dir . '/obs_history.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 2]);
+    $db->exec('CREATE TABLE IF NOT EXISTS obs (id INTEGER, t INTEGER, name TEXT, lat REAL, lon REAL, elev REAL, coast_km REAL,
+      temp REAL, rh REAL, ws REAL, rain REAL, model REAL, models TEXT, PRIMARY KEY (id, t))');
+    $q = $db->prepare('INSERT OR IGNORE INTO obs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
+    foreach ($cands as $c) {
+      if ($c['source'] !== 'IMS' || ($c['model_c'] ?? null) === null) continue;
+      $x = $c['_x'] ?? [];
+      $q->execute([$c['id'], $c['time'], $c['name'], $c['lat'], $c['lon'], $c['elev'], $c['coast_km'], $c['temp_c'], $x['RH'] ?? null, $x['WS'] ?? null,
+        $x['Rain'] ?? null, $c['model_c'], json_encode(array_map(fn($v) => round($v, 1), $c['_mv'] ?? []))]);
+    }
+    if (defined('MM_COLLECT')) $db->prepare('DELETE FROM obs WHERE t < ?')->execute([time() - 120 * 86400]);
+  } catch (Throwable $e) { log_issue('HIST', $e->getMessage()); }
+}
+function drop_private(array $cands): array { foreach ($cands as &$c) unset($c['_x'], $c['_mv']); unset($c); return $cands; }
 
 // ---------- diagnostics (command line only) ----------
 // Run on the server:  php api.php diag     Over HTTP the diagnostics do not exist (404).
@@ -247,7 +283,7 @@ if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === 'diag') {
     if ($IMS_TOKEN !== '') {
       [$c2, , $e2] = http_get('https://api.ims.gov.il/v1/envista/stations/178/data/latest', ['Authorization: ApiToken ' . $IMS_TOKEN]);
       $r['ims_http'] = $c2; if ($e2) $r['ims_error'] = $e2;
-      $r['ims_test_pardes_hanna'] = add_model_temps(ims_candidates(32.47, 34.97, $IMS_TOKEN));
+      $r['ims_test_pardes_hanna'] = drop_private(add_model_temps(ims_candidates(32.47, 34.97, $IMS_TOKEN)));
       $r['user_coast_km_pardes_hanna'] = coast_km(32.47, 34.97);
     }
   }
@@ -390,7 +426,7 @@ $cands = [];
 $inIsrael = $lat >= 29.4 && $lat <= 33.4 && $lon >= 34.2 && $lon <= 35.95;
 if ($inIsrael && $IMS_TOKEN !== '') $cands = ims_candidates($lat, $lon, $IMS_TOKEN);
 if (!$cands) $cands = metar_candidates($lat, $lon);
-if ($cands) $cands = add_model_temps($cands);
+if ($cands) { $cands = add_model_temps($cands); obs_history($cands); $cands = drop_private($cands); }
 // The app chooses among the candidates (it knows the elevation of the user's place from the forecast).
 // The nearest candidate is also returned at the top level for older app versions.
 $v = $cands ? ['ok' => true] + $cands[0] + ['user_coast_km' => coast_km($lat, $lon), 'cands' => $cands] : ['ok' => false, 'error' => 'no_station'];

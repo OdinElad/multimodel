@@ -226,3 +226,9 @@ foreach ($mGroups as $key => $list) {
 }
 $msg = sprintf('run: %d subscribers (%d in Israel, IMS %s), %d due, %d checked, %d failed (retry later), %d sent, %d IMS sent, rain %d cells %d sent, morning %d due %d sent %d failed%s', count($subs), count($subRegion), $imsOk ? 'ok' : 'unavailable', $due, $checked, $failed, $sent, $imsSent, count($rtCells), $rtSent, $mDue, $mSent, $mFailed, $dry ? ' (dry)' : '');
 mm_log($msg); echo $msg, "\n";
+// Once an hour, last: keep the station readings around one fixed place, to test the station correction later (see obs_history in api.php).
+if (!$dry && !$force && !$forceM && !getenv('MM_TEST_HTTP_DIR') && (int)gmdate('i') < 30) {
+  flock($lock, LOCK_UN);
+  define('MM_COLLECT', true);
+  require __DIR__ . '/api.php'; // prints one line and exits
+}
