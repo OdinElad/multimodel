@@ -14,6 +14,9 @@ function http_get(string $u, array $h = [], int $t = 8): array {
     foreach ([[1, 32.39, 34.94], [2, 32.50, 34.95], [3, 31.0, 35.0]] as [$i, $a, $o]) $l[] = ['stationId' => $i, 'name' => "ST $i", 'active' => true, 'location' => ['latitude' => $a, 'longitude' => $o], 'monitors' => [['name' => 'TD', 'active' => true]]];
     return [200, json_encode($l), '']; }
   if (str_contains($u, '/data/latest')) return [200, json_encode(['data' => [['datetime' => date('c', $now), 'channels' => [['name' => 'TD', 'value' => 8.5, 'valid' => true], ['name' => 'WS', 'value' => 1.2, 'valid' => true], ['name' => 'RH', 'value' => 90, 'valid' => false]]]]]), ''];
+  if (str_contains($u, 'previous-runs')) { $b = intdiv(time(), 3600) * 3600 - 180 * 3600; $H = ['time' => array_map(fn($i) => $b + $i * 3600, range(0, 200))];
+    foreach (['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'ukmo_seamless', 'meteofrance_seamless'] as $k => $m) $H["temperature_2m_previous_day1_$m"] = array_fill(0, 201, 11.0 + $k);
+    return [200, json_encode(['hourly' => $H]), '']; }
   if (str_contains($u, '/elevation')) return [200, json_encode(['elevation' => [10, 20, 30]]), ''];
   $d = intdiv(time(), 86400) * 86400 - 86400; $H = ['time' => array_map(fn($i) => $d + $i * 3600, range(0, 72))];
   foreach (['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'ukmo_seamless', 'meteofrance_seamless'] as $k => $m) $H["temperature_2m_$m"] = array_fill(0, 73, 11.0 + $k);
@@ -34,6 +37,13 @@ check "second run within 10 minutes asks nobody" "$(wc -l < "$CALLS")" "$n"
 rm -f "$ROOT"/multimodel-cache/*
 echo '<?php $_GET=["lat"=>"32.47","lon"=>"34.97"];require "api.php";' > app.php; R=$($P app.php)
 check "app answer ok, no private fields" "$(echo "$R" | grep -c '"ok":true')$(echo "$R" | grep -c '"_x"\|"_mv"')" "10"
+# accuracy card: only from the kept readings
+rm -f "$ROOT"/multimodel-cache/*; : > "$CALLS"
+check "card: too few kept hours" "$($P api.php verify IMS:1 | grep -o 'few_hours')" few_hours
+php -r '$d=new PDO("sqlite:".$argv[1]);$q=$d->prepare("INSERT OR IGNORE INTO obs (id,t,temp) VALUES (1,?,10.5)");$h=intdiv(time(),3600)*3600;for($i=1;$i<=160;$i++)$q->execute([$h-$i*3600-600]);' "$ROOT/multimodel-data/obs_history.sqlite"
+V=$($P api.php verify IMS:1)
+check "card: ranked from kept readings" "$(echo "$V" | php -r '$j=json_decode(stream_get_contents(STDIN),true);echo $j["list"][0]["id"],"/",$j["list"][0]["bias"],"/",$j["hours"]>=150?"y":"n";')" "ecmwf_ifs025/0.5/y"
+check "card: no past data asked from IMS" "$(grep -c '/data/' "$CALLS")" 0
 rm -f "$ROOT"/multimodel-cache/*; C=$($P alerts_cron.php 2>&1 || true)
 [ "$(date +%M)" -lt 30 ] && W1=1 || W1=0
 check "cron collects in the first half hour only" "$(echo "$C" | grep -c '^collect: ok')" $W1

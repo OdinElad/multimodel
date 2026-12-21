@@ -299,28 +299,22 @@ if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === 'diag') {
 const VERIFY_DAYS = 7;
 const VERIFY_MIN_HOURS = 118; // about 70% of the 168 hours in 7 days
 function hour_key(int $ts): int { return intdiv($ts, 3600) * 3600; }
-// IMS: 10-minute readings. Keep the reading at minute :00 of every hour. One request per day, past days cached for 8 days.
-function ims_hourly(int $id, string $tok): array {
-  $tz = new DateTimeZone('Asia/Jerusalem'); $out = [];
-  for ($k = VERIFY_DAYS + 1; $k >= 0; $k--) {
-    $day = (new DateTime('now', $tz))->modify("-$k day")->format('Y/m/d');
-    $ck = "ims_day_{$id}_$day"; $c = cache_get($ck, $k === 0 ? 1800 : 8 * 86400);
-    if ($c === null) {
-      [$code, $body, $err] = http_get("https://api.ims.gov.il/v1/envista/stations/$id/data/daily/$day", ['Authorization: ApiToken ' . $tok], 20);
-      if ($code !== 200 && $code !== 204) { log_issue('IMS', "station $id daily $day failed: HTTP $code $err"); continue; }
-      $rows = [];
-      foreach ((array)(json_decode($body, true)['data'] ?? []) as $row) {
-        $ts = strtotime((string)($row['datetime'] ?? ''));
-        if (!$ts || $ts % 3600 !== 0) continue;
-        foreach ((array)($row['channels'] ?? []) as $ch) {
-          if (($ch['name'] ?? '') === 'TD' && (!isset($ch['valid']) || $ch['valid']) && is_numeric($ch['value'] ?? null)) { $rows[$ts] = (float)$ch['value']; break; }
-        }
-      }
-      cache_put($ck, $rows); $c = ['v' => $rows];
+// IMS: only the readings this server kept itself (see obs_history), never past data asked from IMS.
+// Each hour takes the kept reading closest to it, within 25 minutes (same rule as METAR).
+function ims_hourly(int $id): array {
+  $f = dirname(__DIR__, 2) . '/multimodel-data/obs_history.sqlite';
+  if (!is_file($f)) return [];
+  $best = [];
+  try {
+    $db = new PDO('sqlite:' . $f, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 2]);
+    $q = $db->prepare('SELECT t, temp FROM obs WHERE id = ? AND t >= ?');
+    $q->execute([$id, time() - VERIFY_DAYS * 86400 - 3600]);
+    foreach ($q as $r) {
+      $t = (int)$r['t']; $h = hour_key($t + 1800); $d = abs($t - $h);
+      if ($d <= 1500 && (!isset($best[$h]) || $d < $best[$h][0])) $best[$h] = [$d, (float)$r['temp']];
     }
-    foreach ((array)$c['v'] as $ts => $v) $out[(int)$ts] = (float)$v;
-  }
-  return $out;
+  } catch (Throwable $e) { log_issue('HIST', $e->getMessage()); return []; }
+  return array_map(fn($x) => $x[1], $best);
 }
 // METAR: reports usually come at :00 or :50/:20. Each hour takes the report closest to it, within 25 minutes.
 function metar_hourly(string $icao): array {
@@ -364,12 +358,13 @@ function verify_station(string $src, string $id, string $tok): array {
     foreach (ims_stations($tok) as $s) if ((int)$s['id'] === (int)$id) { $st = $s; break; }
     if (!$st) return ['ok' => false, 'error' => 'bad_station'];
     $info = ['name' => ucwords(strtolower($st['name'])), 'lat' => $st['lat'], 'lon' => $st['lon']];
-    $obs = ims_hourly((int)$id, $tok);
+    $obs = ims_hourly((int)$id);
   } elseif ($src === 'METAR') {
     if (!preg_match('/^[A-Z0-9]{4}$/', $id)) return ['ok' => false, 'error' => 'bad_station'];
     $m = metar_hourly($id); $info = $m['info']; $obs = $m['obs'];
     if (!$info) return ['ok' => false, 'error' => 'no_data'];
   } else return ['ok' => false, 'error' => 'bad_station'];
+  if (count($obs) < VERIFY_MIN_HOURS) return ['ok' => false, 'error' => 'few_hours', 'hours' => count($obs)];
   $h = prev_day_forecasts((float)$info['lat'], (float)$info['lon']);
   if (!$h) return ['ok' => false, 'error' => 'no_forecast'];
   $now = time(); $series = [];
