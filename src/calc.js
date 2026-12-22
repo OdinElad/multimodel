@@ -81,6 +81,21 @@ function pickVerifyStation(cands,userCoast,userElev){
   }
   return best;
 }
+// The forecast array must start at the place's own "today". A saved forecast opened the next day, or a page left open over
+// midnight, still starts yesterday: whole past days are dropped (the last one is kept as d.yday for the comparison line).
+// Changes d in place. Returns d, or null when nothing of today is left in it.
+function alignToday(d,nowMs){
+  const H=d&&d.hourly,D=d&&d.daily;if(!H||!D||!Array.isArray(D.time)||!Array.isArray(H.time))return null;
+  const today=new Date(nowMs+(d.utc_offset_seconds||0)*1000).toISOString().slice(0,10);
+  let k=0;while(k<D.time.length&&D.time[k]<today)k++;
+  if(!k)return d;
+  if(k>=D.time.length)return null;
+  const cut=H.time.filter(x=>x.slice(0,10)<today).length,y={};
+  for(const key in H)if(key.startsWith('temperature_2m_')&&Array.isArray(H[key]))y[key]=H[key].slice(Math.max(0,cut-24),cut);
+  for(const key in H)if(Array.isArray(H[key]))H[key]=H[key].slice(cut);
+  for(const key in D)if(Array.isArray(D[key]))D[key]=D[key].slice(k);
+  d.yday=y;return d;
+}
 // Two leaders closer than this (degrees) are shown together instead of crowning one.
 const TIE=0.15;
-if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST,pickVerifyStation,TIE};
+if(typeof module!=='undefined'&&module.exports)module.exports={alignToday,avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST,pickVerifyStation,TIE};

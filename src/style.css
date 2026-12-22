@@ -319,7 +319,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 
 /* 2.5.14: rain count legend, 0/n shown dimmed */
 .dmleg{font-size:12px;color:var(--mut);margin:0 0 4px}
-.dmp .z{opacity:.5}
+.dmp .z{opacity:.75}
 .pill[hidden],#mReset[hidden]{display:none}
 .aq .aqrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0}.aq .aqidx{font-size:12px;color:var(--mut)}
 .aq .aqsub{font-size:12.5px;color:var(--mut);margin:12px 0 6px}.aq .aqpol{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -333,4 +333,52 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .dline .dl3{font-size:13px;margin-top:4px;color:#fcd34d}
 .hero2 .yday{font-size:13px;opacity:.85;margin-top:4px}
 .aq .aqnote{font-size:12px;opacity:.75;margin-top:6px}
-.tgl.off{opacity:.5}
+
+/* 2.6.0: grouped settings with switches */
+.sth{margin:2px 0 2px;font-size:17px;font-weight:700;color:var(--txt)}
+.notifBox,.cardsBox{gap:10px}
+.sgrp{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;overflow:hidden}
+.sgrp summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;cursor:pointer;list-style:none;color:var(--txt);font-size:15.5px;font-weight:600}
+.sgrp summary::-webkit-details-marker{display:none}
+.sgt{flex:1;min-width:0}
+.sgn{flex:none;min-width:40px;text-align:center;padding:2px 9px;border-radius:999px;background:#2f6fd6;color:#fff;font-size:12.5px;font-weight:600;direction:ltr}
+.sgn.z{background:rgba(255,255,255,.16)}
+.sgc{flex:none;width:9px;height:9px;border-inline-end:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s;opacity:.8}
+[dir=rtl] .sgc{transform:translateY(-2px) rotate(-45deg)}
+.sgrp[open] .sgc{transform:translateY(2px) rotate(225deg)}
+[dir=rtl] .sgrp[open] .sgc{transform:translateY(2px) rotate(-225deg)}
+.sgb{border-top:1px solid rgba(255,255,255,.12)}
+.sgh{padding:12px 14px 4px;font-size:15.5px;font-weight:600;color:var(--txt)}
+.swr{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;cursor:pointer;color:var(--txt)}
+.swr+.swr{border-top:1px solid rgba(255,255,255,.08)}
+.swr.main{padding:6px 0}
+.swr.off{opacity:.55;cursor:default}
+.swt{flex:1;min-width:0}
+.swt b{display:block;font-size:15px;font-weight:500;line-height:1.35}
+.swt small{display:block;margin-top:1px}
+.sheet .sw2{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:48px;height:28px;margin:0;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.26);cursor:pointer;transition:background .18s}
+.sheet .sw2::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:inset-inline-start .18s}
+.sheet .sw2:checked{background:#2f80ed}
+.sheet .sw2:checked::after{inset-inline-start:23px}
+.sheet .sw2:disabled{cursor:default}
+.sheet .sw2:focus-visible,.sgrp summary:focus-visible,.btn:focus-visible,.gear:focus-visible,.x:focus-visible,.tab:focus-visible,.day:focus-visible,.dm:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sgrp summary:focus-visible{outline-offset:-3px;border-radius:16px}
+@media (forced-colors:active){.sheet .sw2{border:1px solid ButtonText}.sheet .sw2:checked{background:Highlight;forced-color-adjust:none}}
+@media (prefers-reduced-motion:reduce){.sw2,.sw2::after,.sgc{transition:none!important}}
+.alertsBox small[hidden]{display:none}
+.x{min-width:44px;min-height:44px;margin:-10px 0;color:var(--txt)}
+.fld select,.qh select{font-size:16px;min-height:46px}
+
+/* 2.6.0: main screen */
+.nodt{color:var(--mut);font-size:13px;opacity:.85}
+.dm.nod{grid-template-columns:68px 30px 1fr;cursor:default}
+.day.nod{cursor:default}.day.nod .nodt{grid-column:3/-1}
+.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+.tab{min-height:40px;padding:8px 14px}
+.strip{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+.strip::-webkit-scrollbar{height:6px}.strip::-webkit-scrollbar-track{background:transparent}.strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:3px}
+table.stg th{font-size:12px;color:var(--txt)}
+/* the moon and the sun used to sit behind the name of the app: now between it and the settings button */
+.brand{max-width:calc(100% - 100px);min-width:0}
+.moon{top:22px;width:38px;height:38px;inset-inline-start:auto;inset-inline-end:68px}
+.sky.day .sun{inset-inline-start:auto;inset-inline-end:-38px;top:-42px}

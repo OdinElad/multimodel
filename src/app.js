@@ -37,8 +37,9 @@ const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 
 // המרות תצוגה (כל החישובים נעשים במטרי)
 const cT=c=>U.imp?c*9/5+32:c;
-const fT=c=>c==null?'·':Math.round(cT(c))+'°';
-const fT1=c=>c==null?'·':r1(cT(c))+'°';
+const neg=s=>s[0]==='-'?'\u2066'+s+'\u2069':s; // keeps the minus on the left of the number inside Hebrew and Arabic lines
+const fT=c=>c==null?'·':neg((Math.round(cT(c))||0)+'°');
+const fT1=c=>c==null?'·':neg((r1(cT(c))||0)+'°');
 const fDiff=d=>r1(U.imp?d*9/5:d)+'°';
 const wU=()=>U.imp?'mph':t('kmh');
 const cW=k=>U.imp?k*0.621371:k;
@@ -85,9 +86,13 @@ async function fetchForecast(p){
    `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape,shortwave_radiation,dew_point_2m,snowfall,pressure_msl,cloud_cover`+
    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,weather_code,sunrise,sunset`+
    `&models=${ids}&timezone=auto&forecast_days=7&past_days=1`;
-  const r=await fetch(u);
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  return splitYday(await r.json());
+  // A weak connection must not leave the spinner forever: after 15 seconds the saved forecast is used instead.
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+  try{
+    const r=await fetch(u,{signal:ac.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return splitYday(await r.json());
+  }finally{clearTimeout(tm)}
 }
 
 // מדידה מתחנה (דרך api.php בהוסטינגר).
@@ -193,6 +198,11 @@ function rainLine(P){
   return ['🌧️',title,t('rainMeta',{k:kmax,n:nn,s:fR(sum)})];
 }
 
+// When a saved forecast was fetched, e.g. " (22.12, 18:40)". Empty for copies saved before 2.6.0.
+function savedAt(at){
+  if(!at)return '';
+  try{return ' <bdi>('+esc(new Intl.DateTimeFormat(LOC,{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(at)))+')</bdi>'}catch(e){return ''}
+}
 function render(){
   const {data,place,obs}=state;
   let P=process(data,activeIds());
@@ -238,7 +248,7 @@ function render(){
   const srcName=x=>x==='IMS'?t('imsName'):'NOAA Aviation Weather Center (METAR)';
   const html=`
   ${dateLine(P)}
-  ${state.cached?`<div class="err" style="margin-bottom:14px">${t('cached')}</div>`:''}
+  ${state.cached?`<div class="err" style="margin-bottom:14px">${t('cached')}${savedAt(state.loadedAt)}</div>`:''}
   <section class="card hero2">
     <div class="place">📍 ${esc(place.name)}</div>
     <div class="bigt" dir="ltr">${Math.round(cT(bigT))}<sup>°</sup></div>
@@ -312,10 +322,14 @@ function render(){
     <button class="btn" id="addModel2" style="margin-bottom:10px">${t('mTitle')}</button>
     <div class="models-info">${PA.models.map(m=>`<div class="mi"><b><span class="dot" style="background:${m.color}"></span>${m.flag} ${m.name}</b><span>${mOrg(m)}</span></div>`).join('')}</div>
   </section>`;
+  const openD=[...document.querySelectorAll('#app details.bymodel')].map(x=>x.open),strip=$('#app .strip'),sx=strip?strip.scrollLeft:0;
   $('#app').innerHTML=html;
-  state.P=P;
+  // a quiet refresh keeps what the user opened and where the hour strip was
+  document.querySelectorAll('#app details.bymodel').forEach((x,i)=>{if(openD[i])x.open=true});
+  if(sx&&$('#app .strip'))$('#app .strip').scrollLeft=sx;
+  state.P=P;state.hourKey=H.time[ni];
   $('#openD').onclick=()=>openDays();
-  document.querySelectorAll('.dm').forEach(el=>el.onclick=()=>openDays(+el.dataset.i));$('#openC').onclick=openChart;
+  document.querySelectorAll('.dm:not(.nod)').forEach(el=>asButton(el,()=>openDays(+el.dataset.i)));$('#openC').onclick=openChart;
   drawDays();drawChart();
   $('#addModel').onclick=$('#addModel2').onclick=openModels;
   stP=PA;drawStorm();
@@ -326,7 +340,7 @@ function daysHTML(P){
   const {days,models}=P,one=models.length===1;
   return `
 <div class="days"${dnStyle(days)}>
-      ${days.map((d,i)=>{const a=agree(d);const c=wc(d.code);const snowy=isSnowDay(d);const pct=d.nRain?Math.round(d.rainN/d.nRain*100):0;return `
+      ${days.map((d,i)=>{if(!d.n)return noDay(d,i,'day');const a=agree(d);const c=wc(d.code);const snowy=isSnowDay(d);const pct=d.nRain?Math.round(d.rainN/d.nRain*100):0;return `
       <div class="day" data-i="${i}">
         <div><div class="dn">${dayLabel(d.date,i)}</div><div class="dd">${dmy(d.date)}</div></div>
         <div class="ico">${c[0]}</div>
@@ -343,12 +357,17 @@ function daysHTML(P){
     </div>
 `;
 }
+// A day beyond the range of the chosen models: says so, instead of an empty row with a sun
+function noDay(d,i,cls){
+  return cls==='dm'?`<div class="dm nod"><span class="dmn">${esc(dayShort(d.date,i))}</span><span class="dmi">·</span><span class="nodt">${esc(t('stNoData'))}</span></div>`
+    :`<div class="day nod" data-i="${i}"><div><div class="dn">${dayLabel(d.date,i)}</div><div class="dd">${dmy(d.date)}</div></div><div class="ico">·</div><div class="sum nodt">${esc(t('stNoData'))}</div></div>`;
+}
 // compact week on the main page: one line per day, tap opens the full screen
 function miniDays(P){
   const {days,models}=P,one=models.length===1;
   const anyRain=days.some(d=>d.rainN);
-  const lo=Math.min(...days.map(d=>d.min)),hi=Math.max(...days.map(d=>d.max)),sp=(hi-lo)||1;
-  return `<div class="dmlist">${days.map((d,i)=>{const c=wc(d.code),a=agree(d),snowy=isSnowDay(d);
+  const has=days.filter(d=>d.n),lo=Math.min(...has.map(d=>d.min)),hi=Math.max(...has.map(d=>d.max)),sp=(hi-lo)||1;
+  return `<div class="dmlist">${days.map((d,i)=>{if(!d.n)return noDay(d,i,'dm');const c=wc(d.code),a=agree(d),snowy=isSnowDay(d);
     const pr=one?(d.rainMax>=0.1?(snowy?'❄️':'💧')+' '+fR(d.rainMax):''):(anyRain&&d.nRain?`<span class="${d.rainN?'':'z'}">${snowy?'❄️':'💧'} ${d.rainN}/${d.nRain}</span>`:'');
     return `<div class="dm" data-i="${i}">
       <span class="dmn">${esc(dayShort(d.date,i))}</span>
@@ -358,9 +377,11 @@ function miniDays(P){
       <span class="dmt" dir="ltr"><span class="lo">${fT(d.min)}</span><span class="rng"><i style="left:${Math.round((d.min-lo)/sp*100)}%;right:${Math.round((hi-d.max)/sp*100)}%"></i></span><b>${fT(d.max)}</b></span>
     </div>`}).join('')}</div>`;
 }
-function drawDays(){const P=state.P,el=$('#dBody');if(!P||!el)return;el.innerHTML=daysHTML(P);
-  el.querySelectorAll('.day').forEach(d=>d.addEventListener('click',()=>d.classList.toggle('open')))}
-function openDays(open){drawDays();
+function drawDays(){const P=state.P,el=$('#dBody');if(!P||!el)return;
+  const was=[...el.querySelectorAll('.day.open')].map(x=>x.dataset.i);el.innerHTML=daysHTML(P);
+  was.forEach(i=>{const x=el.querySelector(`.day[data-i="${i}"]:not(.nod)`);if(x)x.classList.add('open')});
+  el.querySelectorAll('.day:not(.nod)').forEach(d=>asButton(d,()=>d.setAttribute('aria-expanded',d.classList.toggle('open')?'true':'false'),{'aria-expanded':d.classList.contains('open')?'true':'false'}))}
+function openDays(open){document.querySelectorAll('#dBody .day.open').forEach(x=>x.classList.remove('open'));drawDays();
   if(open!=null){const d=$('#dBody').querySelector(`.day[data-i="${open}"]`);if(d){d.classList.add('open');setTimeout(()=>d.scrollIntoView({block:'nearest'}),50)}}
 $('#ovD').classList.add('show');lockBg()}
 function closeDays(){$('#ovD').classList.remove('show');lockBg()}
@@ -368,7 +389,7 @@ state.chartOff=new Set(load('mm_chart_off')||[]);
 function drawChart(){
   const P=state.P,el=$('#cBody');if(!P||!el)return;
   const on=P.models.filter(m=>!state.chartOff.has(m.id)),Q={...P,models:on.length?on:P.models};
-  const bst=bestId();
+  const bst=starId();
   el.innerHTML=`<div class="tabs">${[['temp','tabTemp'],['rain','tabRain'],['gust','tabGust']].map(([k,l])=>`<button class="tab ${state.tab===k?'on':''}" data-t="${k}">${t(l)}</button>`).join('')}</div>
     <p class="sub" style="margin:4px 0 0">${t('chartFilter')}</p>
     <div class="cfilter">${P.models.map(m=>`<button class="cf${state.chartOff.has(m.id)?' off':''}" data-m="${m.id}"><i class="dot" style="background:${m.color}"></i>${m.id===bst?'⭐ ':''}${m.name}</button>`).join('')}
@@ -386,6 +407,8 @@ function wireSheets(){
   $('#closeC').onclick=closeChart;$('#ovC').addEventListener('click',e=>{if(e.target.id==='ovC')closeChart()});
 }
 
+// The ranking is about temperature only, so the star is shown on the temperature tab and not on rain or wind.
+const starId=()=>state.tab==='temp'?bestId():null;
 function seriesRaw(P,m){const k=state.tab==='temp'?'temperature_2m':state.tab==='rain'?'precipitation':'wind_gusts_10m';return pick(P.H,k,m.id)||[]}
 const conv=v=>v==null?null:state.tab==='temp'?cT(v):state.tab==='rain'?cR(v):cW(v);
 
@@ -407,7 +430,7 @@ function chart(P,big){
   g+=`<line x1="${x(P.ni)}" x2="${x(P.ni)}" y1="${pt}" y2="${Hh-pb}" stroke="#4f9cf9" stroke-width="1.5"/><text x="${x(P.ni)}" y="${pt+9}" fill="#4f9cf9" font-size="10" text-anchor="middle">${t('now')}</text>`;
   const path=a=>{let d='',on=false;a.forEach((v,i)=>{if(v==null){on=false;return}d+=(on?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);on=true});return d};
   if(state.tab==='rain'){const bw=(W-pl-pr)/N;mean.forEach((v,i)=>{if(v&&v>cR(0.05))g+=`<rect x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" fill="#3b82f655"/>`})}
-  const bst=bestId(),hl=bst&&P.models.length>1&&P.models.some(m=>m.id===bst);
+  const bst=starId(),hl=bst&&P.models.length>1&&P.models.some(m=>m.id===bst);
   P.models.forEach((m,k)=>{if(m.id!==bst||!hl)g+=`<path d="${path(all[k])}" fill="none" stroke="${m.color}" stroke-width="${hl?1.3:1.6}" opacity="${hl?.55:.85}"/>`});
   if(hl){const k=P.models.findIndex(m=>m.id===bst);g+=`<path d="${path(all[k])}" fill="none" stroke="${P.models[k].color}" stroke-width="3.2"/>`}
   if(P.models.length>1)g+=`<path d="${path(mean)}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/>`;
@@ -427,7 +450,7 @@ function tiles(P,nowW){
   if(hum!=null)out.push(tile('💧',t('humid'),Math.round(hum)+'%'));
   out.push(tile('💨',t('wind'),fW(nowW),gust!=null?t('gustsUp',{v:fW(gust)}):''));
   if(uv!=null)out.push(tile('🔆',t('uvL'),Math.round(uv),uvW));
-  if(sr&&ss&&!cardOn('date'))out.push(tile('🌅',t('sunL'),`<span dir="ltr" style="font-size:18px;white-space:nowrap">${sr.slice(11,16)} · ${ss.slice(11,16)}</span>`,''));
+  if(sr&&ss&&!cardOn('date'))out.push(tile('🌅',t('sunL'),`<span dir="ltr" style="font-size:18px;white-space:nowrap">${fmtH(sr)} · ${fmtH(ss)}</span>`,''));
   return `<section class="card"><div class="tiles">${out.join('')}</div></section>`;
 }
 // Friendly strip: one card per 4 hours, median of all models
@@ -456,7 +479,7 @@ function hourly(P){
     const lbl=tm.endsWith('T00:00')?`<b>${esc(dayShort(tm.slice(0,10),Math.floor(i/24)))}</b> ${fmtH(tm)}`:fmtH(tm);
     rows.push(`<tr><td class="l">${lbl}</td>${raw.map(a=>`<td ${hot(a)}>${fmt(a)}</td>`).join('')}${P.models.length>1?`<td class="cons">${fmt(mean)}</td>`:''}</tr>`);
   }
-  return `<table${P.models.length<=3?' style="min-width:0"':''}><tr><th class="l">${t('hourH')}</th>${P.models.map(m=>`<th${m.id===bestId()?' style="color:#fff"':''}><span class="dot" style="background:${m.color}"></span> ${m.id===bestId()&&P.models.length>1?'⭐ ':''}${m.name}</th>`).join('')}${P.models.length>1?`<th>${t('mean')}</th>`:''}</tr>${rows.join('')}</table>`;
+  return `<table${P.models.length<=3?' style="min-width:0"':''}><tr><th class="l">${t('hourH')}</th>${P.models.map(m=>`<th${m.id===starId()?' style="color:#fff"':''}><span class="dot" style="background:${m.color}"></span> ${m.id===starId()&&P.models.length>1?'⭐ ':''}${m.name}</th>`).join('')}${P.models.length>1?`<th>${t('mean')}</th>`:''}</tr>${rows.join('')}</table>`;
 }
 
 // ===== Which model was most accurate here: day-ahead forecasts vs. what a nearby station measured (last 7 days) =====
@@ -558,8 +581,9 @@ async function loadAir(p){
 }
 async function loadSkill(p,obs){
   const s=await fetchSkill(p,obs);
+  if(state.place!==p)return; // the place changed meanwhile: the ranking belongs to the previous one
   state.skill=s;
-  if(state.place===p&&state.data)render();
+  if(state.data)render();
 }
 
 // ===== מיקום =====
@@ -684,33 +708,74 @@ function hideBanner(){$('#banner').hidden=true}
 async function go(p){
   state.place=p;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;store('mm_place',p);setLocUI(p);
   $('#app').innerHTML=`<div class="loading"><div class="spin"></div>${t('loading')}</div>`;
+  await loadPlace(p,false);
+}
+// quiet: refresh what is on the screen without a spinner; if it fails, the forecast that is already shown stays.
+let loadSeq=0,loading=false;
+async function loadPlace(p,quiet){
+  const my=++loadSeq,mine=()=>my===loadSeq&&state.place===p; // a slower answer for an earlier place (or load) is ignored
+  loading=true;
   const obsP=fetchObs(p);if(cardOn('air'))loadAir(p);else state.air=null;
   try{
-    state.data=await fetchForecast(p);
-    store('mm_last',{lat:p.lat,lon:p.lon,data:state.data});
+    const d=alignToday(await fetchForecast(p),Date.now());
+    if(!mine())return;
+    if(!d)throw new Error('no data for today');
+    state.data=d;state.cached=false;state.loadedAt=Date.now();
+    store('mm_last',{lat:p.lat,lon:p.lon,at:state.loadedAt,data:d});
   }catch(e){
-    const last=load('mm_last');
-    if(last&&km(last.lat,last.lon,p.lat,p.lon)<2){state.data=last.data;state.cached=true}
-    else{$('#app').innerHTML=`<div class="err"><b>${t('loadErr')}</b><br>${t('checkNet')}</div>`;return}
-  }
+    if(!mine())return;
+    if(!quiet||!state.data){
+      const last=load('mm_last'),d=last&&km(last.lat,last.lon,p.lat,p.lon)<2?alignToday(last.data,Date.now()):null;
+      if(!d){showLoadErr(p);return}
+      state.data=d;state.loadedAt=last.at||0;
+    }else if(!alignToday(state.data,Date.now())){showLoadErr(p);return}
+    state.cached=true;
+  }finally{if(my===loadSeq)loading=false}
   render();
   alertsSync();
   const o=await obsP;
-  if(state.place!==p)return;
-  if(o){state.obs=o;render()}
+  if(!mine())return;
+  if(o||quiet){state.obs=o;render()}
   loadSkill(p,o);
 }
+function showLoadErr(p){
+  state.data=null;
+  $('#app').innerHTML=`<div class="err"><b>${t('loadErr')}</b><br>${t('checkNet')}<br><button class="btn pri" id="reload" style="margin-top:12px">${t('locRetry')}</button></div>`;
+  $('#reload').onclick=()=>go(p);
+}
+// The page can stay open for hours (or come back from the background): refresh when the data is older than 15 minutes,
+// and redraw when the local hour or day has changed, so "now" and "today" are always the real ones.
+const FRESH_MS=15*60e3;
+function keepFresh(){
+  const p=state.place;if(document.hidden||!p||loading)return;
+  if(!state.data)return;
+  if(Date.now()-(state.loadedAt||0)>FRESH_MS){loadPlace(p,true);return}
+  const h=new Date(Date.now()+state.data.utc_offset_seconds*1000).toISOString().slice(0,13);
+  if(state.hourKey&&state.hourKey.slice(0,13)!==h&&alignToday(state.data,Date.now()))render();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(keepFresh,400)}); // after recheckLoc, which may switch place
+setInterval(keepFresh,60e3);
+addEventListener('online',()=>{const p=state.place;if(!p||loading)return;if(!state.data)go(p);else if(state.cached)loadPlace(p,true)});
 
 // ===== חלון בחירת מיקום: בחירה מרשימה ואישור =====
+// A clickable row that also works with a keyboard and a screen reader
+function asButton(el,fn,attrs){
+  el.setAttribute('role','button');el.tabIndex=0;for(const k in attrs||{})el.setAttribute(k,attrs[k]);
+  el.onclick=fn;el.onkeydown=e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fn()}};
+}
 let results=[],selected=null,active=-1,tmr,qid=0;
 function lockBg(){document.documentElement.classList.toggle('lock',!!document.querySelector('.ov.show'));syncBack()}
 // Back button: every open screen gets a history entry, so Android "back" closes the screen instead of leaving the app
-var ovStack=[],ovDepth=0,ovSkip=0;
+var ovStack=[],ovDepth=0,ovSkip=0,ovFrom={};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!ovStack.length)return;const o=document.getElementById(ovStack[ovStack.length-1]),x=o&&o.querySelector('.x');if(x)x.click()});
 if(history.state&&history.state.mmov)history.replaceState(null,'',location.href);
 function syncBack(){
   const open=[...document.querySelectorAll('.ov.show')].map(e=>e.id);
   ovStack=ovStack.filter(id=>open.includes(id));
-  open.forEach(id=>{if(!ovStack.includes(id)){ovStack.push(id);history.pushState({mmov:1},'',location.href);ovDepth++}});
+  open.forEach(id=>{if(!ovStack.includes(id)){ovStack.push(id);history.pushState({mmov:1},'',location.href);ovDepth++;
+    // keyboard and screen reader: focus moves into the screen that opened, and back when it closes
+    const e=document.getElementById(id),x=e.querySelector('.x');ovFrom[id]=document.activeElement;if(x&&!e.contains(document.activeElement))x.focus({preventScroll:true})}});
+  for(const id in ovFrom)if(!open.includes(id)){const f=ovFrom[id];delete ovFrom[id];if(f&&f.isConnected&&f!==document.body)f.focus({preventScroll:true})}
   const extra=ovDepth-ovStack.length;
   if(extra>0){ovDepth-=extra;ovSkip++;history.go(-extra)}
 }
@@ -781,9 +846,28 @@ function b64uToU8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.
 function alertsMsg(txt,err){const m=$('#alertsMsg');if(!m)return;m.textContent=txt||'';m.classList.toggle('err',!!err)}
 async function postSub(body){const r=await fetch(SUB_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
 async function currentSub(){if(!pushOK())return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+// Alerts have their own place. It follows the phone's position and small moves, but looking at a far place picked by hand
+// does not silently move the alerts there: the user is asked once per place.
+const ALERT_NEAR_KM=30;
+function alertPlace(){const a=load('mm_alert_place');return a&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)?a:null}
+function setAlertPlace(p){
+  let tz='UTC';try{tz=(state.place===p&&state.data&&state.data.timezone)||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){}
+  const a={name:p.name,lat:q2(p.lat),lon:q2(p.lon),tz};store('mm_alert_place',a);return a;
+}
+function alertPlaceFor(p){ // the place the alerts are for now, given the place on the screen; asks when it is far from it
+  const a=alertPlace();
+  if(!a||p.auto||km(a.lat,a.lon,p.lat,p.lon)<ALERT_NEAR_KM)return setAlertPlace(p);
+  const key=q2(p.lat)+','+q2(p.lon);
+  if(load('mm_alert_no')!==key&&$('#banner').hidden){
+    showBanner(`<div class="txt">${t('alertMoveQ',{p:esc(p.name),o:esc(a.name)})}</div><button class="btn" id="bAN">${t('notNow')}</button><button class="btn pri" id="bAY">${t('yesBtn')}</button>`);
+    $('#bAN').onclick=()=>{store('mm_alert_no',key);hideBanner()};
+    $('#bAY').onclick=()=>{hideBanner();if(state.place===p){setAlertPlace(p);alertsSync(true)}};
+  }
+  return a;
+}
 async function sendSub(sub){
-  const p=state.place;if(!p||!sub)return false;
-  let tz='UTC';try{tz=(state.data&&state.data.timezone)||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){}
+  const p=alertPlace()||(state.place&&setAlertPlace(state.place));if(!p||!sub)return false;
+  const tz=p.tz||'UTC';
   const j=await postSub({action:'subscribe',subscription:sub.toJSON(),lat:q2(p.lat),lon:q2(p.lon),name:p.name,lang:LANG,imperial:U.imp,tz,...notifPrefs()});
   if(j&&j.ok){store('mm_alerts_sync',{sig:syncSig(p),at:Date.now()});return true}
   return false;
@@ -799,6 +883,7 @@ async function alertsEnable(){
   if(perm!=='granted'){if(IN_APP)showBlocked();else alertsMsg(t('alertsDenied'),1);return false}
   try{
     const reg=await navigator.serviceWorker.ready;
+    if(state.place&&!load('mm_alerts'))setAlertPlace(state.place); // turned on now: for the place on the screen
     let sub=await reg.pushManager.getSubscription();
     if(!sub){const k=await (await fetch(SUB_API+'?key=1')).json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(k.key)})}
     if(!(await sendSub(sub)))throw new Error('server');
@@ -834,8 +919,8 @@ async function alertsPending(){ // on startup: finish a deletion that failed ear
   }catch(e){}
 }
 async function alertsSync(force){ // update location, language and units on the server when they changed, and at most once every 7 days otherwise (keeps the subscription from expiring)
-  if(!load('mm_alerts'))return;
-  const p=state.place;if(!p)return;
+  if(!load('mm_alerts')||!state.place)return;
+  const p=alertPlaceFor(state.place);
   const last=load('mm_alerts_sync');
   if(!force&&last&&last.sig===syncSig(p)&&Date.now()-last.at<7*864e5)return;
   try{const sub=await currentSub();if(sub)await sendSub(sub)}catch(e){}
@@ -863,7 +948,7 @@ async function sendTest(fresh){
       if(!(await alertsEnable()))return;
       sub=await currentSub();j=sub?await postSub({action:'test',endpoint:sub.endpoint,retry:1}).catch(()=>null):null;
     }
-    if(j&&j.ok){alertsMsg(t(fresh?'aOnSent':'aSent',{p:state.place?state.place.name:''}));askArrived();lockTest()}
+    if(j&&j.ok){alertsMsg(t(fresh?'aOnSent':'aSent',{p:(alertPlace()||state.place||{}).name||''}));askArrived();lockTest()}
     else if(j&&j.error==='too_soon'){alertsMsg(t('aSent'));askArrived();lockTest()} // a test went out less than a minute ago: no error, just wait for it
     else alertsMsg(t('aFail')+(j&&j.status?` (${j.status})`:''),1);
   }catch(e){alertsMsg(t('aFail'),1)}
@@ -903,7 +988,7 @@ function alertsUI(){
   const on=!!load('mm_alerts')&&pushOK()&&Notification.permission==='granted';const tg=$('#alertsTgl');if(!tg)return;
   tg.checked=on&&!NP_BLOCKED;$('#alertsTest').hidden=!on||NP_BLOCKED;const f=$('#alertsFix');if(f)f.hidden=true;
   if(NP_BLOCKED&&load('mm_alerts')){showBlocked();return}
-  if(on&&state.place)alertsMsg(t('alertsOn',{p:state.place.name}));else if(!pushOK())alertsMsg(t('alertsUnsupported'),1);else alertsMsg('');
+  if(on&&state.place)alertsMsg(t('alertsOn',{p:(alertPlace()||state.place).name}));else if(!pushOK())alertsMsg(t('alertsUnsupported'),1);else alertsMsg('');
   notifUI();
 }
 
@@ -952,7 +1037,6 @@ function wire(){
       active=(active+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length;
       opts.forEach((o,i)=>o.classList.toggle('act',i===active));opts[active].scrollIntoView({block:'nearest'})}
     if(e.key==='Enter'){e.preventDefault();if(selected)return confirmSel();if(opts.length){selected=results[active>=0?+opts[active].dataset.i:+opts[0].dataset.i];$('#q').blur();confirmSel()}}
-    if(e.key==='Escape')closePicker();
   });
   // A tap on a place switches at once, with no extra confirm step: on phones the confirm bar could sit under the keyboard.
   const pickNow=i=>{selected=results[i];if(!selected)return;$('#q').blur();confirmSel()};
@@ -1032,10 +1116,12 @@ async function init(){
   try{
     const c=await getPos();
     const name=await reverseName(c.latitude,c.longitude);
+    if(state.place)return; // a place was picked by hand while the phone was still looking
     go({name,lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2),auto:true});
     showBanner(`<div class="txt">${t('detectedQ',{p:esc(name)})}</div><button class="btn" id="bChg">${t('otherPlace')}</button><button class="btn pri" id="bOk">${t('yesBtn')}</button>`);
     $('#bOk').onclick=hideBanner;$('#bChg').onclick=()=>{hideBanner();openPicker()};
   }catch(e){
+    if(state.place)return;
     setLocUI(null);
     $('#app').innerHTML=`<div class="card" style="text-align:center"><div style="font-size:34px">📍</div><b>${t('cantLocate')}</b><p class="sub" style="margin:6px 0 12px">${e&&e.code===1?t('permShort'):t('geoNA')} ${t('pickFromList')}</p><button class="btn pri" id="pick">${t('pickTitle')}</button></div>`;
     $('#pick').onclick=openPicker;

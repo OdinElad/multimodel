@@ -196,30 +196,50 @@ function practical(P){return insights(P).map(r=>[r.icon,r.label,r.lvl,r.word,r.t
 
 // ===== Settings: what to show, and which notifications =====
 function hh(h){return U.imp?((h%12)||12)+(h<12?' AM':' PM'):String(h).padStart(2,'0')+':00'}
+// Groups of the settings screen (Elad, 16.12.2026: grouped, closed by default). A ready id that is in no group still shows, under "More".
+const stOpen=new Set();
+function groupsOf(groups,ids){const out=Object.entries(groups).map(([g,a])=>[g,a.filter(id=>ids.includes(id))]),seen=out.flatMap(x=>x[1]),rest=ids.filter(id=>!seen.includes(id));
+  if(rest.length)out.push(['other',rest]);return out.filter(x=>x[1].length)}
+// One switch row: name, a short line under it, and the switch at the end of the line
+function swRow(attr,id,on,name,desc,dis){return `<label class="swr${dis?' off':''}"><span class="swt"><b>${esc(name)}</b>${desc?`<small>${esc(desc)}</small>`:''}</span><input type="checkbox" role="switch" class="sw2" ${attr}="${id}"${on?' checked':''}${dis?' disabled':''}></label>`}
+function grpBox(key,title,rows){return `<details class="sgrp" data-grp="${key}"${stOpen.has(key)?' open':''}><summary><span class="sgt">${esc(title)}</span><span class="sgn"></span><span class="sgc" aria-hidden="true"></span></summary><div class="sgb">${rows}</div></details>`}
+// The "3/5" next to the title of each group follows the switches without rebuilding the list
+function grpCount(box){box.querySelectorAll('details.sgrp').forEach(d=>{const a=[...d.querySelectorAll('input')],k=a.filter(x=>x.checked).length,e=d.querySelector('.sgn');
+  e.textContent=k+'/'+a.length;e.classList.toggle('z',!k);e.setAttribute('role','img');e.setAttribute('aria-label',t('gCount',{k,n:a.length}))})}
+function grpWire(box){box.querySelectorAll('details.sgrp').forEach(d=>d.ontoggle=()=>{d.open?stOpen.add(d.dataset.grp):stOpen.delete(d.dataset.grp)});grpCount(box)}
+
 function dayUI(){
   const box=$('#cardsBox');if(!box)return;
-  const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle',date:'cd_date',hebdate:'cd_heb',yday:'cd_yday',hike:'cq_hike',drive:'cq_drive',wear:'cq_wear',carwash:'cq_carwash',frost:'cq_frost',pressure:'cq_pressure',sky:'cq_sky',mosquito:'cq_mosquito'};
-  box.innerHTML=`<div class="stitle">${t('cardsTitle')}</div>`+cardIds().map(id=>
-    `<label class="tgl"><input type="checkbox" data-card="${id}"${cardOn(id)?' checked':''}><span>${esc(t(lab[id]||id))}</span></label>`).join('');
-  box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);if(el.dataset.card==='air'&&el.checked&&!state.air&&state.place)loadAir(state.place);if(state.data)render()});
+  box.innerHTML=`<h4 class="sth">${esc(t('st_screen'))}</h4>`+groupsOf(RULES.card_groups,cardIds()).map(([g,ids])=>
+    grpBox('c_'+g,t('g_'+g),ids.map(id=>swRow('data-card',id,cardOn(id),t('s_'+id),t('sd_'+id))).join(''))).join('');
+  box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);grpCount(box);if(el.dataset.card==='air'&&el.checked&&!state.air&&state.place)loadAir(state.place);if(state.data)render()});
+  grpWire(box);
 }
+// Quiet hours: when they cover only the evening and the night, nothing is sent at all in them (Elad: "no notifications between 22:00 and 07:00").
+// Hours in the middle of the day hold back only what is happening right now, so that is what the line says then.
+function quietText(q){const inQ=h=>q.f<q.t?h>=q.f&&h<q.t:q.f>q.t?h>=q.f||h<q.t:false;
+  if(q.f===q.t)return '';for(let h=RULES.summary.morn.hour;h<=RULES.summary.eve.retry_hour;h++)if(inQ(h))return t('quietSub');
+  return t('quietLine',{a:hh(q.f),b:hh(q.t)})}
 function notifUI(){
   const box=$('#notifBox');if(!box)return;
-  const on=$('#alertsTgl')&&$('#alertsTgl').checked;box.hidden=!on;if(!on)return;
+  const on=$('#alertsTgl')&&$('#alertsTgl').checked;box.hidden=!on;const sb=$('#alertsSub');if(sb)sb.hidden=on;if(!on)return;
   const q=quietHours(),opts=v=>Array.from({length:24},(_,h)=>`<option value="${h}"${h===v?' selected':''}>${hh(h)}</option>`).join('');
-  const tp=topicIds();
-  box.innerHTML=`<label class="tgl"><input type="checkbox" data-sum="eve"${sumOn('eve')?' checked':''}><span>${t('sumEve',{h:hh(RULES.summary.eve.hour)})}</span></label>
-    <label class="tgl"><input type="checkbox" data-sum="morn"${sumOn('morn')?' checked':''}><span>${t('sumMorn',{h:hh(RULES.summary.morn.hour)})}</span></label>
-    <small>${t('sumSub')}</small>
-    ${tp.length?`<div class="stitle">${t('topicsTitle')}</div>`+tp.map(id=>{const sub=id==='rain_heavy'&&topicsChosen().includes('rain_start');
-      return `<label class="tgl${sub?' off':''}"><input type="checkbox" data-topic="${id}"${sub||topicsChosen().includes(id)?' checked':''}${sub?' disabled':''}><span>${esc(t('tp_'+id))}</span></label>`}).join('')+`<small>${t('topicsSub')}</small><small>${t('safetyNote')}</small>`:''}
-    <div class="stitle">${t('quietL')}</div>
-    <div class="qh"><select id="qF" aria-label="${esc(t('quietL'))}">${opts(q.f)}</select><span>${t('quietTo')}</span><select id="qT" aria-label="${esc(t('quietL'))}">${opts(q.t)}</select></div>
-    <small>${t('quietSub')}</small>`;
+  const chosen=topicsChosen(),row=id=>{const sub=id==='rain_heavy'&&chosen.includes('rain_start');return swRow('data-topic',id,sub||chosen.includes(id),t('n_'+id),t('nd_'+id),sub)};
+  const tg=Object.fromEntries(groupsOf(RULES.topic_groups,topicIds())),grp=(g,ti)=>tg[g]?grpBox('t_'+g,t(ti),tg[g].map(row).join('')):'';
+  const S=RULES.summary;
+  box.innerHTML=`<small class="alw">${esc(t('safetyAlways'))}</small>
+    ${grp('now','n_now')}${tg.now?`<small>${esc(t('imsRain'))}</small>`:''}
+    <div class="sgrp flat"><div class="sgh">${esc(t('n_day'))}</div>${swRow('data-sum','eve',sumOn('eve'),t('n_eve'),t('nd_eve',{h:hh(S.eve.hour)}))}${swRow('data-sum','morn',sumOn('morn'),t('n_morn'),t('nd_morn',{h:hh(S.morn.hour)}))}</div>
+    ${grp('in','n_in')}${grp('other','g_other')}
+    <div class="stitle" id="qL">${esc(t('quietL'))}</div>
+    <div class="qh"><select id="qF" aria-labelledby="qL">${opts(q.f)}</select><span>${t('quietTo')}</span><select id="qT" aria-labelledby="qL">${opts(q.t)}</select></div>
+    <small id="qS">${esc(quietText(q))}</small>`;
   const changed=()=>alertsSync(true);
   box.querySelectorAll('[data-sum]').forEach(el=>el.onchange=()=>{setSum(el.dataset.sum,el.checked);changed()});
   // Heavy rain is already sent to whoever gets every rain start: shown checked and greyed out while "rain starting" is on (Elad, 15.12.2026)
-  box.querySelectorAll('[data-topic]').forEach(el=>el.onchange=()=>{setTopic(el.dataset.topic,el.checked);if(el.dataset.topic==='rain_start'){if(!el.checked)setTopic('rain_heavy',true);notifUI()}changed()});
-  const qs=()=>{store('mm_quiet',{f:+$('#qF').value,t:+$('#qT').value});changed()};
+  box.querySelectorAll('[data-topic]').forEach(el=>el.onchange=()=>{setTopic(el.dataset.topic,el.checked);grpCount(box);
+    if(el.dataset.topic==='rain_start'){if(!el.checked)setTopic('rain_heavy',true);notifUI();const n=box.querySelector('[data-topic="rain_start"]');if(n)n.focus()}changed()});
+  const qs=()=>{const v={f:+$('#qF').value,t:+$('#qT').value};store('mm_quiet',v);$('#qS').textContent=quietText(v);changed()};
   $('#qF').onchange=qs;$('#qT').onchange=qs;
+  grpWire(box);
 }
