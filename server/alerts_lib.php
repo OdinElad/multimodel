@@ -585,7 +585,7 @@ function mm_ttl(array $s, int $max, DateTime $now): int {
  */
 function mm_push(array $s, string $title, string $body, string $tag, int $ttl = 43200, bool $urgent = false): int {
   $rq = mm_rules()['quiet'] ?? ['from' => 22, 'to' => 7];
-  $q = [(int)($s['qf'] ?? $rq['from']), (int)($s['qt'] ?? $rq['to'])];
+  $q = $tag === 'mm-test' ? null : [(int)($s['qf'] ?? $rq['from']), (int)($s['qt'] ?? $rq['to'])]; // the test must be heard at any hour
   $payload = json_encode(['title' => $title, 'body' => $body, 'tag' => $tag, 'url' => mm_app_url(), 'q' => $q], JSON_UNESCAPED_UNICODE);
   // Web Push allows about 4 KB of encrypted payload: stay well below it. Shorten the body if needed, otherwise do not send.
   if (strlen($payload) >= 3000) {

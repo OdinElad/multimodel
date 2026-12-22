@@ -85,7 +85,9 @@ async function rdLoad(first){
   const last=L.filter(f=>f.k==='m').pop();last.img=have[last.f]||await rdImg(last.f);
   if(run!==rd.run||!rdOpen())return;
   if(first&&last.img){rd.fr=[last];rd.now=rd.i=0;$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdSlider();rdShow(0);rdNote()}
-  await Promise.all(L.map(async f=>{if(!f.img)f.img=have[f.f]||(f===last?null:await rdImg(f.f))}));
+  // Four at a time, from now backwards and then the forecast, so a cold server is not asked for everything at once
+  const todo=[...L.filter(f=>f.k==='m').reverse(),...L.filter(f=>f.k==='f')].filter(f=>!f.img&&f!==last&&!(f.img=have[f.f]));
+  await Promise.all([0,1,2,3].map(async()=>{let f;while(run===rd.run&&rdOpen()&&(f=todo.shift()))f.img=await rdImg(f.f)}));
   if(run!==rd.run||!rdOpen())return;
   const cur=rd.fr[rd.i],atNow=rd.i===rd.now,ok=L.filter(f=>f.img);if(!ok.some(f=>f.k==='m'))return fail();
   rd.fr=ok;rd.now=ok.map(f=>f.k).lastIndexOf('m');$('#rdErr').hidden=true;$('#rdBox').hidden=false;
@@ -94,7 +96,8 @@ async function rdLoad(first){
 }
 function rdSlider(){const s=$('#rdSl'),n=rd.fr.length-1;s.max=Math.max(1,n);s.disabled=n<1;s.style.setProperty('--p',(n>0?rd.now/n*100:100)+'%')}
 function openRadar(){
-  if(!radarHere(state.place))return;rd={fr:[],i:0,now:0,z:1,play:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
+  if(!radarHere(state.place))return;clearInterval(rd.poll);clearTimeout(rd.tm); // left running when Android's back button closed the screen
+  rd={fr:[],i:0,now:0,z:1,play:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
   $('#rBody').innerHTML=`<div id="rdErr" hidden><p class="hint">${esc(t('rdFail'))}</p><button class="btn" id="rdAgain" style="width:100%">${esc(t('locRetry'))}</button></div>
     <div id="rdBox"><div class="rdm"><canvas id="rdMap" role="img" aria-label="${esc(t('rdTitle'))}"></canvas><div class="rdz" role="group" aria-label="${esc(t('rdZoom'))}"><button id="rdP" aria-label="+">+</button><button id="rdM" aria-label="−">−</button></div></div>
     <div class="rdt"><b id="rdClock">&nbsp;</b><span id="rdAgo"></span></div>

@@ -581,12 +581,13 @@ function airCard(){
 async function loadAir(p){
   const d=await fetchAir(p);
   if(state.place!==p)return;
+  if(!d&&state.air)return; // a failed refresh keeps what is shown
   state.air=d;if(d&&state.data)render();
 }
 async function loadSkill(p,obs){
   const s=await fetchSkill(p,obs);
   if(state.place!==p)return; // the place changed meanwhile: the ranking belongs to the previous one
-  state.skill=s;
+  state.skill=s||state.skill||null;
   if(state.data)render();
 }
 
@@ -710,7 +711,7 @@ function showBanner(html){const b=$('#banner');b.innerHTML=html;b.hidden=false}
 function hideBanner(){$('#banner').hidden=true}
 
 async function go(p){
-  state.place=p;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;store('mm_place',p);setLocUI(p);
+  state.place=p;state.data=null;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;store('mm_place',p);setLocUI(p);
   $('#app').innerHTML=`<div class="loading"><div class="spin"></div>${t('loading')}</div>`;
   await loadPlace(p,false);
 }
@@ -718,7 +719,7 @@ async function go(p){
 let loadSeq=0,loading=false;
 async function loadPlace(p,quiet){
   const my=++loadSeq,mine=()=>my===loadSeq&&state.place===p; // a slower answer for an earlier place (or load) is ignored
-  loading=true;
+  loading=true;state.triedAt=Date.now();
   const obsP=fetchObs(p);if(cardOn('air'))loadAir(p);else state.air=null;
   try{
     const d=alignToday(await fetchForecast(p),Date.now());
@@ -739,8 +740,11 @@ async function loadPlace(p,quiet){
   alertsSync();
   const o=await obsP;
   if(!mine())return;
-  if(o||quiet){state.obs=o;render()}
-  loadSkill(p,o);
+  // one failed answer during a quiet refresh does not take the station away: its last reading stays until it is 2 hours old
+  const keep=!o&&quiet&&state.obs?state.obs.cands.map(c=>({...c,age:Math.max(0,Math.round((Date.now()/1000-c.time)/60))})).filter(c=>c.age<=120):[];
+  const ob=o||(keep.length?{...state.obs,cands:keep}:null);
+  if(ob||quiet){state.obs=ob;render()}
+  loadSkill(p,ob);
 }
 function showLoadErr(p){
   state.data=null;
@@ -753,7 +757,8 @@ const FRESH_MS=15*60e3;
 function keepFresh(){
   const p=state.place;if(document.hidden||!p||loading)return;
   if(!state.data)return;
-  if(Date.now()-(state.loadedAt||0)>FRESH_MS){loadPlace(p,true);return}
+  // after a failed try, wait 5 minutes before the next one (coming back online tries at once)
+  if(Date.now()-(state.loadedAt||0)>FRESH_MS&&Date.now()-(state.triedAt||0)>5*60e3){loadPlace(p,true);return}
   const h=new Date(Date.now()+state.data.utc_offset_seconds*1000).toISOString().slice(0,13);
   if(state.hourKey&&state.hourKey.slice(0,13)!==h&&alignToday(state.data,Date.now()))render();
 }
