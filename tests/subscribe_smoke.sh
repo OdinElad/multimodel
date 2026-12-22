@@ -31,8 +31,13 @@ check "stored location is rounded" "$(php -r '$d=new PDO("sqlite:'"$ROOT"'/multi
 BIG=$(php -r 'echo json_encode(["action"=>"subscribe","pad"=>str_repeat("x",9000)]);')
 check "body over 8KB is 413 (2nd POST)" "$(post "$BIG")" 413
 check "bad json is 400 (3rd POST)" "$(post 'nope')" 400
+check "check: registered" "$(post "{\"action\":\"check\",\"endpoint\":\"$EP\"}"; cat /tmp/mm_smoke_body)" '200{"ok":true,"known":true}'
 check "unsubscribe deletes (4th POST)" "$(post "{\"action\":\"unsubscribe\",\"endpoint\":\"$EP\"}")" 200
 check "row is gone" "$(php -r '$d=new PDO("sqlite:'"$ROOT"'/multimodel-data/subscriptions.sqlite");echo $d->query("select count(*) from subs")->fetchColumn();')" 0
+check "check: not registered" "$(post "{\"action\":\"check\",\"endpoint\":\"$EP\"}"; cat /tmp/mm_smoke_body)" '200{"ok":true,"known":false}'
+check "check without endpoint is 400" "$(post '{"action":"check"}')" 400
+check "removal logged once, without the address" "$(grep -c 'turned off or replaced by the app, age 0 days' "$ROOT/multimodel-data/removals.log")$(grep -c 'fcm' "$ROOT/multimodel-data/removals.log")" 10
+check "removal log line format" "$(php -r 'require "alerts_lib.php"; mm_log_removed("push service says gone (410)", time()-5*86400); echo substr_count(file_get_contents(mm_data_dir()."/removals.log"),"gone (410), age 5 days");')" 1
 # B1 strict validation, B3 endpoint rules, B2 atomic test slot (these use up some of the hourly allowance, so it is reset before the rate-limit check)
 mk() { # $1=endpoint $2=p256dh $3=auth $4=lat json
   echo "{\"action\":\"subscribe\",\"subscription\":{\"endpoint\":\"$1\",\"keys\":{\"p256dh\":\"$2\",\"auth\":\"$3\"}},\"lat\":$4,\"lon\":34.97,\"name\":\"T\",\"lang\":\"en\",\"tz\":\"UTC\"}"

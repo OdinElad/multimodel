@@ -132,6 +132,12 @@ function mm_log(string $msg): void {
   $old = is_file($f) ? array_slice((array)@file($f), -499) : [];
   @file_put_contents($f, implode('', $old) . gmdate('Y-m-d H:i:s') . "Z $msg\n", LOCK_EX);
 }
+/** Why and when a subscription was removed (removals.log, last 500 lines). Only the reason and its age in days: nothing that identifies the user. */
+function mm_log_removed(string $why, int $created): void {
+  try { $f = mm_data_dir() . '/removals.log'; } catch (Throwable $e) { return; }
+  $old = is_file($f) ? array_slice((array)@file($f), -499) : [];
+  @file_put_contents($f, implode('', $old) . gmdate('Y-m-d H:i:s') . 'Z ' . $why . ', age ' . ($created > 0 ? max(0, intdiv(time() - $created, 86400)) : '?') . " days\n", LOCK_EX);
+}
 function mm_percentile(array $v, float $p): float {
   sort($v); $n = count($v); if (!$n) return NAN;
   $i = ($n - 1) * $p; $lo = (int)floor($i); $hi = (int)ceil($i);
@@ -598,7 +604,10 @@ function mm_push(array $s, string $title, string $body, string $tag, int $ttl = 
   try { $code = webpush_send($s, $payload, mm_vapid(), $ttl, $urgent ? 'high' : 'normal'); }
   catch (Throwable $e) { mm_log('push error: ' . $e->getMessage()); $code = 0; }
   $db = mm_db();
-  if ($code === 404 || $code === 410) { $db->prepare('DELETE FROM subs WHERE endpoint=?')->execute([$s['endpoint']]); }
+  if ($code === 404 || $code === 410) {
+    $del = $db->prepare('DELETE FROM subs WHERE endpoint=?'); $del->execute([$s['endpoint']]);
+    if ($del->rowCount() > 0) mm_log_removed("push service says gone ($code)", (int)($s['created'] ?? 0));
+  }
   elseif ($code < 200 || $code >= 300) {
     $db->prepare('UPDATE subs SET fails=fails+1 WHERE endpoint=?')->execute([$s['endpoint']]);
     mm_log("push failed HTTP $code");
