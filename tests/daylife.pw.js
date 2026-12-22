@@ -102,7 +102,8 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   // 2b. grouped settings (2.6.0): four groups, a count next to each, closed by default, open state kept while switching
   const grp = await page.evaluate(() => { stOpen.clear(); closeSettings(); openSettings(); const d = [...document.querySelectorAll('#cardsBox .sgrp')];
     const r = { n: d.length, closed: d.every(x => !x.open), cnt: d.map(x => x.querySelector('.sgn').textContent).join(' ') };
-    d[1].open = true; const b = d[1].querySelector('[data-card="boiler"]'); b.click(); r.after = d[1].querySelector('.sgn').textContent; r.open = d[1].open; b.click(); return r });
+    d[1].open = true; const b = d[1].querySelector('[data-card="boiler"]'); b.click(); r.after = d[1].querySelector('.sgn').textContent; r.open = d[1].open; b.click();
+    ['t_now', 't_in'].forEach(x => stOpen.add(x)); d.forEach(x => { x.open = true }); return r });
   ok(grp.n === 4 && grp.closed && grp.cnt === '3/3 2/5 1/8 1/2', 'settings: 4 groups, closed, with a count (' + grp.cnt + ')');
   ok(grp.after === '3/5' && grp.open, 'the count follows the switch and the group stays open');
 

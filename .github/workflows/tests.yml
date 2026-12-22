@@ -36,7 +36,7 @@ jobs:
         run: |
           npm install --no-save --silent playwright@1.49.1
           npx playwright install --with-deps chromium
-          for t in tests/*.pw.js; do echo "== $t"; node "$t"; done
+          f=0; for t in tests/*.pw.js; do echo "== $t"; node "$t" || f=1; done; exit $f
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4
