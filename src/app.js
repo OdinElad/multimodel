@@ -838,7 +838,21 @@ async function alertsSync(force){ // update location, language and units on the 
   const p=state.place;if(!p)return;
   const last=load('mm_alerts_sync');
   if(!force&&last&&last.sig===syncSig(p)&&Date.now()-last.at<7*864e5)return;
-  try{const sub=await currentSub();if(sub)await sendSub(sub)}catch(e){}
+  try{const sub=await currentSub();if(!sub)return;
+    // a registration the server already removed as dead must not be sent again: make a new one
+    if(last&&Notification.permission==='granted'&&await subGone(sub)){await renewSub(sub);return}
+    await sendSub(sub)}catch(e){}
+}
+// The push service can drop a registration while the phone still holds it; the server then removes it and nothing arrives.
+// True only when the server clearly answers that it does not know this registration (never on a network error).
+async function subGone(sub){try{const j=await postSub({action:'check',endpoint:sub.endpoint});return !!(j&&j.ok&&j.known===false)}catch(e){return false}}
+let renewing=null;
+function renewSub(old){
+  return renewing||(renewing=(async()=>{
+    const cur=await currentSub();if(cur&&cur.endpoint!==old.endpoint)return true; // already renewed
+    if(cur)await cur.unsubscribe();
+    return alertsEnable();
+  })().catch(()=>false).finally(()=>{renewing=null}));
 }
 // The server allows one test a minute. Instead of letting the user hit that limit (an error message),
 // the button simply stays disabled for that minute after a test is sent.
@@ -893,9 +907,10 @@ async function answerArrived(yes){
   if(pushOK()&&Notification.permission!=='granted'){const ok=await alertsEnable();if(ok)await sendTest(true);return}
   alertsMsg(t('aFixWeb'),1); // browser only: the site cannot open the browser's settings
 }
-async function alertsHeal(){ // on startup: if alerts are on but the phone lost its subscription, renew it quietly
+async function alertsHeal(){ // on startup: if alerts are on but the phone lost its subscription, or the server removed it as dead, renew it quietly
   if(!load('mm_alerts')||!pushOK())return;
-  try{if(await currentSub())return;
+  try{const sub=await currentSub();
+    if(sub){if(Notification.permission==='granted'&&await subGone(sub))await renewSub(sub);return}
     if(Notification.permission==='granted'){await alertsEnable()}else{store('mm_alerts',false)}}catch(e){}
 }
 function alertsUI(){

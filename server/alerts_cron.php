@@ -60,6 +60,8 @@ if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { echo "another run is active, e
 $db = mm_db();
 // Retention: a subscription the app has not refreshed for 120 days is deleted (the app refreshes it at least every 7 days while it is opened).
 if (!$dry) {
+  $oldSubs = $db->prepare('SELECT created FROM subs WHERE updated < ?'); $oldSubs->execute([time() - 120 * 86400]);
+  foreach ($oldSubs->fetchAll(PDO::FETCH_COLUMN) as $cr) mm_log_removed('not opened for 120 days', (int)$cr);
   $del = $db->prepare('DELETE FROM subs WHERE updated < ?'); $del->execute([time() - 120 * 86400]);
   if ($del->rowCount() > 0) mm_log('retention: deleted ' . $del->rowCount() . ' subscriptions not refreshed for 120 days');
   $db->prepare('DELETE FROM sent_log WHERE sent < ? OR endpoint NOT IN (SELECT endpoint FROM subs)')->execute([time() - 3 * 86400]);

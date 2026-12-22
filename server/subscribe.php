@@ -5,7 +5,8 @@
  *          topics:[ids from rules.json], eve:bool, morn:bool, qf:0-23, qt:0-23}   (the last five are optional)
  * POST   {action:"unsubscribe", endpoint}
  * POST   {action:"test", endpoint}            sends a test notification to that same subscription (max once a minute)
- * Limits: POST only (405 otherwise), body up to 8 KB (413), 60 requests per client address per hour except unsubscribe (429),
+ * POST   {action:"check", endpoint}           says only whether this push address is still registered ({ok, known}); the app renews it when it is not
+ * Limits: POST only (405 otherwise), body up to 8 KB (413), 60 requests per client address per hour except unsubscribe and check (429),
  *         5000 new subscribers per day overall (503 full). All three numbers can be changed in config.php. The client address is stored only as a keyed hash for up to two hours.
  * GET    ?key=1                                returns the public VAPID key
  * Privacy: only the push address, a rounded location (~1 km), language, units, time zone, the chosen notification topics,
@@ -42,7 +43,7 @@ if (!is_string($action)) reply(['ok' => false, 'error' => 'bad_action'], 400);
 $epIn = $in['endpoint'] ?? '';
 if (!is_string($epIn) || strlen($epIn) > 1000) reply(['ok' => false, 'error' => 'bad_endpoint'], 400);
 // Rate limit per client address and hour (default 60, config 'rl_per_hour'). Unsubscribe is never limited, so deleting data always works.
-if ($action !== 'unsubscribe') {
+if ($action !== 'unsubscribe' && $action !== 'check') { // check: one small lookup of an address only its owner knows
   $win = intdiv(time(), 3600);
   $db->prepare('DELETE FROM rl WHERE win < ?')->execute([$win - 1]);
   $rk = mm_client_key();
@@ -92,8 +93,15 @@ if ($action === 'subscribe') {
     ->execute([$ep, $p, $a, round($lat, 2), round($lon, 2), $name, $lang, empty($in['imperial']) ? 0 : 1, $tz, $now, $now, $topics, $eve, $morn, $qf, $qt]);
   reply(['ok' => true]);
 }
+if ($action === 'check') {
+  if ($epIn === '') reply(['ok' => false, 'error' => 'bad_endpoint'], 400);
+  $st = $db->prepare('SELECT 1 FROM subs WHERE endpoint=?'); $st->execute([$epIn]);
+  reply(['ok' => true, 'known' => (bool)$st->fetchColumn()]);
+}
 if ($action === 'unsubscribe') {
+  $st = $db->prepare('SELECT created FROM subs WHERE endpoint=?'); $st->execute([$epIn]); $cr = $st->fetchColumn();
   $db->prepare('DELETE FROM subs WHERE endpoint=?')->execute([$epIn]);
+  if ($cr !== false) mm_log_removed('turned off or replaced by the app', (int)$cr);
   reply(['ok' => true]);
 }
 if ($action === 'test') {
