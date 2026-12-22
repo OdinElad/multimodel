@@ -514,7 +514,10 @@ function mm_t(string $key, string $lang, array $p): string {
   foreach ($p as $k => $v) $s = str_replace('{' . $k . '}', (string)$v, $s);
   return $s;
 }
-function mm_fmt_temp(float $c, bool $imp): string { return (string)round($imp ? $c * 9 / 5 + 32 : $c) . ($imp ? '°F' : '°C'); }
+function mm_fmt_temp(float $c, bool $imp): string {
+  $v = (int)round($imp ? $c * 9 / 5 + 32 : $c); $s = $v . ($imp ? '°F' : '°C');
+  return $v < 0 ? "\u{2066}$s\u{2069}" : $s; // keeps the minus on the left of the number inside Hebrew and Arabic lines
+}
 function mm_fmt_wind(float $kmh, bool $imp, string $lang = 'en'): string {
   if ($imp) return round($kmh / 1.609344) . ' mph';
   $u = ['he' => 'קמ"ש', 'ru' => 'км/ч', 'uk' => 'км/год', 'ar' => 'كم/س'][$lang] ?? 'km/h';
@@ -563,18 +566,36 @@ function mm_vapid(): array {
 }
 function mm_app_url(): string { return 'https://odinelad.github.io/multimodel/'; }
 
-/** Send to one subscriber; drops subscriptions the push service reports as gone. */
-function mm_push(array $s, string $title, string $body, string $tag): int {
-  $payload = json_encode(['title' => $title, 'body' => $body, 'tag' => $tag, 'url' => mm_app_url()], JSON_UNESCAPED_UNICODE);
+/**
+ * How long the push service may keep a message that cannot be delivered at once (phone off, no network).
+ * News about right now or a summary must not arrive in the middle of the night: at most $max seconds, and not past the start of the
+ * subscriber's quiet hours. (A message sent inside quiet hours, which only a summary can be, keeps $max.)
+ */
+function mm_ttl(array $s, int $max, DateTime $now): int {
+  if (mm_quiet($s, $now)) return $max;
+  $q = mm_rules()['quiet'] ?? ['from' => 22, 'to' => 7];
+  $f = (int)($s['qf'] ?? $q['from']); if ($f === (int)($s['qt'] ?? $q['to'])) return $max; // no quiet hours
+  $sec = (int)$now->format('G') * 3600 + (int)$now->format('i') * 60 + (int)$now->format('s');
+  return max(60, min($max, ($f * 3600 - $sec + 86400) % 86400 ?: 86400));
+}
+
+/**
+ * Send to one subscriber; drops subscriptions the push service reports as gone.
+ * $ttl, $urgent: see mm_ttl. Safety alerts may arrive late, and then the phone shows them without a sound during quiet hours (sw.js, q).
+ */
+function mm_push(array $s, string $title, string $body, string $tag, int $ttl = 43200, bool $urgent = false): int {
+  $rq = mm_rules()['quiet'] ?? ['from' => 22, 'to' => 7];
+  $q = [(int)($s['qf'] ?? $rq['from']), (int)($s['qt'] ?? $rq['to'])];
+  $payload = json_encode(['title' => $title, 'body' => $body, 'tag' => $tag, 'url' => mm_app_url(), 'q' => $q], JSON_UNESCAPED_UNICODE);
   // Web Push allows about 4 KB of encrypted payload: stay well below it. Shorten the body if needed, otherwise do not send.
   if (strlen($payload) >= 3000) {
     $over = strlen($payload) - 2900;
     $body = mb_strcut($body, 0, max(0, strlen($body) - $over - 3), 'UTF-8') . '...';
-    $payload = json_encode(['title' => $title, 'body' => $body, 'tag' => $tag, 'url' => mm_app_url()], JSON_UNESCAPED_UNICODE);
+    $payload = json_encode(['title' => $title, 'body' => $body, 'tag' => $tag, 'url' => mm_app_url(), 'q' => $q], JSON_UNESCAPED_UNICODE);
   }
   if (!is_string($payload) || strlen($payload) >= 3000) { mm_log('push payload too large, not sent'); return 413; }
-  if (getenv('MM_TEST_PUSH') && PHP_SAPI === 'cli') { echo "TEST PUSH to {$s['endpoint']}: $title | $body\n"; return 201; } // tests only
-  try { $code = webpush_send($s, $payload, mm_vapid()); }
+  if (getenv('MM_TEST_PUSH') && PHP_SAPI === 'cli') { echo "TEST PUSH to {$s['endpoint']}: $title | $body\nTEST TTL $tag $ttl " . ($urgent ? 'high' : 'normal') . "\n"; return 201; } // tests only
+  try { $code = webpush_send($s, $payload, mm_vapid(), $ttl, $urgent ? 'high' : 'normal'); }
   catch (Throwable $e) { mm_log('push error: ' . $e->getMessage()); $code = 0; }
   $db = mm_db();
   if ($code === 404 || $code === 410) { $db->prepare('DELETE FROM subs WHERE endpoint=?')->execute([$s['endpoint']]); }
@@ -721,7 +742,7 @@ function mm_laundry_in(array $h, int $i, bool $wetNow): ?array {
 function mm_rain_message(string $kind, array $s, array $info): array {
   $lang = in_array($s['lang'] ?? '', MM_LANGS, true) ? $s['lang'] : 'en'; $place = (string)($s['name'] ?? ''); $imp = (bool)($s['imperial'] ?? 0);
   $ims = ($info['src'] ?? '') === 'ims';
-  if ($kind === 'laundry_in') return [mm_t('lInTitle', $lang, ['p' => $place]), mm_t('lInBody', $lang, ['t' => $info['t'], 'k' => $info['k'], 'm' => $info['n']])];
+  if ($kind === 'laundry_in') return [mm_t('lInTitle', $lang, ['p' => $place]), mm_t('lInBody', $lang, ['t' => mm_fmt_hour($info['t'], $imp), 'k' => $info['k'], 'm' => $info['n']])];
   $title = mm_t($kind === 'stop' ? 'rStopTitle' : ($kind === 'heavy' || !empty($info['heavy']) ? 'rHeavyTitle' : 'rStartTitle'), $lang, ['p' => $place]);
   if ($ims) {
     $b = $kind === 'stop' ? mm_t('rStopIms', $lang, ['s' => $info['station']])

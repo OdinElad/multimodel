@@ -285,6 +285,8 @@ function render(){
 
   ${tiles(P,nowW)}
 
+  ${radarHere(state.place)?`<button class="card opener" id="openR"><span>🌧️ ${t('rdTitle')}<small>${t('rdSub')}</small></span><span class="chev">›</span></button>`:''}
+
   ${airCard()}
 
   <section class="card dmini">
@@ -329,7 +331,7 @@ function render(){
   if(sx&&$('#app .strip'))$('#app .strip').scrollLeft=sx;
   state.P=P;state.hourKey=H.time[ni];
   $('#openD').onclick=()=>openDays();
-  document.querySelectorAll('.dm:not(.nod)').forEach(el=>asButton(el,()=>openDays(+el.dataset.i)));$('#openC').onclick=openChart;
+  document.querySelectorAll('.dm:not(.nod)').forEach(el=>asButton(el,()=>openDays(+el.dataset.i)));$('#openC').onclick=openChart;if($('#openR'))$('#openR').onclick=openRadar;
   drawDays();drawChart();
   $('#addModel').onclick=$('#addModel2').onclick=openModels;
   stP=PA;drawStorm();
@@ -404,6 +406,7 @@ function openChart(){drawChart();$('#ovC').classList.add('show');lockBg()}
 function closeChart(){$('#ovC').classList.remove('show');lockBg()}
 function wireSheets(){
   $('#closeD').onclick=closeDays;$('#ovD').addEventListener('click',e=>{if(e.target.id==='ovD')closeDays()});
+  $('#closeR').onclick=closeRadar;$('#ovR').addEventListener('click',e=>{if(e.target.id==='ovR')closeRadar()});
   $('#closeC').onclick=closeChart;$('#ovC').addEventListener('click',e=>{if(e.target.id==='ovC')closeChart()});
 }
 
@@ -499,7 +502,7 @@ async function fetchSkill(p,obs){
   }
   if(!r||!r.ok||!Array.isArray(r.list))return null;
   const list=r.list.filter(x=>MODELS.some(m=>m.id===x.id)&&Number.isFinite(x.mae));
-  return list.length>=3?{list,days:r.days||7,name:r.name||st.name,dist}:null;
+  return list.length>=3?{list,out:MODELS.filter(m=>(Array.isArray(r.left_out)?r.left_out:[]).includes(m.id)),days:r.days||7,name:r.name||st.name,dist}:null;
 }
 function mOrg(m){return t('nat_'+m.id)+' · '+m.org.split(' · ')[0]}
 function skillHTML(s){
@@ -517,6 +520,7 @@ function skillHTML(s){
       return `<div class="qa"><div class="e">${i+1}</div><div><b><span class="dot" style="background:${m.color}"></span> ${m.name} · ${t('skillGap',{v:`<span dir="ltr">${fDiff(x.mae)}</span>`})}</b>
       <div class="bar"><i style="width:${Math.max(8,Math.round((1-x.mae/(worst*1.15))*100))}%;background:${m.color}"></i></div>
       ${b?`<span class="t">${b}</span>`:''}</div></div>`}).join('')}
+    ${(s.out||[]).map(m=>`<div class="qa"><div class="e">·</div><div><b><span class="dot" style="background:${m.color}"></span> ${m.name} · ${esc(t('stNoData'))}</b></div></div>`).join('')}
     <p class="sub" style="margin-top:8px;font-size:11.5px">${t('skillNote')}</p></details>`;
 }
 // keep the details open/closed across re-renders

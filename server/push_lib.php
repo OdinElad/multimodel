@@ -89,14 +89,14 @@ function push_endpoint_allowed(string $endpoint): bool {
 }
 
 /** Send one notification. Returns HTTP status (201 = accepted, 404/410 = subscription gone). */
-function webpush_send(array $sub, string $payload, array $vapid, int $ttl = 43200): int {
+function webpush_send(array $sub, string $payload, array $vapid, int $ttl = 43200, string $urgency = 'normal'): int {
   if (!push_endpoint_allowed($sub['endpoint'])) return 400;
   $body = webpush_encrypt($payload, $sub['p256dh'], $sub['auth']);
   $ch = curl_init($sub['endpoint']);
   curl_setopt_array($ch, [
     CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15,
     CURLOPT_HTTPHEADER => [
-      'Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: ' . $ttl, 'Urgency: normal',
+      'Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: ' . $ttl, 'Urgency: ' . $urgency,
       'Authorization: ' . vapid_header($sub['endpoint'], $vapid['private_pem'], $vapid['public_b64u'], $vapid['subject']),
     ],
   ]);

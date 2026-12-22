@@ -1,0 +1,46 @@
+name: Tests
+
+# Runs on every pull request (and by hand). No secrets, no deploy: it only builds the page and checks it.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The built page matches src/
+        run: |
+          python3 build.py
+          sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}//g' index.html > /tmp/new.html
+          git show HEAD:index.html | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}//g' > /tmp/committed.html
+          cmp /tmp/new.html /tmp/committed.html
+      - name: Unit tests
+        run: for t in calc geo radar; do node tests/$t.test.js; done
+      - name: Server tests
+        run: |
+          php -v | head -1
+          for t in tests/*.sh; do echo "== $t"; sh "$t"; done
+      - name: Browser tests
+        env:
+          SHOTS: /tmp
+        run: |
+          npm install --no-save --silent playwright@1.49.1
+          npx playwright install --with-deps chromium
+          for t in tests/*.pw.js; do echo "== $t"; node "$t"; done
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: /tmp/*.png
+          retention-days: 7
+          if-no-files-found: ignore

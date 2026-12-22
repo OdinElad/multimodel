@@ -40,11 +40,12 @@ check "app answer ok, no private fields" "$(echo "$R" | grep -c '"ok":true')$(ec
 # accuracy card: only from the kept readings
 rm -f "$ROOT"/multimodel-cache/*; : > "$CALLS"
 check "card: too few kept hours" "$($P api.php verify IMS:1 | grep -o 'few_hours')" few_hours
-php -r '$d=new PDO("sqlite:".$argv[1]);$q=$d->prepare("INSERT OR IGNORE INTO obs (id,t,temp) VALUES (1,?,10.5)");$h=intdiv(time(),3600)*3600;for($i=1;$i<=160;$i++)$q->execute([$h-$i*3600-600]);' "$ROOT/multimodel-data/obs_history.sqlite"
+# (the reading kept above is removed first: near the full hour it fell inside the week and moved the average)
+php -r '$d=new PDO("sqlite:".$argv[1]);$d->exec("DELETE FROM obs WHERE id=1");$q=$d->prepare("INSERT OR IGNORE INTO obs (id,t,temp) VALUES (1,?,10.5)");$h=intdiv(time(),3600)*3600;for($i=1;$i<=160;$i++)$q->execute([$h-$i*3600-600]);' "$ROOT/multimodel-data/obs_history.sqlite"
 V=$($P api.php verify IMS:1)
 check "card: ranked from kept readings" "$(echo "$V" | php -r '$j=json_decode(stream_get_contents(STDIN),true);echo $j["list"][0]["id"],"/",$j["list"][0]["bias"],"/",$j["hours"]>=150?"y":"n";')" "ecmwf_ifs025/0.5/y"
 check "card: no past data asked from IMS" "$(grep -c '/data/' "$CALLS")" 0
-rm -f "$ROOT"/multimodel-cache/*; C=$($P alerts_cron.php 2>&1 || true)
+rm -f "$ROOT"/multimodel-cache/*; mkdir -p "$ROOT/ims"; C=$(MM_TEST_IMS_DIR="$ROOT/ims" $P alerts_cron.php 2>&1 || true)
 [ "$(date +%M)" -lt 30 ] && W1=1 || W1=0
 check "cron collects in the first half hour only" "$(echo "$C" | grep -c '^collect: ok')" $W1
 check "no php warnings" "$(echo "$C$R" | grep -ci 'warning\|fatal')" 0
