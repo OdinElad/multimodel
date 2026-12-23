@@ -43,6 +43,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   await r.page.evaluate(() => rdShow(rd.now)); await r.page.screenshot({ path: OUT + '/radar_he_now.png' });
   const now = await r.page.evaluate(() => ({ a: document.querySelector('#rdAgo').innerText, f: document.querySelector('#rdAgo').classList.contains('fc'), n: document.querySelector('#rdNote').hidden }));
   ok(/^לפני \d+ דקות$/.test(now.a) && !now.f && now.n, 'now: measured, no note (' + now.a + ')');
+  ok(/^גשם צפוי אצלך בעוד כ-(5|10) דקות\.$/.test(await r.page.innerText('#rdPt')), 'the line at the top: dry here now, the shower arrives (' + await r.page.innerText('#rdPt') + ')');
   await r.page.locator('#rdSl').focus(); for (let i = 0; i < 3; i++) await r.page.keyboard.press('ArrowUp');
   const fc = await r.page.evaluate(() => ({ i: rd.i, a: document.querySelector('#rdAgo').innerText, f: document.querySelector('#rdAgo').classList.contains('fc') }));
   ok(fc.i === 15 && fc.f && fc.a.startsWith('תחזית לעוד'), 'the slider moves with the keyboard into the forecast (' + fc.a + ')');

@@ -165,6 +165,10 @@ function ims_candidates(float $lat, float $lon, string $tok): array {
 function ims_reading(array $s, string $tok, float $dist): ?array {
     $ck = 'ims_' . $s['id'];
     $c = cache_get($ck, 600);
+    if ($c === null) { // one request at a time for a station: whoever waited here uses the answer the first one brought
+      $lock = @fopen($GLOBALS['CACHE'] . '/st' . ((int)$s['id'] % 32) . '.lock', 'c'); if ($lock) flock($lock, LOCK_EX);
+      $c = cache_get($ck, 600);
+    }
     if ($c === null) {
       [$code, $body, $err] = http_get("https://api.ims.gov.il/v1/envista/stations/{$s['id']}/data/latest", ['Authorization: ApiToken ' . $tok]);
       $d = $code === 200 ? json_decode($body, true) : null;

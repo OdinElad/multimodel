@@ -9,7 +9,8 @@ A free, open-source weather app that compares forecasts from five numerical weat
 - Storm, heavy-rain and wind alerts based on model consensus
 - 7-day forecast with a model agreement score per day, hourly table and comparison chart
 - Everyday answers: laundry, running, watering the garden, what to wear, driving conditions and more, each one can be shown or hidden
-- Rain radar for Israel: the last hour as measured and the next hour as forecast (Israel Meteorological Service)
+- Rain radar for Israel: the last hour as measured and the next hour as forecast (Israel Meteorological Service), with one line that says about when rain starts or stops at your place
+- Sea conditions (off by default, only near the sea): wave height and water temperature
 - Notifications: unusual weather, rain starting or stopping, and a daily summary of the topics you choose, with quiet hours
 - Which model was most accurate near you in the last week, checked against a real station
 - Nearby station observation (Israel Meteorological Service in Israel, METAR worldwide)
@@ -21,6 +22,8 @@ A free, open-source weather app that compares forecasts from five numerical weat
 - Place search: Open-Meteo Geocoding API, based on GeoNames (CC BY 4.0).
 - Observations in Israel: Israel Meteorological Service (IMS). The IMS is not responsible for the data or its use, and is not a party to its publication in this app.
 - Rain radar and radar forecast: Israel Meteorological Service, on the same terms. The coastline and lakes under it: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
+- Sea conditions: Open-Meteo Marine API (E.U. Copernicus Marine Service, ECMWF, NOAA, DWD). An estimate, less accurate near the coast.
+- Font: [Heebo](https://github.com/OdedEzer/heebo), SIL Open Font License, served from `fonts/`.
 - Observations elsewhere: NOAA Aviation Weather Center (METAR), public domain.
 
 ## Structure

@@ -184,12 +184,17 @@
       "default": false,
       "ready": true,
       "stage": 5
+    },
+    "sea": {
+      "default": false,
+      "ready": true,
+      "stage": 5
     }
   },
   "card_groups": {
     "top": ["date", "hebdate", "yday"],
     "home": ["laundry", "boiler", "sleep", "vent", "garden"],
-    "out": ["wear", "drive", "hike", "run", "carwash", "frost", "mosquito", "sky"],
+    "out": ["wear", "drive", "hike", "run", "carwash", "frost", "mosquito", "sky", "sea"],
     "air": ["air", "pressure"]
   },
   "topic_groups": {
@@ -421,5 +426,14 @@
     "max_c": 34,
     "wind_kmh": 12,
     "dry_dp_c": 8
+  },
+  "sea": {
+    "_about": "Sea conditions (Open-Meteo Marine API). Shown when the nearest sea point of the model is up to max_km away. Highest wave of the next hours: below calm_m calm, below low_m low, below mod_m moderate, else high (close to the WMO sea state scale).",
+    "max_km": 30,
+    "hours": 12,
+    "today_until_h": 18,
+    "calm_m": 0.5,
+    "low_m": 1.25,
+    "mod_m": 2.5
   }
 }
