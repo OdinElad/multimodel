@@ -57,8 +57,8 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   // Two known points, sea west of Hadera and the hills of Samaria: the relief is where the map says, blue on one side and grey on the other
   const at = (lat, lon) => r.page.evaluate(([a, o]) => [rdX(rd.v, o, innerWidth), rdY(rd.v, a, innerHeight)], [lat, lon]), sea = await px('#rdMap', ...await at(32.4, 34.6)), land = await px('#rdMap', ...await at(32.3, 35.02));
   ok(sea[2] - sea[0] > 25 && land[2] - land[0] < 32 && land[0] > sea[0] + 8, 'sea in the west, land in the east (' + sea.slice(0, 3) + ' / ' + land.slice(0, 3) + ')');
-  // The middle of the made-up shower: pixel 380, 380 of the oldest image, put on the map by hand here
-  const rain = await r.page.evaluate(() => { rdShow(0); const o = rd.fr[0].c.o, B = RD_BOX.m, lon = B.w + (B.e - B.w) * 380 / 940, lat = mercLat(mercY(B.n) - (mercY(B.n) - mercY(B.s)) * 380 / 940); rdDraw(); return { same: rd.fr[0].c.o === o, x: rdX(rd.v, lon, innerWidth), y: rdY(rd.v, lat, innerHeight), k: rd.v.k / 165.6 } });
+  // The middle of the made-up shower: pixel 380, 380 of the newest measured image, put on the map by hand here
+  const rain = await r.page.evaluate(() => { rdShow(rd.now); const o = rd.fr[rd.now].c.o, B = RD_BOX.m, lon = B.w + (B.e - B.w) * 380 / 940, lat = mercLat(mercY(B.n) - (mercY(B.n) - mercY(B.s)) * 380 / 940); rdDraw(); return { same: rd.fr[rd.now].c.o === o, x: rdX(rd.v, lon, innerWidth), y: rdY(rd.v, lat, innerHeight), k: rd.v.k / 165.6 } });
   const strong = await px('#rdRain', rain.x, rain.y), weak = await px('#rdRain', rain.x + 60 * rain.k, rain.y), dry = await px('#rdRain', rain.x + 80 * rain.k, rain.y);
   ok(rain.same && strong[0] > 150 && strong[3] > 200 && weak[2] > weak[0] && weak[3] > 60 && dry[3] === 0, 'the rain is where the image has it: strong in the middle, weak at the side, nothing outside (' + [strong, weak, dry].join(' / ') + ')');
   const v0 = await r.page.evaluate(() => ({ ...rd.v })); await r.page.mouse.move(200, 400); await r.page.mouse.down(); await r.page.mouse.move(120, 460, { steps: 4 }); await r.page.mouse.up(); await r.page.waitForTimeout(80);

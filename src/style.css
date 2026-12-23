@@ -390,7 +390,7 @@ table.stg th{font-size:12px;color:var(--txt)}
 .card.opener small{display:block;font-size:12.5px;font-weight:400;color:var(--mut);margin-top:3px}
 /* Rain radar: the map fills the screen, the panels float over it (2.8.0) */
 .rdfull{background:#0b1526;--rda:#38bdf8;--rdf:#f2a944;font-variant-numeric:tabular-nums}
-.rdg{background:rgba(11,20,36,.9);border:1px solid rgba(148,179,214,.18);box-shadow:0 10px 28px rgba(2,6,15,.5);color:#f3f6fb}
+.rdg{background:rgba(11,20,36,.94);border:1px solid rgba(148,179,214,.18);box-shadow:0 10px 28px rgba(2,6,15,.5);color:#f3f6fb}
 #rdStage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#rdStage:active{cursor:grabbing}
 #rdStage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #rdStage:focus-visible{outline:3px solid var(--rda);outline-offset:-3px}
@@ -415,7 +415,7 @@ table.stg th{font-size:12px;color:var(--txt)}
 .rdz div{border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .rdz button{width:44px;height:44px;padding:0;border:0;border-radius:0;background:none;color:#e8eff8;display:grid;place-items:center;cursor:pointer}
 .rdz div button+button{border-top:1px solid rgba(148,179,214,.18)}
-.rdz button.rdg{border-radius:14px;border:1px solid rgba(148,179,214,.18);background:rgba(11,20,36,.9)}.rdz button.on{color:var(--rda)}
+.rdz button.rdg{border-radius:14px;border:1px solid rgba(148,179,214,.18);background:rgba(11,20,36,.94)}.rdz button.on{color:var(--rda)}
 .rdz button[aria-disabled=true]{color:#6b7c94;cursor:default}
 .rdpan{border-radius:22px;padding:10px 14px 9px}
 .rdc{display:flex;align-items:flex-end;gap:14px}
