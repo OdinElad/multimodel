@@ -96,7 +96,8 @@ insight({id:'sleep',icon:'🛏️',label:'sleep',compute(P){
 // ===== Stage 5 (15.12.2026): outdoors. Hike, driving, what to wear, car wash, frost, air pressure, sky, mosquitoes =====
 // Same thresholds as the server (rules.json). Snow, ice and thunder by a strict majority of the models, as in the safety alerts.
 // Numbers with units kept left to right inside Hebrew and Arabic lines ("15°" not "°15", "1012 hPa" not "hPa 1012")
-function _l(x){return '\u2066'+x+'\u2069'}
+// A Hebrew or Arabic unit already reads in the right order by itself ("0.5 מ'"), and would be turned around
+function _l(x){return /[\u0590-\u06ff]/.test(x)?x:'\u2066'+x+'\u2069'}
 function _cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
 // Models at hour i for which f(value of each key...) holds: {n, k}
 function _cnt(P,i,keys,f){let n=0,k=0;for(const m of P.models){const v=keys.map(key=>(pick(P.H,key,m.id)||[])[i]);if(v.some(x=>x==null))continue;n++;if(f(...v))k++}return {n,k}}
