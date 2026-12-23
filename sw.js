@@ -1,5 +1,5 @@
 // Tahazit service worker: offline app shell + unusual-weather notifications.
-const CACHE='mm-shell-v47';
+const CACHE='mm-shell-v48';
 const SHELL=['./','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','fonts/heebo-hebrew.woff2','fonts/heebo-latin.woff2','fonts/heebo-latin-ext.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

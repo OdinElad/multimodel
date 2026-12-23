@@ -30,13 +30,13 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
       if (u.includes('radar_img=')) { const n = u.split('radar_img=')[1]; calls.push(n); return r.fulfill({ contentType: 'image/png', body: Buffer.from(pics[n.startsWith('dry') ? 'dry' : n], 'base64'), headers: H }); }
       return r.abort(); });
     await ctx.addInitScript(([l, p]) => { localStorage.setItem('mm_place', JSON.stringify(p)); localStorage.setItem('mm_askloc_done', '1'); localStorage.setItem('mm_lang', JSON.stringify(l)); }, [lang, place]);
-    const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e)));
+    const page = await ctx.newPage(), errors = []; page.on('request', q => { if (/\/map\//.test(q.url())) calls.push('map') }); page.on('pageerror', e => errors.push(String(e)));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::/.test(m.text())) errors.push(m.text()) });
     await page.goto(base + '/index.html'); await page.waitForSelector('.qa', { timeout: 15000 });
     return { ctx, page, errors, calls };
   };
   let r = await run({});
-  ok(r.calls.length === 0, 'nothing is asked before the radar is opened');
+  ok(r.calls.length === 0, 'nothing is asked before the radar is opened, the map included');
   await r.page.click('#openR'); await r.page.waitForFunction(() => rd.fr.length === 19 && rd.play, null, { timeout: 8000 });
   ok(true, 'opens, loads 19 images and plays');
   await r.page.click('#rdPlay'); ok(await r.page.evaluate(() => !rd.play && document.querySelector('#rdPlay').getAttribute('aria-label') === 'הפעלה'), 'pause');
@@ -48,16 +48,33 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   const fc = await r.page.evaluate(() => ({ i: rd.i, a: document.querySelector('#rdAgo').innerText, f: document.querySelector('#rdAgo').classList.contains('fc') }));
   ok(fc.i === 15 && fc.f && fc.a.startsWith('תחזית לעוד'), 'the slider moves with the keyboard into the forecast (' + fc.a + ')');
   await r.page.screenshot({ path: OUT + '/radar_he_forecast.png' });
-  await r.page.click('#rdP'); ok(await r.page.evaluate(() => rd.z === 0 && document.querySelector('#rdP').disabled), 'zoom in, up to the closest'); await r.page.screenshot({ path: OUT + '/radar_he_close.png' });
+  // The map: loaded, fills the screen, the panels leave most of it open, his place is named, and every button is big enough for a finger
+  await r.page.waitForFunction(() => rdMap && rdMap.img && rdMap.coast, null, { timeout: 5000 });
+  const g = await r.page.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect(), a = b('#rdStage'), h = b('#rdHead'), p = b('.rdpan'), me = b('#rdMe span'), small = [...document.querySelectorAll('#ovR button, #rdTl')].filter(e => { const x = e.getBoundingClientRect(); return x.width && (x.width < 44 || x.height < 44) }).map(e => e.id);
+    return { full: a.width === innerWidth && a.height === innerHeight, open: Math.round(p.top - h.bottom), name: document.querySelector('#rdMe span').innerText, me: me.top > h.bottom && me.bottom < p.top && me.left > 0 && me.right < innerWidth, small, wide: document.querySelector('#ovR').scrollWidth <= innerWidth } });
+  ok(g.full && g.open > 480 && g.wide, 'the map fills the screen, ' + g.open + ' px of it are open'); ok(g.name === 'פרדס חנה' && g.me, 'his place is named on the open part'); ok(!g.small.length, 'every button is at least 44 px ' + g.small);
+  const px = (q, x, y) => r.page.evaluate(([q, x, y]) => { const c = document.querySelector(q), k = c.width / c.clientWidth; return [...c.getContext('2d').getImageData(x * k, y * k, 1, 1).data] }, [q, x, y]);
+  ok((await px('#rdMap', 30, 300))[2] > (await px('#rdMap', 30, 300))[0] + 12, 'sea on the west side');
+  ok(await r.page.evaluate(() => { rdShow(0); return rd.fr[0].c && rd.fr[0].c.o.width > 60 && rd.fr[0].c.x0 > 33 && rd.fr[0].c.x1 < 36 }), 'the rain is painted once for each image');
+  const v0 = await r.page.evaluate(() => ({ ...rd.v })); await r.page.mouse.move(200, 400); await r.page.mouse.down(); await r.page.mouse.move(120, 460, { steps: 4 }); await r.page.mouse.up(); await r.page.waitForTimeout(80);
+  const v1 = await r.page.evaluate(() => ({ ...rd.v, on: document.querySelector('#rdLoc').classList.contains('on') })); ok(Math.abs((v1.x - v0.x) * v0.k - 80) < 1 && Math.abs((v1.y - v0.y) * v0.k - 60) < 1 && !v1.on, 'the map moves with the finger');
+  await r.page.click('#rdLoc'); await r.page.waitForTimeout(500); ok(await r.page.evaluate(v => Math.abs(rd.v.x - v.x) < .01 && document.querySelector('#rdLoc').classList.contains('on'), v0), 'back to his place');
+  for (let i = 0; i < 6 && !await r.page.evaluate(() => document.querySelector('#rdP').disabled); i++) { await r.page.click('#rdP'); await r.page.waitForTimeout(400) }
+  ok(await r.page.evaluate(() => rd.v.k === RD_KMAX && document.querySelector('#rdP').disabled), 'zoom in, up to the closest'); await r.page.screenshot({ path: OUT + '/radar_he_close.png' });
+  for (let i = 0; i < 8 && !await r.page.evaluate(() => document.querySelector('#rdM').disabled); i++) { await r.page.click('#rdM'); await r.page.waitForTimeout(400) } ok(await r.page.evaluate(() => document.querySelector('#rdM').disabled), 'and out, up to the edge of the map'); await r.page.screenshot({ path: OUT + '/radar_he_far.png' });
+  // The time bar by finger: right to left, the start of the hour is on the right
+  const tb = await r.page.locator('#rdTr').boundingBox(); await r.page.mouse.click(tb.x + tb.width - 2, tb.y + 4); const s0 = await r.page.evaluate(() => rd.i); await r.page.mouse.click(tb.x + 2, tb.y + 4); const s1 = await r.page.evaluate(() => rd.i);
+  ok(s0 === 0 && s1 === 18, 'the time bar follows the finger, right to left'); ok(await r.page.evaluate(() => { const a = document.querySelector('#rdBub').getBoundingClientRect(), b = document.querySelector('.rdpan').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && document.querySelectorAll('#rdTr s').length >= 3 && document.querySelector('#rdTr .n').innerText === 'עכשיו' }), 'the time bubble stays inside, with hours and a now line');
   const old = await r.page.evaluate(() => { rd.fr.forEach(f => f.t -= 3600); rdNote(); rdPoint(); return [document.querySelector('#rdPt').innerText, document.querySelector('#rdNote').innerText] });
   ok(old[0] === '' && old[1].startsWith('התמונה האחרונה מתעכבת'), 'an hour without a new image: the line is gone and the delay is said');
   await r.page.goBack(); ok(await r.page.evaluate(() => !rdOpen()), 'back closes the radar'); await r.page.waitForTimeout(900); ok(await r.page.evaluate(() => !rd.play), 'nothing keeps playing after closing');
   ok(r.errors.length === 0, 'no errors' + r.errors.join(' | ')); await r.ctx.close();
   r = await run({ lang: 'en', mode: 'dry', reduce: true }); await r.page.click('#openR'); await r.page.waitForFunction(() => rd.fr.length === 19, null, { timeout: 8000 }); await r.page.waitForTimeout(700);
   ok(await r.page.evaluate(() => !rd.play && rd.i === rd.now), 'reduced motion: does not play by itself, shows now');
+  { const tb = await r.page.locator('#rdTr').boundingBox(); await r.page.mouse.click(tb.x + 2, tb.y + 4); ok(await r.page.evaluate(() => rd.i === 0), 'left to right in English') }
   ok((await r.page.innerText('#rdNote')) === 'No rain in the area right now.', 'no rain is said in words'); await r.page.screenshot({ path: OUT + '/radar_en_dry.png' }); await r.ctx.close();
   r = await run({ mode: 'down' }); await r.page.click('#openR'); await r.page.waitForSelector('#rdErr:not([hidden])', { timeout: 8000 });
-  ok(await r.page.evaluate(() => document.querySelector('#rdBox').hidden), 'radar not available: says so, no old map'); await r.page.click('#rdAgain'); await r.page.waitForTimeout(400); ok(r.calls.length === 2, 'try again asks again'); await r.ctx.close();
+  ok(await r.page.evaluate(() => document.querySelector('#rdBox').hidden), 'radar not available: says so, no old map'); await r.page.click('#rdAgain'); await r.page.waitForTimeout(400); ok(r.calls.filter(c => c === 'list').length === 2, 'try again asks again'); await r.ctx.close();
   r = await run({ place: { name: 'Paris', lat: 48.85, lon: 2.35 } }); ok(await r.page.evaluate(() => !document.querySelector('#openR')), 'hidden outside Israel'); await r.ctx.close();
   await br.close(); srv.close(); console.log(failed ? 'SOME FAILED' : 'ALL OK'); process.exit(failed ? 1 : 0);
 })();

@@ -1,64 +1,202 @@
-// ===== Rain radar, Israel (2.6.0; decided by Elad on 16.12.2026, with the forecast for the next hour from 17.12.2026) =====
+// ===== Rain radar, Israel (2.6.0; decided by Elad on 16.12.2026, with the forecast for the next hour from 17.12.2026; full-screen map from 2.8.0) =====
 // Images: Israel Meteorological Service, through our server (api.php?radar=1), because the site has no CORS. The credit line is part of the screen.
-// The map under the rain is drawn here: coastline and lakes only (Natural Earth, public domain), no borders and no outside map service.
-// Coordinates are thousandths of a degree, [lon, lat, dlon, dlat, ...].
-const RD_BASE={"land":[[33476,31142,-177,71,-29,4,31,-1,105,-32],[33262,31224,-109,8,-50,-5,-168,-79,11,15,159,77],[31945,31521,80,-121,32,-25,47,-14,96,-66,-31,6,-99,53,21,-7,-7,12,-28,4,-61,32,-27,42,26,1,-94,97],[31913,31211,7,-8,7,8,-1,-24,61,43,22,-6,-14,0,14,-13,14,13,14,-7,-7,-27,14,6,-14,-20,7,-26,-21,-22,34,14,20,-35,-26,-21,13,-6,27,4,7,-4,-7,-14,22,-13,14,0,12,13,-25,7,-9,20,48,-13,-8,13,21,0,-6,14,13,7,14,-7,-4,11,8,7,11,1,11,-17,28,-4,38,14,11,18,-2,18,-19,15,28,0,5,43,-24,45,12,7,-36,14,-33,-1,-7,17,124,-24,13,-29,46,-15,91,-78,29,-42,56,-36,36,-10,86,3,74,17,165,74,0,-7,-87,-47,-173,-49,48,0,-14,-13,30,0,18,13,21,-6,61,34,62,21,25,-9,-11,-12,10,3,24,10,0,8,-27,0,13,11,42,-26,6,-20,-14,0,49,-10,13,17,-14,13,48,15,-4,7,11,27,-34,-21,-6,-6,6,-7,-76,6,31,3,45,52,49,14,19,16,11,4,17,0,0,-6,-27,0,0,-7,59,-65,-32,-17,-7,6,26,-29,-12,-32,55,16,33,-2,-13,13,-13,-7,0,7,67,28,8,0,-8,-8,8,-7,15,7,19,-13,-1,20,15,1,-41,6,109,7,-8,19,28,4,0,18,94,-27,92,-14,0,7,56,-4,206,46,193,66,176,98,58,50,21,31,46,30,20,30,111,110,131,188,102,186,31,108,14,7,81,214,72,289,46,264,14,7,58,-14,39,40,13,39,-2,12,-13,5,13,76,18,51,-4,18,14,13,-6,20,25,32,23,7,20,30,-6,7,13,-7,30,55,4,30,-21,25,37,32,19,44,6,54,25,35,-4,13,78,56,52,129,-7,7,16,11,12,41,16,9,39,93,6,68,-13,30,17,11,30,-10,55,7,21,35,-7,6,28,42,27,6,-14,21,0,24,21,75,-18,34,-3,48,21,21,5,63,12,26,24,17,17,-11,45,73,55,25,18,20,-19,30,19,-4,79,17,80,61,4,82,-58,129,1821,0,0,-6050,-2961,0,50,129,-6,17,9,44,-17,10,31,64,8,42,-11,39,21,40,35,146,33,19,-6,54,12,-6,8,7,-11,32,17,23,7,91,29,67,-1,16,-37,26,-49,-70,-24,0,-27,-18,-22,-39,-13,-4,8,-8,-15,-9,1,-11,-14,-5,7,-8,-75,-77,8,-20,-16,-41,0,-51,-34,-35,-20,-57,0,-73,12,-22,-1,-23,-39,-22,-7,-18,7,-86,-27,-17,0,-55,13,-20,-9,-6,1,-29,-19,-36,-1400,0,22,64,-53,73,-8,63,11,18,-12,58,12,14,-7,13,-18,10,-8,19,-19,-1,-47,34,-18,36,-103,101,-72,41,-18,54,-29,19,-22,44,0,54,-75,42,7,0,-4,7,-16,7,6,14,-14,-17,8,-11,-14,0,9,84,-12,40,-31,20,10,134,-43,61,-43,29,20,22,0,28,-53,55,12,10,-6,10,7,3,-23,24,16,8,0,27,-21,-35,15,-33,-18,19,-41,0,-36,-30,-9,-17,5,-33,37,-15,-117,-133,-29,-46,-7,-57,-19,-39,50,-66,63,-39,130,-118,24,-77,27,-49,-3,-24,30,-108,1,-22,-35,-41,7,-10,-7,-65,48,-51,8,-41,68,-76,36,-6,22,-21,28,-78,-935,0,0,2503],[33371,34731,-125,-33,-72,7,-88,-10,-60,-44,-16,-26,-1,-28,21,-28,-89,0,4,25,-31,63,-80,14,-85,-21,-83,2,-109,47,-81,14,-59,37,982,0]],"lakes":[[32560,30180,-16,30,-7,-7,0,27,-6,-1,-39,36,-34,-24,-60,39,-54,19,-47,48,13,34,-4,19,20,13,46,16,14,-7,62,-75,6,-34,-4,-10,10,-11,29,-14,38,-5,24,-23,6,8,7,-8,-7,-6,15,-7,-8,-2,9,-23,-4,-22],[35528,31164,-24,-25,13,-23,-7,-12,-34,-18,-60,8,-15,7,-8,12,-5,29,-24,34,-5,34,11,25,31,-5,20,22,40,-33,65,-30],[35578,31701,-23,-163,17,-70,-27,-114,3,-22,-24,-22,-20,-4,6,62,-19,-1,-49,-45,-27,5,-9,18,-12,91,7,36,-8,42,22,52,-7,49,69,116,30,25,52,10,27,-13,2,-22],[35641,32821,-6,-27,6,-22,-6,-2,-1,-18,-35,-34,-22,2,-11,37,-17,13,-32,51,7,31,31,29,37,17,22,-2,24,-21]]};
-const RD_CITY=[[32.794,34.99,'חיפה','Haifa','حيفا','Хайфа',0],[32.08,34.78,'תל אביב','Tel Aviv','تل أبيب','Тель-Авив',0],[31.778,35.22,'ירושלים','Jerusalem','القدس','Иерусалим',0],[31.252,34.791,'באר שבע','Beersheba','بئر السبع','Беэр-Шева',0],
-  [29.557,34.95,'אילת','Eilat','إيلات','Эйлат',0],[33.207,35.57,'קריית שמונה','Kiryat Shmona','كريات شمونة','Кирьят-Шмона',0],[32.794,35.53,'טבריה','Tiberias','طبريا','Тверия',1],[30.61,34.801,'מצפה רמון','Mitzpe Ramon','متسبيه رمون','Мицпе-Рамон',0],
-  [32.434,34.92,'חדרה','Hadera','الخضيرة','Хадера',1],[32.329,34.857,'נתניה','Netanya','نتانيا','Нетания',1],[31.8,34.65,'אשדוד','Ashdod','أشدود','Ашдод',1],[32.607,35.289,'עפולה','Afula','العفولة','Афула',1],[33.008,35.098,'נהריה','Nahariya','نهاريا','Нагария',1]];
-// Colours of the IMS scale, mm per hour: the legend under the map
+// The map under the rain is ours: map/base.webp (relief) and map/lines.json (coast, lakes, roads, towns' areas), built by tools/radar_map from public data
+// and loaded only when the radar opens. No outside map service, and no borders. Credits: map/CREDITS.md.
+// Towns: [lat, lon, level, he, en, ar, ru]. Level 1 always, 2 from the region view, 3 when closer. The first that fits wins, so order matters.
+const RD_CITY=[[32.794,34.99,1,'חיפה','Haifa','حيفا','Хайфа'],[32.08,34.78,1,'תל אביב','Tel Aviv','تل أبيب','Тель-Авив'],[31.778,35.22,1,'ירושלים','Jerusalem','القدس','Иерусалим'],[31.252,34.791,1,'באר שבע','Beersheba','بئر السبع','Беэр-Шева'],[29.557,34.95,1,'אילת','Eilat','إيلات','Эйлат'],
+  [31.95,35.93,1,'עמאן','Amman','عمّان','Амман'],[33.89,35.5,1,'ביירות','Beirut','بيروت','Бейрут'],[33.51,36.29,1,'דמשק','Damascus','دمشق','Дамаск'],
+  [33.207,35.57,2,'קריית שמונה','Kiryat Shmona','كريات شمونة','Кирьят-Шмона'],[32.794,35.53,2,'טבריה','Tiberias','طبريا','Тверия'],[33.008,35.098,2,'נהריה','Nahariya','نهاريا','Нагария'],[32.607,35.289,2,'עפולה','Afula','العفولة','Афула'],[32.329,34.857,2,'נתניה','Netanya','نتانيا','Нетания'],
+  [31.8,34.65,2,'אשדוד','Ashdod','أشدود','Ашдод'],[31.669,34.571,2,'אשקלון','Ashkelon','عسقلان','Ашкелон'],[32.434,34.92,2,'חדרה','Hadera','الخضيرة','Хадера'],[30.61,34.801,2,'מצפה רמון','Mitzpe Ramon','متسبيه رمون','Мицпе-Рамон'],[31.07,35.033,2,'דימונה','Dimona','ديمونا','Димона'],
+  [32.221,35.262,2,'שכם','Nablus','نابلس','Наблус'],[31.53,35.095,2,'חברון','Hebron','الخليل','Хеврон'],[31.505,34.464,2,'עזה','Gaza','غزة','Газа'],[32.556,35.85,2,'אירביד','Irbid','إربد','Ирбид'],[33.27,35.204,2,'צור','Tyre','صور','Тир'],[33.557,35.373,2,'צידון','Sidon','صيدا','Сидон'],[31.132,33.803,2,'אל-עריש','Arish','العريش','Эль-Ариш'],[31.185,35.705,2,'כרכ','Karak','الكرك','Карак'],[30.195,35.736,2,'מעאן','Maan','معان','Маан'],
+  [32.965,35.496,3,'צפת','Safed','صفد','Цфат'],[32.919,35.304,3,'כרמיאל','Karmiel','كرميئيل','Кармиэль'],[32.7,35.297,3,'נצרת','Nazareth','الناصرة','Назарет'],[32.927,35.083,3,'עכו','Acre','عكا','Акко'],[32.497,35.497,3,'בית שאן','Beit Shean','بيسان','Бейт-Шеан'],[32.992,35.691,3,'קצרין','Katzrin','كتسرين','Кацрин'],[33.28,35.574,3,'מטולה','Metula','المطلة','Метула'],[33.017,35.271,3,'מעלות','Maalot','معالوت','Маалот'],
+  [32.659,35.11,3,'יקנעם','Yokneam','يوكنعام','Йокнеам'],[32.573,34.953,3,'זכרון יעקב','Zikhron Yaakov','زخرون يعقوب','Зихрон-Яаков'],[32.517,35.152,3,'אום אל-פחם','Umm al-Fahm','أم الفحم','Умм-эль-Фахм'],[32.165,34.844,3,'הרצליה','Herzliya','هرتسليا','Герцлия'],[32.178,34.907,3,'כפר סבא','Kfar Saba','كفار سابا','Кфар-Сава'],[32.087,34.887,3,'פתח תקווה','Petah Tikva','بيتاح تكفا','Петах-Тиква'],[31.894,34.811,3,'רחובות','Rehovot','رحوفوت','Реховот'],[31.898,35.01,3,'מודיעין','Modiin','موديعين','Модиин'],[31.747,34.988,3,'בית שמש','Beit Shemesh','بيت شيمش','Бейт-Шемеш'],
+  [31.61,34.764,3,'קריית גת','Kiryat Gat','كريات جات','Кирьят-Гат'],[31.525,34.596,3,'שדרות','Sderot','سديروت','Сдерот'],[31.423,34.589,3,'נתיבות','Netivot','نتيفوت','Нетивот'],[31.393,34.754,3,'רהט','Rahat','رهط','Рахат'],[31.258,35.213,3,'ערד','Arad','عراد','Арад'],[31.46,35.392,3,'עין גדי','Ein Gedi','عين جدي','Эйн-Геди'],[30.988,34.929,3,'ירוחם','Yeruham','يروحام','Йерухам'],[30.612,35.187,3,'ספיר','Sapir','سابير','Сапир'],[29.893,35.06,3,'יטבתה','Yotvata','يطبتا','Йотвата'],
+  [32.461,35.3,3,'ג\'נין','Jenin','جنين','Дженин'],[31.905,35.204,3,'רמאללה','Ramallah','رام الله','Рамалла'],[31.857,35.444,3,'יריחו','Jericho','أريحا','Иерихон'],[32.105,35.172,3,'אריאל','Ariel','أريئيل','Ариэль'],[29.53,35.006,3,'עקבה','Aqaba','العقبة','Акаба'],[32.07,36.09,3,'זרקא','Zarqa','الزرقاء','Эз-Зарка'],[32.62,36.1,3,'דרעא','Daraa','درعا','Даръа'],[31.72,35.793,3,'מידבא','Madaba','مادبا','Мадаба']];
+// Colours of the IMS scale from the weakest rain to the strongest: a pixel is read as a place on this scale (1 to 16) and painted again in our colours.
 const RD_COL=['#0165ef','#00c3c9','#00a09b','#008c4d','#00b02c','#01d31c','#12f218','#7cff21','#fefd19','#ffcf00','#ffa800','#ff7d01','#fb3f00','#e10a12','#d00078','#ff00fe'];
-// Where each kind of image lies: m (measured) is a web-mercator image, f (forecast) is a plain latitude and longitude grid
-const RD_BOX={m:{s:29.387,n:34.627,w:31.976,e:37.653},f:{s:28.78,n:33.99,w:33.46,e:36.5}};
-const RD_SPAN=[1.3,2.9,5.6]; // width of the map in degrees of longitude: close, region, all
+// Our colours for the same scale: [place on the scale 0 to 1, colour, alpha]. Blue to amber to magenta, so it can be read without telling red from green.
+const RD_PAL=[[0,'#3a7bbd',.42],[.1,'#4aa7e3',.6],[.23,'#64d4e6',.74],[.38,'#f2cf6b',.82],[.5,'#f29932',.86],[.64,'#e3563b',.9],[.77,'#c2277b',.93],[.9,'#e272ed',.96],[1,'#fcefff',.98]];
+// Where each kind of image lies: m (measured) is a web-mercator image, f (forecast) is a plain latitude and longitude grid, map is our base map (mercator)
+const RD_BOX={m:{s:29.387,n:34.627,w:31.976,e:37.653},f:{s:28.78,n:33.99,w:33.46,e:36.5},map:{s:27.9,n:34.8,w:31.8,e:38.5}};
+const RD_K=190,RD_KMAX=720; // pixels to one degree of longitude: when the radar opens, and the closest
 const RD_LATE_MIN=30; // a normal image is up to about 15 minutes old
 const mercY=lat=>180/Math.PI*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
 const mercLat=y=>360/Math.PI*Math.atan(Math.exp(y*Math.PI/180))-90;
 function radarHere(p){return !!p&&p.lat>=29.3&&p.lat<=33.5&&p.lon>=34.1&&p.lon<=36}
-// The visible square: centred on the place, and pushed back inside the area of the images. {x,y: centre in mercator degrees, s: width}
-function rdView(p,z){
-  const s=RD_SPAN[z],B=RD_BOX.m,h=s/2,yn=mercY(B.n),ys=mercY(B.s),cl=(v,a,b)=>a>b?(a+b)/2:Math.min(b,Math.max(a,v));
-  return {s,x:cl(p.lon,B.w+h,B.e-h),y:cl(mercY(p.lat),ys+h,yn-h)};
+// A view: {x, y: the centre in mercator degrees, k: pixels to a degree}, on a screen of W x H. It never leaves the map.
+const rdMinK=(W,H)=>{const B=RD_BOX.map;return Math.max(W/(B.e-B.w),H/(mercY(B.n)-mercY(B.s)))};
+function rdFit(v,W,H){
+  const B=RD_BOX.map,k=Math.max(rdMinK(W,H),Math.min(RD_KMAX,v.k)),w=W/2/k,h=H/2/k,cl=(a,lo,hi)=>lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,a));
+  return {k,x:cl(v.x,B.w+w,B.e-w),y:cl(v.y,mercY(B.s)+h,mercY(B.n)-h)};
 }
-const rdX=(v,lon,W)=>(lon-v.x)/v.s*W+W/2,rdY=(v,lat,W)=>(v.y-mercY(lat))/v.s*W+W/2;
-// Horizontal strips that bend the forecast image (even steps of latitude) onto the mercator map: [source y, source height, screen y, screen height]
-function rdStrips(v,W,ih,n){
-  const B=RD_BOX.f,out=[];for(let i=0;i<n;i++){const a=B.n-(B.n-B.s)*i/n,b=B.n-(B.n-B.s)*(i+1)/n,y0=rdY(v,a,W),y1=rdY(v,b,W);if(y1<0||y0>W)continue;out.push([ih*i/n,ih/n,y0,y1-y0])}
-  return out;
-}
-let rd={fr:[],i:0,z:1,play:false,tm:0,poll:0,run:0};
-const rdOpen=()=>$('#ovR').classList.contains('show');
+// The place in the middle of the part of the map that the panels leave open (top and bottom: the height they cover)
+const rdHome=(p,k,W,H,top,bot)=>rdFit({k:Math.max(k,rdMinK(W,H)),x:p.lon,y:mercY(p.lat)+(top-bot)/2/Math.max(k,rdMinK(W,H))},W,H);
+// Zoom by a factor around a point of the screen: what is under the finger stays there
+function rdZoomAt(v,q,cx,cy,W,H){const k=Math.max(rdMinK(W,H),Math.min(RD_KMAX,v.k*q)),d=1/v.k-1/k;return rdFit({k,x:v.x+(cx-W/2)*d,y:v.y-(cy-H/2)*d},W,H)}
+const rdX=(v,lon,W)=>(lon-v.x)*v.k+W/2,rdY=(v,lat,H)=>(v.y-mercY(lat))*v.k+H/2;
+let rd={fr:[],all:[],i:0,play:false,tm:0,poll:0,run:0};
+const rdOpen=()=>$('#ovR').classList.contains('show'),rdCalm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+// ----- From the colours of an image to a smooth field of rain -----
+const rdHex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+let rdLut=null;
+// A colour to its place on the IMS scale: the nearest point on the line through the 16 colours (the images hold the colours between them too)
+function rdScale(r,g,b){
+  if(!rdLut){rdLut=new Uint8Array(32768);const C=RD_COL.map(rdHex);
+    for(let n=0;n<32768;n++){const p=[(n>>10)*8+4,(n>>5&31)*8+4,(n&31)*8+4];let best=1e9,at=0;
+      for(let i=0;i<15;i++){const a=C[i],d=C[i+1],u=[d[0]-a[0],d[1]-a[1],d[2]-a[2]],q=Math.max(0,Math.min(1,((p[0]-a[0])*u[0]+(p[1]-a[1])*u[1]+(p[2]-a[2])*u[2])/(u[0]*u[0]+u[1]*u[1]+u[2]*u[2]))),e=(p[0]-a[0]-q*u[0])**2+(p[1]-a[1]-q*u[1])**2+(p[2]-a[2]-q*u[2])**2;if(e<best){best=e;at=i+q}}
+      rdLut[n]=Math.round((at+1)*15)}}
+  return rdLut[(r>>3)<<10|(g>>3)<<5|b>>3]/15;
+}
+// The wet part of an image as numbers (0 dry, 1 to 16 on the scale), softened by about one pixel of the radar (0.6 km). No rain is added further than that,
+// inside the rain a pixel is never shown more than 1.5 of the 16 steps weaker (a little more at its edge), and a lone speck (echo) stays a faint one. null = nothing wet.
+function rdField(a,w,h){
+  let x0=w,x1=-1,y0=h,y1=-1;for(let y=0,i=3;y<h;y++)for(let x=0;x<w;x++,i+=4)if(a[i]>30){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y}
+  if(x1<0)return null;
+  x0=Math.max(0,x0-3);y0=Math.max(0,y0-3);x1=Math.min(w-1,x1+3);y1=Math.min(h-1,y1+3);
+  const W=x1-x0+1,H=y1-y0+1,s=new Float32Array(W*H),t=new Float32Array(W*H),o=new Float32Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=((y+y0)*w+x+x0)*4;if(a[i+3]>30)s[y*W+x]=rdScale(a[i],a[i+1],a[i+2])}
+  const at=(v,x,y)=>x<0||y<0||x>=W||y>=H?0:v[y*W+x];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;t[i]=(at(s,x-2,y)+4*at(s,x-1,y)+6*s[i]+4*at(s,x+1,y)+at(s,x+2,y))/16}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let b=(at(t,x,y-2)+4*at(t,x,y-1)+6*t[i]+4*at(t,x,y+1)+at(t,x,y+2))/16;
+    if(s[i]>0){let n=0;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++)if(at(s,x+p,y+q)>0)n++;if(n>3)b=Math.max(b,s[i]-1.5-(9-n)*.7,Math.min(1,s[i]))}
+    o[i]=b}
+  return {x0,y0,w:W,h:H,v:o};
+}
+let rdPal=null;
+// Our colour for a place on the scale: 256 steps for 0 to 16. Under 1 only the edge of the rain fades out.
+function rdPaint(v,out){
+  if(!rdPal){rdPal=new Uint8ClampedArray(257*4);const P=RD_PAL.map(q=>[q[0],...rdHex(q[1]),q[2]*255]);
+    for(let n=0;n<257;n++){const s=n/16,p=Math.max(0,Math.min(1,(s-1)/15));let i=0;while(i<P.length-2&&p>P[i+1][0])i++;const A=P[i],B=P[i+1],q=(p-A[0])/(B[0]-A[0]);
+      for(let c=0;c<4;c++)rdPal[n*4+c]=A[c+1]+(B[c+1]-A[c+1])*q;if(s<1)rdPal[n*4+3]*=s*s*(3-2*s)}}
+  for(let i=0;i<v.length;i++){const n=Math.min(256,Math.round(v[i]*16))*4;out[i*4]=rdPal[n];out[i*4+1]=rdPal[n+1];out[i*4+2]=rdPal[n+2];out[i*4+3]=rdPal[n+3]}
+}
+// The forecast comes in even steps of latitude: its rows are moved to where the mercator map has them. {f: field, top and bottom row as mercator}
+function rdMerc(f,h){
+  const B=RD_BOX.f,lat=r=>B.n-(B.n-B.s)*r/h,a=mercY(lat(f.y0)),b=mercY(lat(f.y0+f.h)),v=new Float32Array(f.v.length);
+  for(let y=0;y<f.h;y++){const r=(B.n-mercLat(a+(b-a)*(y+.5)/f.h))/(B.n-B.s)*h-f.y0-.5,i=Math.max(0,Math.min(f.h-1,Math.floor(r))),j=Math.min(f.h-1,i+1),q=Math.max(0,Math.min(1,r-i));
+    for(let x=0;x<f.w;x++)v[y*f.w+x]=f.v[i*f.w+x]*(1-q)+f.v[j*f.w+x]*q}
+  return {...f,v};
+}
+// Paints one frame once: f.c = canvas and its corners in mercator degrees, or null when it is dry. Later the map only moves it.
+function rdLayer(f){
+  f.c=null;const I=f.img,w=I.naturalWidth||I.width,h=I.naturalHeight||I.height,B=RD_BOX[f.k],c=document.createElement('canvas');c.width=w;c.height=h;
+  try{const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(I,0,0);let q=rdField(g.getImageData(0,0,w,h).data,w,h);if(!q)return;
+    const mx=x=>B.w+(B.e-B.w)*x/w,yn=mercY(B.n),ys=mercY(B.s),my=y=>f.k==='m'?yn-(yn-ys)*y/h:mercY(B.n-(B.n-B.s)*y/h);
+    if(f.k==='f')q=rdMerc(q,h);
+    const o=document.createElement('canvas');o.width=q.w;o.height=q.h;const d=new ImageData(q.w,q.h);rdPaint(q.v,d.data);o.getContext('2d').putImageData(d,0,0);
+    f.c={o,x0:mx(q.x0),x1:mx(q.x0+q.w),y0:my(q.y0),y1:my(q.y0+q.h)};
+  }catch(e){}
+}
+
+// ----- The map -----
+let rdMap=null; // {img, coast, lakes, major, minor, urban}: loaded once, the first time the radar opens
+function rdMapLoad(){
+  if(rdMap)return;const m=rdMap={};
+  const im=new Image();im.onload=()=>{m.img=im;if(rdOpen())rdDraw()};im.onerror=()=>{if(rdMap===m)rdMap=null};im.src='map/base.webp';
+  fetch('map/lines.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+    for(const k of ['coast','lakes','major','minor','urban']){const p=new Path2D();for(const r of j[k]){let x=0,y=0;for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];const Y=-mercY(y/j.q);i?p.lineTo(x/j.q,Y):p.moveTo(x/j.q,Y)}if(k==='lakes'||k==='urban')p.closePath()}m[k]=p}
+    if(rdOpen())rdDraw();
+  }).catch(()=>{if(rdMap===m)rdMap=null});
+}
+const rdSize=()=>{const e=$('#rdStage');return [e.clientWidth||360,e.clientHeight||640]};
+function rdCtx(id,max){const c=$(id),[W,H]=rdSize(),q=Math.min(max,devicePixelRatio||1),w=Math.round(W*q),h=Math.round(H*q);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.setTransform(q,0,0,q,0,0);g.q=q;return g}
+// Lines are kept in mercator degrees: the canvas is stretched to the view, and the width of a line is given in pixels
+function rdLine(g,p,W,H,col,px,fill){if(!p)return;const v=rd.v,q=g.q;g.save();g.setTransform(q*v.k,0,0,q*v.k,q*(W/2-v.x*v.k),q*(H/2+v.y*v.k));g.lineJoin=g.lineCap='round';if(fill){g.fillStyle=col;g.fill(p)}else{g.strokeStyle=col;g.lineWidth=px/v.k;g.stroke(p)}g.restore()}
+function rdBase(){
+  const g=rdCtx('#rdMap',2.5),[W,H]=rdSize(),v=rd.v,m=rdMap||{},B=RD_BOX.map,z=Math.min(1.5,Math.max(.8,v.k/260));
+  g.fillStyle='#0f1c30';g.fillRect(0,0,W,H);
+  if(m.img){g.imageSmoothingQuality='high';const x=rdX(v,B.w,W),y=rdY(v,B.n,H);g.drawImage(m.img,x,y,(B.e-B.w)*v.k,rdY(v,B.s,H)-y)}
+  rdLine(g,m.urban,W,H,'rgba(122,146,176,.2)',0,true);
+  if(v.k>130)rdLine(g,m.minor,W,H,'rgba(126,150,182,.3)',.9*z);
+  rdLine(g,m.major,W,H,'rgba(146,170,202,.5)',1.5*z);
+  rdLine(g,m.lakes,W,H,'rgba(120,156,196,.55)',1);rdLine(g,m.coast,W,H,'rgba(140,180,222,.7)',1.25*z);
+}
+// The rain, and where there are no data at all (outside the images) the map is a little darker
+function rdRain(){
+  const g=rdCtx('#rdRain',2),[W,H]=rdSize(),v=rd.v,f=rd.fr[rd.i],from=rd.fade;if(!f)return;g.imageSmoothingQuality='high';
+  const B=RD_BOX[f.k],bx=rdX(v,B.w,W),by=rdY(v,B.n,H),bw=(B.e-B.w)*v.k,bh=rdY(v,B.s,H)-by;
+  g.beginPath();g.rect(0,0,W,H);g.rect(bx,by,bw,bh);g.fillStyle='rgba(4,9,18,.4)';g.fill('evenodd');
+  const one=(F,al)=>{const c=F&&F.c;if(!c||al<=0)return;g.globalAlpha=al;const x=(c.x0-v.x)*v.k+W/2,y=(v.y-c.y0)*v.k+H/2;g.drawImage(c.o,x,y,(c.x1-c.x0)*v.k,(c.y0-c.y1)*v.k)};
+  const q=from?Math.min(1,(performance.now()-from.t)/280):1;if(q<1)one(from.f,Math.pow(1-q,.72));one(f,Math.pow(q,.72));g.globalAlpha=1;
+  if(q<1)rd.raf=requestAnimationFrame(rdRain);else rd.fade=null;
+}
+function rdTop(){
+  const g=rdCtx('#rdTop',2.5),[W,H]=rdSize(),v=rd.v;rdLine(g,(rdMap||{}).coast,W,H,'rgba(190,214,240,.28)',1);
+  const me=$('#rdMe'),px=rdX(v,rd.p.lon,W),py=rdY(v,rd.p.lat,H);me.style.transform=`translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
+  const mw=me.lastElementChild.offsetWidth/2+3,used=[[px-mw,py-12,px+mw,py+38]],hit=b=>used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]);
+  const L=Math.max(3,3+['he','en','ar','ru'].indexOf(LANG))+(['he','en','ar','ru'].includes(LANG)?0:1);
+  const S=[0,[13,600,'#f1f5fb',2.2],[11.5,500,'#dce5f2',1.8],[10.5,400,'#c2cfe0',1.4]];
+  g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';g.direction=LANG==='he'||LANG==='ar'?'rtl':'ltr';
+  for(const q of RD_CITY){if(q[2]===2&&v.k<125||q[2]===3&&v.k<235)continue;const X=rdX(v,q[1],W),Y=rdY(v,q[0],H);if(X<-20||X>W+20||Y<-10||Y>H+20||Math.hypot(X-px,Y-py)<14)continue;
+    const [z,wt,col,r]=S[q[2]];g.font=`${wt} ${z}px Heebo,system-ui,sans-serif`;const w=g.measureText(q[L]).width/2+3;
+    let b=null;for(const dy of [-6,z+5]){const n=[X-w,Y+dy-z,X+w,Y+dy+3];if(!hit(n)){b=[n,dy];break}}if(!b)continue;used.push(b[0],[X-3,Y-3,X+3,Y+3]);
+    g.fillStyle=col;g.strokeStyle='rgba(8,15,27,.88)';g.lineWidth=2;g.beginPath();g.arc(X,Y,r,0,7);g.stroke();g.fill();g.lineWidth=3.2;g.strokeText(q[L],X,Y+b[1]);g.fillText(q[L],X,Y+b[1])}
+  rdEdge(g,W,H);
+}
+// Where the radar image ends above or below, it is said in words next to the edge
+function rdEdge(g,W,H){
+  const f=rd.fr[rd.i];if(!f)return;const B=RD_BOX[f.k],[a,b]=rdPads(),x0=Math.max(0,rdX(rd.v,B.w,W)),x1=Math.min(W,rdX(rd.v,B.e,W));g.font='500 11px Heebo,system-ui,sans-serif';g.fillStyle='rgba(188,203,224,.85)';
+  for(const [y,d] of [[rdY(rd.v,B.n,H),-8],[rdY(rd.v,B.s,H),17]])if(y+d>a+14&&y+d<H-b-8)g.fillText(t('rdOut'),(x0+x1)/2,y+d);
+}
 function rdDraw(){
-  const c=$('#rdMap');if(!c||!rd.p)return;const W=Math.round((c.clientWidth||340)*Math.min(2.5,devicePixelRatio||1));if(c.width!==W){c.width=W;c.height=W}
-  const g=c.getContext('2d'),v=rdView(rd.p,rd.z),k=W/(c.clientWidth||340);
-  const poly=(rings,fill,line)=>{g.beginPath();for(const r of rings){let x=0,y=0;for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];const X=rdX(v,x/1000,W),Y=rdY(v,y/1000,W);i?g.lineTo(X,Y):g.moveTo(X,Y)}g.closePath()}g.fillStyle=fill;g.fill('evenodd');if(line){g.strokeStyle=line;g.lineWidth=1.2*k;g.stroke()}};
-  g.fillStyle='#16325f';g.fillRect(0,0,W,W);
-  poly(RD_BASE.land,'#2c4a45','#7fa3b8');poly(RD_BASE.lakes,'#16325f','#7fa3b8');
-  const f=rd.fr[rd.i];
-  if(f&&f.img){g.save();g.globalAlpha=.85;g.imageSmoothingEnabled=true;const B=RD_BOX[f.k],x=rdX(v,B.w,W),w=rdX(v,B.e,W)-x;
-    if(f.k==='m')g.drawImage(f.img,x,rdY(v,B.n,W),w,rdY(v,B.s,W)-rdY(v,B.n,W));
-    else for(const s of rdStrips(v,W,f.img.naturalHeight||f.img.height,48))g.drawImage(f.img,0,s[0],f.img.naturalWidth||f.img.width,s[1],x,s[2],w,s[3]+.6);
-    g.restore()}
-  g.font=`600 ${12.5*k}px Heebo,system-ui,sans-serif`;g.textAlign='center';g.lineJoin='round';
-  const li=2+Math.max(0,['he','en','ar','ru'].indexOf(LANG)),L=LANG==='he'?2:li<3?3:li;
-  const px=rdX(v,rd.p.lon,W),py=rdY(v,rd.p.lat,W);
-  for(const q of RD_CITY){if(q[6]&&rd.z>0)continue;const X=rdX(v,q[1],W),Y=rdY(v,q[0],W);if(X<20*k||X>W-20*k||Y<16*k||Y>W-6*k||Math.hypot(X-px,Y-py)<26*k)continue;
-    g.fillStyle='#fff';g.beginPath();g.arc(X,Y,2.2*k,0,7);g.fill();g.strokeStyle='rgba(8,20,45,.85)';g.lineWidth=3.5*k;g.strokeText(q[L],X,Y-6*k);g.fillText(q[L],X,Y-6*k)}
-  g.beginPath();g.arc(px,py,7*k,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(px,py,4.6*k,0,7);g.fillStyle='#e11d48';g.fill();
+  if(!rd.v||!rdOpen())return;rdBase();cancelAnimationFrame(rd.raf);rdRain();rdTop();
+  const [W,H]=rdSize(),h=rdHome(rd.p,rd.v.k,W,H,...rdPads());$('#rdLoc').classList.toggle('on',Math.hypot(h.x-rd.v.x,h.y-rd.v.y)*rd.v.k<8);
+  $('#rdP').disabled=rd.v.k>=RD_KMAX-.5;$('#rdM').disabled=rd.v.k<=rdMinK(W,H)+.5;
+}
+const rdSoon=()=>{if(!rd.q)rd.q=requestAnimationFrame(()=>{rd.q=0;rdDraw()})};
+const rdPads=()=>{const [,H]=rdSize(),a=$('#rdHead').getBoundingClientRect(),b=$('#rdBox').getBoundingClientRect();return [a.bottom||0,b.height?H-b.top:0]};
+// Moves the view, with a short glide (at once with reduced motion)
+function rdGo(to){
+  cancelAnimationFrame(rd.gl);const a=rd.v,t0=performance.now();if(rdCalm()){rd.v=to;rdDraw();rdNote();return}
+  const step=()=>{if(!rdOpen())return;const q=Math.min(1,(performance.now()-t0)/240),e=1-(1-q)**3;rd.v={k:a.k*Math.pow(to.k/a.k,e),x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e};rdDraw();q<1?rd.gl=requestAnimationFrame(step):rdNote()};step();
+}
+const rdZoom=q=>{const [W,H]=rdSize(),[a,b]=rdPads();rdGo(rdZoomAt(rd.v,q,W/2,(a+H-b)/2,W,H))};
+function rdHands(el){
+  const P=new Map(),mid=()=>{const L=[...P.values()],n=L.length;return [L.reduce((s,q)=>s+q[0],0)/n,L.reduce((s,q)=>s+q[1],0)/n,n>1?Math.hypot(L[0][0]-L[1][0],L[0][1]-L[1][1]):0]};
+  el.onpointerdown=e=>{if(P.size>1)return;cancelAnimationFrame(rd.gl);try{el.setPointerCapture(e.pointerId)}catch(x){}P.set(e.pointerId,[e.clientX,e.clientY])};
+  el.onpointermove=e=>{if(!P.has(e.pointerId))return;const a=mid();P.set(e.pointerId,[e.clientX,e.clientY]);const b=mid(),[W,H]=rdSize();
+    let v=rdFit({k:rd.v.k,x:rd.v.x-(b[0]-a[0])/rd.v.k,y:rd.v.y+(b[1]-a[1])/rd.v.k},W,H);if(a[2]>10&&b[2]>10)v=rdZoomAt(v,b[2]/a[2],b[0],b[1],W,H);rd.v=v;rdSoon()};
+  el.onpointerup=el.onpointercancel=e=>{if(P.delete(e.pointerId)&&!P.size)rdNote()};
+  el.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(rd.gl);const [W,H]=rdSize();rd.v=rdZoomAt(rd.v,Math.exp(-Math.max(-120,Math.min(120,e.deltaY))/400),e.clientX,e.clientY,W,H);rdSoon();clearTimeout(rd.wh);rd.wh=setTimeout(()=>{if(rdOpen())rdNote()},250)},{passive:false});
+  el.onkeydown=e=>{const d={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key];if(!d)return;e.preventDefault();const [W,H]=rdSize();rd.v=rdFit({k:rd.v.k,x:rd.v.x+d[0]/rd.v.k,y:rd.v.y+d[1]/rd.v.k},W,H);rdDraw();rdNote()};
+}
+
+// ----- The time bar: even minutes along the bar, measured up to now, forecast after it -----
+const rdHour=t=>{const off=(state.data&&state.data.utc_offset_seconds)||7200;return fmtH(new Date((t+off)*1000).toISOString().slice(0,16))};
+// The span of the bar and where "now" stands on it: after the last measured image and before the first forecast. {a, b: seconds, now}
+function rdSpan(all,now){const m=all.filter(f=>f.k==='m').map(f=>f.t),f=all.filter(x=>x.k==='f').map(x=>x.t),last=Math.max(...m);return {a:Math.min(...m),b:Math.max(last,...f),now:f.length?Math.max(last,Math.min(now,Math.min(...f))):last}}
+const rdPos=(s,t)=>s.b>s.a?(t-s.a)/(s.b-s.a)*100:0;
+function rdSlider(){
+  const s=$('#rdSl'),n=rd.fr.length-1;s.max=Math.max(1,n);s.disabled=n<1;
+  const S=rd.sp=rdSpan(rd.all,Date.now()/1000+rd.skew),p=rdPos(S,S.now),I='inset-inline-start:',fc=rd.all.some(f=>f.k==='f');let h=`<i class="m" style="width:${p}%"></i>`+(fc?`<i class="f" style="${I}${p}%"></i>`:'')+`<i class="on" id="rdOn"></i><i class="onf" id="rdOnf" style="${I}${p}%"></i>`;
+  for(const f of rd.all)h+=`<u class="${f.k}${f.t%1800?'':' h'}" style="${I}${rdPos(S,f.t)}%"></u>`;
+  for(let t=Math.ceil(S.a/1800)*1800;t<=S.b;t+=1800){const q=rdPos(S,t);if(q>2&&q<98&&Math.abs(q-p)>(U.imp?17:13))h+=`<s style="${I}${q}%">${esc(rdHour(t))}</s>`}
+  $('#rdTr').innerHTML=h+`<em style="${I}${p}%"></em><s class="n" style="${I}${Math.max(6,Math.min(94,p))}%">${esc(t('rdNow'))}</s><b class="k" id="rdKn"></b>`;$('#rdTr').dir=document.documentElement.dir;
 }
 function rdTxt(){
-  const f=rd.fr[rd.i];if(!f)return;const off=(state.data&&state.data.utc_offset_seconds)||7200,iso=new Date((f.t+off)*1000).toISOString();
-  const m=Math.round((f.t-(Date.now()/1000+rd.skew))/60);
-  $('#rdClock').textContent=fmtH(iso.slice(0,16));const a=$('#rdAgo');
-  a.textContent=f.k==='f'?t('rdIn',{m:Math.max(1,m)}):t('rdAgo',{m:Math.max(0,-m)});a.classList.toggle('fc',f.k==='f');
+  const f=rd.fr[rd.i];if(!f)return;const m=Math.round((f.t-(Date.now()/1000+rd.skew))/60),fc=f.k==='f',a=$('#rdAgo'),S=rd.sp,p=rdPos(S,f.t),pn=rdPos(S,S.now);
+  $('#rdClock').textContent=rdHour(f.t);a.textContent=fc?t('rdIn',{m:Math.max(1,m)}):t('rdAgo',{m:Math.max(0,-m)});a.classList.toggle('fc',fc);
+  $('#rdMode').textContent=t(fc?'rdFc':'rdMeas');for(const e of ['#rdMode','#rdBub','#rdKn'])$(e).classList.toggle('fc',fc);
+  $('#rdKn').style.insetInlineStart=p+'%';$('#rdOn').style.width=Math.min(p,pn)+'%';$('#rdOnf').style.width=Math.max(0,p-pn)+'%';
+  const b=$('#rdBub'),W=$('#rdTr').clientWidth,w=b.offsetWidth;b.style.insetInlineStart=Math.max(0,Math.min(W-w,W*p/100-w/2))+'px';
   const s=$('#rdSl');s.value=rd.i;s.setAttribute('aria-valuetext',$('#rdClock').textContent+', '+a.textContent);
 }
-function rdShow(i){rd.i=Math.max(0,Math.min(rd.fr.length-1,i));rdDraw();rdTxt()}
+function rdSeek(e){
+  const r=$('#rdTr').getBoundingClientRect();if(!rd.fr.length||!r.width)return;let q=(e.clientX-r.left)/r.width;if(document.documentElement.dir==='rtl')q=1-q;const T=rd.sp.a+(rd.sp.b-rd.sp.a)*q;
+  let i=0;rd.fr.forEach((f,j)=>{if(Math.abs(f.t-T)<Math.abs(rd.fr[i].t-T))i=j});if(i!==rd.i)rdShow(i);
+}
+function rdShow(i,soft){
+  const old=rd.fr[rd.i];rd.i=Math.max(0,Math.min(rd.fr.length-1,i));rd.fade=soft&&!rdCalm()&&old&&old!==rd.fr[rd.i]?{f:old,t:performance.now()}:null;
+  if(rd.v&&rdOpen()){cancelAnimationFrame(rd.raf);rdRain();if(!old||old.k!==rd.fr[rd.i].k)rdTop()}rdTxt();
+}
+const RD_ICO={play:'<path d="M8.5 5.6c0-1 1.1-1.6 1.9-1.1l9.5 6.4c.8.5.8 1.7 0 2.2l-9.5 6.4c-.8.5-1.9-.1-1.9-1.1V5.6z" fill="currentColor" stroke="none"/>',pause:'<path d="M8.5 6.5v11M15.5 6.5v11" stroke-width="4"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',loc:'<circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2.5v3.1M12 18.4v3.1M2.5 12h3.1M18.4 12h3.1"/>'};
+const rdIco=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">${RD_ICO[k]}</svg>`;
 function rdPlay(on){
-  clearTimeout(rd.tm);rd.play=on&&rd.fr.length>1;const b=$('#rdPlay');b.textContent=rd.play?'⏸':'▶';b.setAttribute('aria-label',t(rd.play?'rdPause':'rdPlay'));
-  if(!rd.play)return;
-  const step=()=>{if(!rdOpen()||!rd.play)return rdPlay(false);if(!document.hidden)rdShow(rd.i>=rd.fr.length-1?0:rd.i+1);rd.tm=setTimeout(step,rd.i===rd.fr.length-1?1600:rd.i===rd.now?900:380)};
+  clearTimeout(rd.tm);rd.play=on&&rd.fr.length>1;const b=$('#rdPlay');b.innerHTML=rdIco(rd.play?'pause':'play');b.setAttribute('aria-label',t(rd.play?'rdPause':'rdPlay'));
+  if(!rd.play)return;const calm=rdCalm();
+  const step=()=>{if(!rdOpen()||!rd.play)return rdPlay(false);if(!document.hidden)rdShow(rd.i>=rd.fr.length-1?0:rd.i+1,true);
+    rd.tm=setTimeout(step,rd.i===rd.fr.length-1?1500:calm?800:rd.i===rd.now?900:rd.fr[rd.i].k==='f'?650:430)};
   rd.tm=setTimeout(step,500);
 }
 // Is there rain in these pixels? A dry radar image still has up to about 20 lone specks (echoes, seen on 22.12.2026), so rain is a solid spot, or many pixels.
@@ -83,62 +221,68 @@ function rdOutlook(now,next){
   if(now){if(far&&!L[L.length-1].wet){let i=L.length-1;while(i>0&&!L[i-1].wet)i--;return ['rdPtStop',r5(L[i].m)]}return ['rdPtNow']}
   const s=L.find(x=>x.wet);return s?['rdPtIn',r5(s.m)]:far?['rdPtNo',Math.floor(L[L.length-1].m/5)*5]:null;
 }
-// Does the last measured image show any rain inside the visible square?
-function rdAnyRain(f,v){
-  try{const B=RD_BOX.m,I=f.img,w=I.naturalWidth||I.width,h=I.naturalHeight||I.height,yn=mercY(B.n),ys=mercY(B.s),kx=w/(B.e-B.w),ky=h/(yn-ys);
-    const x0=Math.max(0,Math.floor((v.x-v.s/2-B.w)*kx)),y0=Math.max(0,Math.floor((yn-v.y-v.s/2)*ky)),cw=Math.max(1,Math.min(w-x0,Math.ceil(v.s*kx))),ch=Math.max(1,Math.min(h-y0,Math.ceil(v.s*ky)));
-    const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(I,-x0,-y0);const a=g.getImageData(0,0,cw,ch).data;return rdRainIn(a,cw,ch);
+// Does the last measured image show any rain on the part of the map that is in view?
+function rdAnyRain(f,v,W,H){
+  try{const B=RD_BOX.m,I=f.img,w=I.naturalWidth||I.width,h=I.naturalHeight||I.height,yn=mercY(B.n),ys=mercY(B.s),kx=w/(B.e-B.w),ky=h/(yn-ys),sx=W/v.k,sy=H/v.k;
+    const x0=Math.max(0,Math.floor((v.x-sx/2-B.w)*kx)),y0=Math.max(0,Math.floor((yn-v.y-sy/2)*ky)),x1=Math.min(w,Math.ceil((v.x+sx/2-B.w)*kx)),y1=Math.min(h,Math.ceil((yn-v.y+sy/2)*ky)),cw=x1-x0,ch=y1-y0;if(cw<1||ch<1)return null;
+    const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(I,-x0,-y0);return rdRainIn(g.getImageData(0,0,cw,ch).data,cw,ch);
   }catch(e){return null}
 }
 function rdNote(){
   const n=$('#rdNote'),f=rd.fr[rd.now];if(!f){n.hidden=true;return}
-  const late=(Date.now()/1000+rd.skew-f.t)/60>RD_LATE_MIN,off=(state.data&&state.data.utc_offset_seconds)||7200;
-  n.textContent=late?t('rdLate',{t:fmtH(new Date((f.t+off)*1000).toISOString().slice(0,16))}):rdAnyRain(f,rdView(rd.p,rd.z))===false?t('rdDry'):'';n.hidden=!n.textContent;
+  const late=(Date.now()/1000+rd.skew-f.t)/60>RD_LATE_MIN;
+  n.textContent=late?t('rdLate',{t:rdHour(f.t)}):rdAnyRain(f,rd.v,...rdSize())===false?t('rdDry'):'';n.hidden=!n.textContent;
 }
 function rdPoint(){
   const e=$('#rdPt'),f=rd.fr[rd.now],now=Date.now()/1000+rd.skew;let o=null;
   if(f&&(now-f.t)/60<=RD_LATE_MIN)o=rdOutlook(rdWetAt(f,rd.p),rd.fr.filter(x=>x.k==='f').map(x=>({m:(x.t-now)/60,wet:rdWetAt(x,rd.p)})));
   e.textContent=o?t(o[0],{m:o[1]}):'';e.classList.toggle('wet',!!o&&o[0]!=='rdPtNo');
 }
-function rdImg(f){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),12000);i.onload=()=>{clearTimeout(tm);ok(i)};i.onerror=()=>{clearTimeout(tm);ok(null)};i.src=`${OBS_API}?radar_img=${encodeURIComponent(f)}`})}
+function rdImg(f){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),12000);i.onload=()=>{clearTimeout(tm);f.img=i;rdLayer(f);ok(i)};i.onerror=()=>{clearTimeout(tm);ok(null)};i.src=`${OBS_API}?radar_img=${encodeURIComponent(f.f)}`})}
 async function rdLoad(first){
-  const run=++rd.run,fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length){rdNote();rdPoint()}if(first||!rd.fr.length){$('#rdBox').hidden=true;$('#rdErr').hidden=false}};
+  const run=++rd.run,bad=()=>{$('#rdBox').hidden=true;$('#rdErr').hidden=false;$('#rdMode').textContent=''},fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length){rdNote();rdPoint()}if(first||!rd.fr.length)bad()};
   let j=null;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);const r=await fetch(OBS_API+'?radar=1',{signal:ac.signal,cache:'no-store'});clearTimeout(tm);j=r.ok?await r.json():null}catch(e){}
   if(run!==rd.run||!rdOpen())return;
   if(!j||!j.ok||!Array.isArray(j.frames)||!j.frames.some(f=>f.k==='m'))return fail();
   rd.skew=(+j.now||Date.now()/1000)-Date.now()/1000;
-  const have=Object.fromEntries(rd.fr.map(f=>[f.f,f.img])),L=j.frames.filter(f=>f&&RD_BOX[f.k]&&Number.isFinite(f.t)&&typeof f.f==='string');
+  // Forecast images that are already in the past, or older than the last measurement, say nothing new
+  let L=j.frames.filter(f=>f&&(f.k==='m'||f.k==='f')&&Number.isFinite(f.t)&&typeof f.f==='string');const lm=Math.max(...L.filter(f=>f.k==='m').map(f=>f.t)),edge=Math.max(lm,Date.now()/1000+rd.skew);L=L.filter(f=>f.k==='m'||f.t>edge);
+  const have=Object.fromEntries(rd.fr.map(f=>[f.f,f]));for(const f of L)if(have[f.f]){f.img=have[f.f].img;f.c=have[f.f].c}
   // The newest measured image first, so the map shows something at once; then the rest
-  const last=L.filter(f=>f.k==='m').pop();last.img=have[last.f]||await rdImg(last.f);
+  const last=L.filter(f=>f.k==='m').pop();if(!last.img)await rdImg(last);
   if(run!==rd.run||!rdOpen())return;
-  if(first&&last.img){rd.fr=[last];rd.now=rd.i=0;$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdSlider();rdShow(0);rdNote()}
+  if(first&&last.img){rd.fr=[last];rd.all=L;rd.now=rd.i=0;$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdSlider();rdShow(0);rdNote()}
   // Four at a time, from now backwards and then the forecast, so a cold server is not asked for everything at once
-  const todo=[...L.filter(f=>f.k==='m').reverse(),...L.filter(f=>f.k==='f')].filter(f=>!f.img&&f!==last&&!(f.img=have[f.f]));
-  await Promise.all([0,1,2,3].map(async()=>{let f;while(run===rd.run&&rdOpen()&&(f=todo.shift()))f.img=await rdImg(f.f)}));
+  const todo=[...L.filter(f=>f.k==='m').reverse(),...L.filter(f=>f.k==='f')].filter(f=>!f.img&&f!==last);
+  await Promise.all([0,1,2,3].map(async()=>{let f;while(run===rd.run&&rdOpen()&&(f=todo.shift()))await rdImg(f)}));
   if(run!==rd.run||!rdOpen())return;
   const cur=rd.fr[rd.i],atNow=rd.i===rd.now,ok=L.filter(f=>f.img);if(!ok.some(f=>f.k==='m'))return fail();
-  rd.fr=ok;rd.now=ok.map(f=>f.k).lastIndexOf('m');$('#rdErr').hidden=true;$('#rdBox').hidden=false;
+  rd.fr=rd.all=ok;rd.now=ok.map(f=>f.k).lastIndexOf('m');$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();
   const at=cur&&!atNow?ok.findIndex(f=>f.k===cur.k&&f.t===cur.t):-1;rdSlider();rdShow(at<0?rd.now:at);rdNote();rdPoint();
-  if(first&&!matchMedia('(prefers-reduced-motion:reduce)').matches)rdPlay(true);
+  if(first&&!rdCalm())rdPlay(true);
 }
-function rdSlider(){const s=$('#rdSl'),n=rd.fr.length-1;s.max=Math.max(1,n);s.disabled=n<1;s.style.setProperty('--p',(n>0?rd.now/n*100:100)+'%')}
 function openRadar(){
   if(!radarHere(state.place))return;clearInterval(rd.poll);clearTimeout(rd.tm); // left running when Android's back button closed the screen
-  rd={fr:[],i:0,now:0,z:1,play:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
-  $('#rBody').innerHTML=`<div id="rdErr" hidden><p class="hint">${esc(t('rdFail'))}</p><button class="btn" id="rdAgain" style="width:100%">${esc(t('locRetry'))}</button></div>
-    <div id="rdBox"><p class="rdpt" id="rdPt" role="status"></p><div class="rdm"><canvas id="rdMap" role="img" aria-label="${esc(t('rdTitle'))}"></canvas><div class="rdz" role="group" aria-label="${esc(t('rdZoom'))}"><button id="rdP" aria-label="+">+</button><button id="rdM" aria-label="−">−</button></div></div>
-    <div class="rdt"><b id="rdClock">&nbsp;</b><span id="rdAgo"></span></div>
-    <div class="rdc"><button id="rdPlay" class="rdp">▶</button><input type="range" id="rdSl" min="0" max="1" step="1" value="0" aria-label="${esc(t('rdTime'))}"></div>
-    <p class="rdn" id="rdNote" role="status" hidden></p>
-    <div class="rdl"><span>${esc(t('rdLight'))}</span><i style="background:linear-gradient(to ${document.documentElement.dir==='rtl'?'left':'right'},${RD_COL.join(',')})"></i><span>${esc(t('rdHeavy'))}</span></div></div>
-    <p class="attr rda">${esc(t('rdCredit'))}</p>`;
-  $('#ovR').classList.add('show');lockBg();rdDraw();
-  $('#rdPlay').onclick=()=>rdPlay(!rd.play);$('#rdPlay').setAttribute('aria-label',t('rdPlay'));$('#rdSl').oninput=e=>{rdPlay(false);rdShow(+e.target.value)};
-  const zoom=d=>{rd.z=Math.max(0,Math.min(RD_SPAN.length-1,rd.z+d));$('#rdP').disabled=rd.z===0;$('#rdM').disabled=rd.z===RD_SPAN.length-1;rdDraw();rdNote()};
-  $('#rdP').onclick=()=>zoom(-1);$('#rdM').onclick=()=>zoom(1);$('#rdAgain').onclick=()=>{$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdLoad(true)};
+  rd={fr:[],all:[],i:0,now:0,play:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
+  const L=['rdL1','rdL2','rdL3','rdL4'].map(k=>`<span>${esc(t(k))}</span>`).join(''),b=(id,k,ic)=>`<button id="${id}" aria-label="${esc(t(k))}">${rdIco(ic)}</button>`;
+  $('#rdMode').textContent='';$('#rdMode').classList.remove('fc');
+  $('#rdMsg').innerHTML=`<div id="rdErr" hidden><p>${esc(t('rdFail'))}</p><button class="btn" id="rdAgain">${esc(t('locRetry'))}</button></div><p class="rdpt" id="rdPt" role="status"></p><p class="rdn" id="rdNote" role="status" hidden></p>`;
+  $('#rBody').innerHTML=`<div id="rdStage" tabindex="0" role="img" aria-label="${esc(t('rdTitle'))}"><canvas id="rdMap"></canvas><canvas id="rdRain"></canvas><canvas id="rdTop"></canvas><div id="rdMe" class="rdme"><i></i><span dir="auto">${esc(state.place.name||'')}</span></div></div>
+    <div class="rdfoot"><div class="rdz"><div class="rdg" role="group" aria-label="${esc(t('rdZoom'))}">${b('rdP','rdZin','plus')}${b('rdM','rdZout','minus')}</div>${b('rdLoc','rdLoc','loc').replace('<button','<button class="rdg"')}</div>
+    <div class="rdg rdpan"><div id="rdBox"><div class="rdc"><button id="rdPlay" class="rdp"></button>
+      <div class="rdtl" id="rdTl"><input type="range" id="rdSl" min="0" max="1" step="1" value="0" aria-label="${esc(t('rdTime'))}"><div class="rdbub" id="rdBub"><b id="rdClock">&nbsp;</b> <span id="rdAgo"></span></div><div class="rdtr" id="rdTr"></div></div></div>
+      <div class="rdl"><i style="background:linear-gradient(to ${document.documentElement.dir==='rtl'?'left':'right'},${RD_PAL.map(q=>`${q[1]} ${q[0]*100}%`).join(',')})"></i><div>${L}</div></div></div>
+    <p class="rda">${esc(t('rdCredit'))}<br><span>${esc(t('rdMapCr'))}: <span dir="ltr">USGS, NOAA, GSHHG, Natural Earth</span></span></p></div></div>`;
+  $('#ovR').classList.add('show');lockBg();rdMapLoad();
+  {const [W,H]=rdSize();rd.v=rdHome(rd.p,RD_K,W,H,...rdPads())}rdDraw();rdHands($('#rdStage'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(rdOpen())rdSoon()});
+  $('#rdPlay').onclick=()=>rdPlay(!rd.play);rdPlay(false);$('#rdSl').oninput=e=>{rdPlay(false);rdShow(+e.target.value)};
+  const tl=$('#rdTl');let dn=false;tl.onpointerdown=e=>{if(!rd.fr.length)return;dn=true;tl.classList.add('drag');try{tl.setPointerCapture(e.pointerId)}catch(x){}rdPlay(false);rdSeek(e);$('#rdSl').focus({preventScroll:true});e.preventDefault()};tl.onpointermove=e=>{if(dn)rdSeek(e)};tl.onpointerup=tl.onpointercancel=()=>{dn=false;tl.classList.remove('drag')};
+  $('#rdP').onclick=()=>rdZoom(1.7);$('#rdM').onclick=()=>rdZoom(1/1.7);$('#rdLoc').onclick=()=>{const [W,H]=rdSize();rdGo(rdHome(rd.p,Math.max(RD_K,rd.v.k),W,H,...rdPads()))};
+  $('#rdAgain').onclick=()=>{$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();rdLoad(true)};
   rdLoad(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen())return clearInterval(pl);if(!document.hidden&&rd.fr.length){rdNote();rdPoint();rdLoad(false)}},150000);
 }
 // Back from the background: the minutes in the text are old by now
-if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rdOpen()&&rd.fr.length){rdTxt();rdNote();rdPoint();rdLoad(false)}});
+if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rdOpen()&&rd.fr.length){rdSlider();rdTxt();rdNote();rdPoint();rdLoad(false)}});
+  addEventListener('resize',()=>{if(!rdOpen()||!rd.v)return;const [W,H]=rdSize();rd.v=rdFit(rd.v,W,H);rdSoon();if(rd.fr.length)rdTxt()})}
 function closeRadar(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);$('#ovR').classList.remove('show');lockBg()}
-if(typeof module!=='undefined'&&module.exports)module.exports={mercY,mercLat,rdView,rdX,rdY,rdStrips,rdRainIn,rdWetIn,rdPix,rdOutlook,radarHere,RD_BOX,RD_BASE,RD_SPAN};
+if(typeof module!=='undefined'&&module.exports)module.exports={mercY,mercLat,rdFit,rdHome,rdZoomAt,rdMinK,rdX,rdY,rdScale,rdField,rdPaint,rdMerc,rdSpan,rdPos,rdRainIn,rdWetIn,rdPix,rdOutlook,radarHere,RD_BOX,RD_CITY,RD_COL,RD_PAL,RD_K,RD_KMAX};
