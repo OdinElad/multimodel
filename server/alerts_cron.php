@@ -95,7 +95,10 @@ if ($subRegion) {
       mm_log(sprintf('ims: %d new warning(s) for region %s: %s', count($new), $rid, implode(',', array_column($new, 'wid'))));
       if ($dry) continue;
       [$title, $body] = mm_ims_message($new, $s);
-      $code = mm_push($s, $title, $body, 'mm-ims-' . implode('-', array_column($new, 'wid')));
+      // Useful until the last of these warnings ends (12 hours when the end is not known)
+      $ends = array_map(fn($w) => $w['to'] === '' ? 43200 : strtotime($w['to']) - strtotime($nowIl), $new);
+      $ttl = max(60, min(43200, max($ends)));
+      $code = mm_push($s, $title, $body, 'mm-ims-' . implode('-', array_column($new, 'wid')), $ttl, true);
       if ($code >= 200 && $code < 300) {
         $imsSent++;
         foreach ($new as $w) $mark->execute([$s['endpoint'], $w['wid'], $w['type'], $w['rank'], $w['to'] ?: $nowIl, time()]);
@@ -145,7 +148,7 @@ foreach ($rtCells as $cell => $list) {
       if (!mm_event_ok($s, $key, $now)) continue;
       if ($dry) { mm_log("rain $cell: would send $kind to one subscriber"); continue; }
       [$title, $body] = mm_rain_message($kind, $s, $kind === 'laundry_in' ? $lin : $info);
-      $code = mm_push($s, $title, $body, 'mm-rain-' . $kind);
+      $code = mm_push($s, $title, $body, 'mm-rain-' . $kind, mm_ttl($s, $kind === 'laundry_in' ? 3600 : 1800, $now), true); // about right now: soon or not at all
       if ($code >= 200 && $code < 300) {
         $rtSent++; mm_mark($s, $key, $now->format('Y-m-d'), 'event');
         if ($kind === 'start' && (int)$st['heavy']) mm_mark($s, "heavy-$cell-$ep", $now->format('Y-m-d'), 'event-x'); // heavy already said
@@ -160,7 +163,7 @@ foreach ($subs as $s) {
   if (!$force && (!in_array((int)$now->format('G'), [20, 21], true) || $s['last_checked'] === $today)) continue; // 20:00 window, 21:00 is the retry window
   $due++;
   $gl = round((float)$s['lat'] * 10) / 10 + 0.0; $go = round((float)$s['lon'] * 10) / 10 + 0.0; // 0.1 degree cell centre
-  $groups[sprintf('%.1f,%.1f', $gl, $go)][] = $s + ['_today' => $today, '_gl' => $gl, '_go' => $go];
+  $groups[sprintf('%.1f,%.1f', $gl, $go)][] = $s + ['_now' => $now, '_today' => $today, '_gl' => $gl, '_go' => $go];
 }
 $sent = 0; $checked = 0; $failed = 0;
 foreach ($groups as $key => $list) {
@@ -188,7 +191,7 @@ foreach ($groups as $key => $list) {
     $extra = ((int)($s['eve'] ?? 1)) ? mm_summary_lines($s, 'tomorrow', mm_summary_ctx($fc, $s, $s0['_gl'], $s0['_go'])) : [];
     if ((!$ev && !$extra) || $dry) continue;
     [$title, $body, $types] = mm_message($ev, $s, 'tomorrow', $extra);
-    $code = mm_push($s, $title, $body, 'mm-' . $types . '-' . $fc['date']);
+    $code = mm_push($s, $title, $body, 'mm-' . $types . '-' . $fc['date'], $ev ? 43200 : mm_ttl($s, 7200, $s['_now']), (bool)$ev);
     if ($code >= 200 && $code < 300) {
       $sent++; $db->prepare('UPDATE subs SET last_sent=? WHERE endpoint=?')->execute([$fc['date'], $s['endpoint']]);
       foreach ($ev as $e) mm_mark($s, 'ext-' . $e['type'] . '-' . $fc['date'], $s['_today'], 'eve'); // the morning summary will not repeat it
@@ -205,7 +208,7 @@ foreach ($subs as $s) {
   if (!$forceM && (!in_array((int)$now->format('G'), [7, 8], true) || ($s['last_morning'] ?? '') === $today)) continue; // 07:00 window, 08:00 retry
   $mDue++;
   $gl = round((float)$s['lat'] * 10) / 10 + 0.0; $go = round((float)$s['lon'] * 10) / 10 + 0.0;
-  $mGroups[sprintf('%.1f,%.1f', $gl, $go)][] = $s + ['_today' => $today, '_gl' => $gl, '_go' => $go];
+  $mGroups[sprintf('%.1f,%.1f', $gl, $go)][] = $s + ['_now' => $now, '_today' => $today, '_gl' => $gl, '_go' => $go];
 }
 $mSent = 0; $mFailed = 0;
 foreach ($mGroups as $key => $list) {
@@ -222,7 +225,7 @@ foreach ($mGroups as $key => $list) {
     $extra = mm_summary_lines($s, 'today', mm_summary_ctx($fc, $s, $s0['_gl'], $s0['_go']));
     if ((!$ev && !$extra) || $dry) continue;
     [$title, $body, $types] = mm_message($ev, $s, 'today', $extra);
-    $code = mm_push($s, $title, $body, 'mm-am-' . $types . '-' . $fc['date']);
+    $code = mm_push($s, $title, $body, 'mm-am-' . $types . '-' . $fc['date'], $ev ? 43200 : mm_ttl($s, 4 * 3600, $s['_now']), (bool)$ev);
     if ($code >= 200 && $code < 300) { $mSent++; foreach ($ev as $e) mm_mark($s, 'ext-' . $e['type'] . '-' . $fc['date'], $s['_today'], 'morn'); }
   }
 }

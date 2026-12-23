@@ -1,5 +1,5 @@
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.25';
+const APP_VER='2.7.0';
 const APP_BUILD='__BUILD__'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -104,11 +104,11 @@ function drawStorm(){
   const get=(d,m)=>d.per.find(p=>p.m.id===m.id);
   const unit=stMode==='rain'?` (${rU()})`:stMode==='wind'?` (${wU()})`:stMode==='thunder'?' (CAPE)':'';
   let h=`<div class="tabs st-tabs">${['all','thunder','rain','wind'].map(k=>`<button class="tab ${stMode===k?'on':''}" data-st="${k}">${t({all:'stAll',thunder:'stThunder',rain:'stRain',wind:'stWind'}[k])}</button>`).join('')}</div>`;
-  h+=`<div class="tbl-wrap"><table class="stg"><tr><th class="l">${unit}</th>${days.map((d,i)=>`<th>${esc(dayShort(d.date,i))}<br><small>${dmy(d.date)}</small></th>`).join('')}</tr>`;
+  h+=`<div class="tbl-wrap"><table class="stg"><tr><th class="l">${unit}</th>${days.map((d,i)=>`<th>${esc(dayShort(d.date,i).replace(/^יום /,''))}<br><small>${dmy(d.date)}</small></th>`).join('')}</tr>`;
   ms.forEach(m=>{
     h+=`<tr><td class="l"><span class="dot" style="background:${m.color}"></span> ${m.short||m.name}</td>${days.map((d,di)=>{
       const x=get(d,m),c=stCell(x),sel=stSel&&stSel[0]===m.id&&stSel[1]===di;
-      return `<td class="sc ${c[0]}${sel?' sel':''}" data-m="${m.id}" data-d="${di}">${c[1]}</td>`}).join('')}</tr>`;
+      return `<td class="sc ${c[0]}${sel?' sel':''}" tabindex="0" data-m="${m.id}" data-d="${di}">${c[1]}</td>`}).join('')}</tr>`;
   });
   h+=`<tr class="cons"><td class="l">${t('stAgree')}</td>${days.map(d=>{const k=ms.filter(m=>stHit(get(d,m))).length;
     const n=stMode==='rain'?d.nRain:stMode==='wind'?d.nWind:stMode==='thunder'?d.nThunder:d.n; // models that have a value for this hazard
@@ -121,7 +121,8 @@ function drawStorm(){
   h+=`<div class="legend st-leg st-ico">${[[0,'c_clear'],[1,'c_mostlyClear'],[2,'c_partly'],[3,'c_cloudy'],[51,'c_drizzle']].map(([c,k])=>`<span>${wc(c)[0]} ${t(k)}</span>`).join('')}<span>🌧️ ${t('stRain')}</span><span>🌊 ${t('stHeavy')}</span><span>⛈️ ${t('stThunder')}</span><span>💨 ${t('stWindStrong')}</span></div>`;
   ($('#stInline')||$('#stBody')).innerHTML=h;
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stMode=b.dataset.st;drawStorm()});
-  document.querySelectorAll('.stg .sc').forEach(c=>c.onclick=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()});
+  document.querySelectorAll('.stg .sc').forEach(c=>{const f=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()};c.onclick=f;
+    c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f();const n=document.querySelector(`.stg .sc[data-m="${stSel[0]}"][data-d="${stSel[1]}"]`);if(n)n.focus()}}});
 }
 
 // --- Dynamic sky: changes with the time of day and the weather ---
@@ -182,8 +183,12 @@ let updAt=0;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||Date.now()-updAt<10*60e3||$('#upd'))return;updAt=Date.now();
   // compare with the same file this page came from (preview.html compares with preview.html, not with the live index.html)
+  // the live page asks only for version.json (a few bytes, written by build.py), not for the whole page again
   const self=location.pathname.split('/').pop()||'index.html';
-  try{const r=await fetch(self+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.text();
+  try{
+    if(self==='index.html'){const r=await fetch('version.json?v='+Date.now(),{cache:'no-store'});
+      if(r.ok){const j=await r.json();if(j&&j.v&&j.v!==APP_VER)showUpd();return}}
+    const r=await fetch(self+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.text();
     const m=x.match(/APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER)showUpd()}catch(e){}
 }
 function showUpd(){

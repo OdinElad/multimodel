@@ -68,6 +68,10 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   const qaText = async () => page.evaluate(() => { const s = [...document.querySelectorAll('#app section')].find(x => x.textContent.includes('🧺') || x.textContent.includes('🏃') || x.textContent.includes('🌱')); return s ? s.innerText : null; });
 
+  // Opens the settings and every group in them (closed by default since 2.6.0)
+  const gear = async id => { await page.click('#gear'); await page.waitForSelector(`#cardsBox [data-card="${id}"]`, { state: 'attached' });
+    await page.evaluate(() => { ['t_now', 't_in'].forEach(x => stOpen.add(x)); document.querySelectorAll('.sgrp').forEach(d => { d.open = true }) }); };
+
   // 1. identical cards to the previous version
   if (OLD) {
     await page.goto(base + '/old.html'); await page.waitForSelector('.qa', { timeout: 15000 });
@@ -82,18 +86,26 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   await page.screenshot({ path: '/tmp/pw_main.png', fullPage: false });
 
   // 2. card switches
-  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="run"]');
-  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'date,hebdate,yday,laundry,run,garden,air,boiler,vent,sleep,hike,drive,wear,carwash,frost,pressure,sky,mosquito', 'settings list the ready cards (stage 2 date cards, stage 4 home cards, stage 5 outdoor cards)');
+  await gear('run');
+  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'date,hebdate,yday,laundry,boiler,sleep,vent,garden,wear,drive,hike,run,carwash,frost,mosquito,sky,sea,air,pressure', 'settings list the ready cards (stage 2 date cards, stage 4 home cards, stage 5 outdoor cards)');
   await page.uncheck('#cardsBox [data-card="run"]');
   await page.uncheck('#cardsBox [data-card="air"]');
   ok(!(await qaText()).includes('🏃'), 'run card hidden after switching it off');
   ok(await page.evaluate(() => !document.querySelector('.card.aq')), 'air card hidden after switching it off');
   await page.reload(); await page.waitForSelector('.qa');
   ok(!(await qaText()).includes('🏃') && (await qaText()).includes('🧺'), 'choice kept after reload (device only)');
-  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="run"]');
+  await gear('run');
   await page.uncheck('#cardsBox [data-card="laundry"]'); await page.uncheck('#cardsBox [data-card="garden"]');
   ok((await qaText()) === null, 'everyday section disappears when no card is chosen');
   for (const c of ['laundry', 'run', 'garden', 'air', 'date', 'hebdate', 'yday']) await page.check(`#cardsBox [data-card="${c}"]`);
+
+  // 2b. grouped settings (2.6.0): four groups, a count next to each, closed by default, open state kept while switching
+  const grp = await page.evaluate(() => { stOpen.clear(); closeSettings(); openSettings(); const d = [...document.querySelectorAll('#cardsBox .sgrp')];
+    const r = { n: d.length, closed: d.every(x => !x.open), cnt: d.map(x => x.querySelector('.sgn').textContent).join(' ') };
+    d[1].open = true; const b = d[1].querySelector('[data-card="boiler"]'); b.click(); r.after = d[1].querySelector('.sgn').textContent; r.open = d[1].open; b.click();
+    ['t_now', 't_in'].forEach(x => stOpen.add(x)); d.forEach(x => { x.open = true }); return r });
+  ok(grp.n === 4 && grp.closed && grp.cnt === '3/3 2/5 1/9 1/2', 'settings: 4 groups, closed, with a count (' + grp.cnt + ')');
+  ok(grp.after === '3/5' && grp.open, 'the count follows the switch and the group stays open');
 
   // 3. notification settings (push is not available on http, so the subscription call is captured instead)
   ok(await page.evaluate(() => document.querySelector('#notifBox').hidden), 'notification settings hidden while alerts are off');
@@ -108,7 +120,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   ok(!sent.hidden && sent.eve === true && sent.morn === false, 'defaults: evening summary on, morning off');
   ok(sent.qf === '22' && sent.qt === '7', 'default quiet hours 22:00 to 07:00');
   ok(sent.topics === 12, 'twelve topic switches (stage 1: rain and laundry; stage 3: dust, pollen, UV; stage 5: hike, driving, frost, pressure)');
-  ok(await page.evaluate(() => document.querySelector('#notifBox').innerText.includes('נשלחים תמיד בסיכום הערב')), 'safety note shown under the topics');
+  ok(await page.evaluate(() => document.querySelector('#notifBox').innerText.includes('נשלחות תמיד')), 'safety note shown under the topics');
   await page.screenshot({ path: '/tmp/pw_settings_he.png', fullPage: true });
   await page.check('[data-sum="morn"]'); await page.waitForTimeout(200);
   await page.check('[data-topic="rain_heavy"]'); await page.uncheck('[data-topic="rain_start"]'); await page.waitForTimeout(200);
@@ -144,7 +156,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   ok(jer.j === '16:00' && jer.h === '16:10' && jer.a === '16:22', 'local custom: Jerusalem 40, Haifa 30, abroad 18 minutes (' + JSON.stringify(jer) + ')');
   const yt = await page.evaluate(() => [yomTov('2026-09-12', true), yomTov('2027-04-23', true), yomTov('2027-04-23', false), yomTov('2026-12-15', true)]);
   ok(JSON.stringify(yt) === '[true,false,true,false]', 'holidays: Rosh Hashana, second day of Pesach only abroad, a weekday is not');
-  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="date"]');
+  await gear('date');
   await page.uncheck('#cardsBox [data-card="date"]'); await page.uncheck('#cardsBox [data-card="yday"]');
   const off2 = await page.evaluate(() => ({ dl: (document.querySelector('#dateLine') || {}).innerText || '', yd: !!document.querySelector('.yday'), tile: [...document.querySelectorAll('.tile')].some(x => x.innerText.includes('🌅')) }));
   ok(off2.dl.includes(await page.evaluate(() => hebDate(new Date(Date.now() + 7200e3).toISOString().slice(0, 10)))) && !off2.dl.includes('🌅') && !off2.yd && off2.tile, 'date card off: only the Hebrew line stays, sun tile is back, yesterday line off');
@@ -174,7 +186,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('mm_cards') || '{}'); st.air = false; localStorage.setItem('mm_cards', JSON.stringify(st)); });
   global.AIRCALLS = 0; await page.reload(); await page.waitForSelector('#dateLine'); await page.waitForTimeout(500);
   ok(global.AIRCALLS === 0, 'air card off: no call to the air-quality API');
-  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="air"]'); await page.check('#cardsBox [data-card="air"]');
+  await gear('air'); await page.check('#cardsBox [data-card="air"]');
   await page.waitForSelector('.card.aq', { timeout: 5000 }).catch(() => {});
   ok(global.AIRCALLS === 1 && await page.evaluate(() => !!document.querySelector('.card.aq')), 'switching the air card on fetches it once and shows it');
   const tp = await page.evaluate(async () => {
@@ -195,7 +207,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   // 7. stage 4: home cards (off by default), and heavy rain greyed out while rain start is on
   await page.goto(base + NEW); await page.waitForSelector('.qa');
   ok(!(await qaText()).includes('♨️'), 'home cards are off by default');
-  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="boiler"]');
+  await gear('boiler');
   for (const c of ['boiler', 'vent', 'sleep']) await page.check(`#cardsBox [data-card="${c}"]`);
   const s4 = await page.evaluate(() => { const r = {}; for (const x of insights(state.P)) r[x.id] = x; return r });
   ok(s4.boiler && s4.boiler.lvl === 'hi' && s4.boiler.text.includes('4.5'), 'solar heater: 500 W/m2 for 9 hours = 4.5 kWh/m2, enough (' + (s4.boiler && s4.boiler.text) + ')');
@@ -206,7 +218,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   ok(sx.b === 'lo' && /הכי קריר/.test(sx.v) && sx.v.includes('לחות גבוהה') && sx.s.startsWith('md') && sx.s.includes('לח ומעיק'), 'little sun, hot and humid: heater no, airing at the coolest hours, muggy night');
   await page.goto(base + NEW); await page.waitForSelector('.qa');
   await page.locator('#qaCard').screenshot({ path: '/tmp/pw_s4_cards.png' });
-  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="boiler"]');
+  await gear('boiler');
   const g = await page.evaluate(() => { localStorage.setItem('mm_alerts', 'true'); localStorage.removeItem('mm_topics'); window.postSub = async () => ({ ok: true }); window.currentSub = async () => null;
     document.querySelector('#alertsTgl').checked = true; notifUI(); const h = document.querySelector('[data-topic="rain_heavy"]'); return { c: h.checked, d: h.disabled } });
   ok(g.c && g.d, 'heavy rain shown checked and greyed out while rain start is on');
@@ -218,7 +230,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   // 8. stage 5: outdoor cards (off by default), computed from the same forecast; extreme cases by changing the data in the page
   await page.goto(base + NEW); await page.waitForSelector('.qa');
   ok(!(await qaText()).includes('🥾') && !(await qaText()).includes('🚗'), 'outdoor cards are off by default');
-  await page.click('#gear'); await page.waitForSelector('#cardsBox [data-card="hike"]');
+  await gear('hike');
   for (const c of ['hike', 'drive', 'wear', 'carwash', 'frost', 'pressure', 'sky', 'mosquito']) await page.check(`#cardsBox [data-card="${c}"]`);
   const s5 = await page.evaluate(() => { const r = {}; for (const x of insights(state.P)) r[x.id] = x; return r });
   ok(['hike', 'drive', 'wear', 'carwash', 'frost', 'pressure', 'sky', 'mosquito'].every(k => s5[k] && s5[k].text), 'all 8 outdoor cards have a line: ' + Object.keys(s5).join(','));
@@ -244,18 +256,18 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   ok(warm.wear.text.includes('חולצה קצרה') && warm.carwash.lvl === 'hi', 'T-shirt at 25 feels-like; car wash yes when no rain');
   const storm = await page.evaluate(() => { const P = state.P, H = P.H; for (const m of P.models) H['weather_code_' + m.id] = H['weather_code_' + m.id].map(() => 95); return insights(P).find(x => x.id === 'hike') });
   ok(storm.lvl === 'lo' && storm.text.includes('סופות רעמים'), 'hike: thunderstorms, no');
-  const nk = await page.evaluate(() => { const k = ['cq_hike', 'cq_drive', 'cq_wear', 'cq_carwash', 'cq_frost', 'cq_pressure', 'cq_sky', 'cq_mosquito', 'hkStorm', 'hkRain', 'hkHot', 'hkCold', 'hkWind', 'hkYes', 'drSnow', 'drIce', 'drFog', 'drRain', 'drGust', 'drOk', 'okW', 'cautionW', 'attnW', 'wearTx', 'wear0', 'wear1', 'wear2', 'wear3', 'wear4', 'wear5', 'wearUmb', 'wearWind', 'cwYes', 'cwNo', 'cwMaybe', 'frYes', 'frNear', 'frNo', 'frW', 'frNoW', 'prFlat', 'prDown', 'prDownS', 'prUp', 'prUpS', 'prSteadyW', 'prFallW', 'prRiseW', 'skyGold', 'skyClear', 'skyPart', 'skyCloudy', 'skyMoon', 'mqHi', 'mqMd', 'mqLo', 'mqWHi', 'mqWMd', 'mqWLo', 'tp_hike', 'tp_driving', 'tp_frost', 'tp_pressure', 'safetyNote'];
+  const nk = await page.evaluate(() => { const k = ['cq_hike', 'cq_drive', 'cq_wear', 'cq_carwash', 'cq_frost', 'cq_pressure', 'cq_sky', 'cq_mosquito', 'hkStorm', 'hkRain', 'hkHot', 'hkCold', 'hkWind', 'hkYes', 'drSnow', 'drIce', 'drFog', 'drRain', 'drGust', 'drOk', 'okW', 'cautionW', 'attnW', 'wearTx', 'wear0', 'wear1', 'wear2', 'wear3', 'wear4', 'wear5', 'wearUmb', 'wearWind', 'cwYes', 'cwNo', 'cwMaybe', 'frYes', 'frNear', 'frNo', 'frW', 'frNoW', 'prFlat', 'prDown', 'prDownS', 'prUp', 'prUpS', 'prSteadyW', 'prFallW', 'prRiseW', 'skyGold', 'skyClear', 'skyPart', 'skyCloudy', 'skyMoon', 'mqHi', 'mqMd', 'mqLo', 'mqWHi', 'mqWMd', 'mqWLo', 'n_hike', 'n_driving', 'n_frost', 'n_pressure', 'safetyAlways'];
     return { miss: k.filter(x => !S[x] || S[x].length !== 14 || S[x].some(v => !v)), dash: /[–—]/.test(k.map(x => (S[x] || []).join('')).join('')), n: k.length } });
   ok(nk.n === 64 && nk.miss.length === 0 && !nk.dash, '64 new stage 5 texts in 14 languages, no long dashes' + (nk.miss.length ? ': ' + nk.miss : ''));
 
   // 4. all 14 languages have the new texts; English layout
-  const miss = await page.evaluate(() => { const k = ['boiler', 'boilerYes', 'boilerMaybe', 'boilerNo', 'vent', 'ventWarm', 'ventCool', 'ventMild', 'ventRain', 'ventHumid', 'sleep', 'sleepOk', 'sleepWarm', 'sleepCold', 'sleepMuggy', 'slGood', 'slWarm', 'slCold', 'slMuggy', 'polIlNote', 'tp_dust', 'tp_pollen', 'tp_uv', 'cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'shabOut', 'chagIn', 'chagOut', 'ydWarm', 'ydCold', 'ydSame', 'moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5', 'moon6', 'moon7', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub', 'tp_rain_start', 'tp_rain_heavy', 'tp_rain_stop', 'tp_laundry_in', 'tp_laundry', 'topicsSub']; const out = [];
+  const miss = await page.evaluate(() => { const k = ['boiler', 'boilerYes', 'boilerMaybe', 'boilerNo', 'vent', 'ventWarm', 'ventCool', 'ventMild', 'ventRain', 'ventHumid', 'sleep', 'sleepOk', 'sleepWarm', 'sleepCold', 'sleepMuggy', 'slGood', 'slWarm', 'slCold', 'slMuggy', 'polIlNote', 'n_dust', 'n_pollen', 'n_uv', 's_date', 's_hebdate', 's_yday', 'shabIn', 'shabOut', 'chagIn', 'chagOut', 'ydWarm', 'ydCold', 'ydSame', 'moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5', 'moon6', 'moon7', 'st_screen', 'n_eve', 'n_morn', 'nd_eve', 'n_in', 'quietL', 'quietTo', 'quietSub', 'n_rain_start', 'n_rain_heavy', 'n_rain_stop', 'n_laundry_in', 'n_laundry', 'imsRain']; const out = [];
     for (const x of k) { if (!S[x] || S[x].length !== 14 || S[x].some(v => !v)) out.push(x) } return out; });
   ok(miss.length === 0, '14 languages for every new text' + (miss.length ? ': ' + miss : ''));
-  ok(await page.evaluate(() => !/[–—]/.test(['polIlNote', 'tp_dust', 'tp_pollen', 'tp_uv', 'cd_date', 'cd_heb', 'cd_yday', 'shabIn', 'chagIn', 'ydWarm', 'ydCold', 'ydSame', 'cardsTitle', 'sumEve', 'sumMorn', 'sumSub', 'topicsTitle', 'quietL', 'quietTo', 'quietSub'].map(k => S[k].join('')).join(''))), 'no long dashes in the new texts');
+  ok(await page.evaluate(() => !/[–—]/.test(['polIlNote', 'n_dust', 'n_pollen', 'n_uv', 's_date', 's_hebdate', 's_yday', 'shabIn', 'chagIn', 'ydWarm', 'ydCold', 'ydSame', 'st_screen', 'n_eve', 'n_morn', 'nd_eve', 'n_in', 'quietL', 'quietTo', 'quietSub'].map(k => S[k].join('')).join(''))), 'no long dashes in the new texts');
   await page.evaluate(() => { localStorage.setItem('mm_lang', '"en"'); localStorage.setItem('mm_units', '"imperial"') }); await page.reload(); await page.waitForSelector('.qa');
-  await page.click('#gear'); await page.evaluate(() => { window.postSub = async () => ({ ok: true }); window.currentSub = async () => null; document.querySelector('#alertsTgl').checked = true; notifUI(); });
-  ok(await page.evaluate(() => document.querySelector('[data-sum="eve"]').parentElement.innerText.includes('Evening summary (8 PM)')), 'English text with 12-hour time for imperial units');
+  await gear('run'); await page.evaluate(() => { window.postSub = async () => ({ ok: true }); window.currentSub = async () => null; document.querySelector('#alertsTgl').checked = true; notifUI(); });
+  ok(await page.evaluate(() => document.querySelector('[data-sum="eve"]').parentElement.innerText.includes('At 8 PM')), 'English text with 12-hour time for imperial units');
   await page.screenshot({ path: '/tmp/pw_settings_en.png', fullPage: true });
   await page.evaluate(() => { localStorage.removeItem('mm_cards'); }); await page.reload(); await page.waitForSelector('#dateLine');
   const en = await page.evaluate(() => ({ dl: document.querySelector('#dateLine').innerText, hero: document.querySelector('.hero2').innerText, heb: cardOn('hebdate') }));

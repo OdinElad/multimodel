@@ -20,6 +20,15 @@ function sunUTC(dateStr,lat,lon,altDeg,rising){
 }
 // Local 'YYYY-MM-DDTHH:MM' of a UTC-minutes value on dateStr, with offset in seconds
 function locIso(dateStr,minUTC,off){return new Date(Date.parse(dateStr+'T00:00:00Z')+(minUTC*60+off)*1000).toISOString().slice(0,16)}
+// UTC offset in seconds of a time zone on a date (noon). The forecast's own offset is today's, so a Shabbat after the
+// clock change would be an hour off without this. Falls back to today's offset when the zone is unknown.
+function offOn(tz,dateStr,fallback){
+  try{
+    const n=(new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'longOffset'}).formatToParts(new Date(dateStr+'T12:00:00Z')).find(x=>x.type==='timeZoneName')||{}).value||'';
+    if(n==='GMT')return 0;const m=/^GMT([+-])(\d{2}):?(\d{2})?/.exec(n);
+    return m?(m[1]==='-'?-1:1)*(+m[2]*3600+(+m[3]||0)*60):fallback;
+  }catch(e){return fallback}
+}
 function addDays(dateStr,k){return new Date(Date.parse(dateStr+'T12:00:00Z')+k*864e5).toISOString().slice(0,10)}
 
 // Moon phase from the mean synodic month (good to about half a day, enough for a name and an icon)
@@ -71,10 +80,10 @@ function holyTimes(data,lat,lon,nowIso){
     const ds=addDays(d0,k-1),de=addDays(d0,e);
     const ss=sunUTC(ds,lat,lon,-0.833,false),tz=sunUTC(de,lat,lon,-RULES.shabbat.exit_deg,false);
     if(ss==null||tz==null)return null; // polar day or night: no times
-    const out=locIso(de,tz,off);if(out<=nowIso)continue;
+    const out=locIso(de,tz,offOn(data.timezone,de,off));if(out<=nowIso)continue;
     let chag=false;for(let j=k;j<=e;j++)if(yomTov(addDays(d0,j),il))chag=true;
     // Candle lighting from the forecast's own sunset when that day is in it (matches the sunset shown on screen)
-    const api=apiSunset(data,ds),inIso=api?new Date(Date.parse(api+':00Z')-candleMin(lat,lon,il)*6e4).toISOString().slice(0,16):locIso(ds,ss-candleMin(lat,lon,il),off);
+    const api=apiSunset(data,ds),inIso=api?new Date(Date.parse(api+':00Z')-candleMin(lat,lon,il)*6e4).toISOString().slice(0,16):locIso(ds,ss-candleMin(lat,lon,il),offOn(data.timezone,ds,off));
     return {chag,in:inIso>nowIso?{k:k-1,iso:inIso}:null,out:{k:e,iso:out}};
   }
   return null;

@@ -71,6 +71,17 @@ function recent_issues(int $n = 20): array {
   $f = $GLOBALS['CACHE'] . '/monitor.log';
   return is_file($f) ? array_map('trim', array_slice((array)@file($f), -$n)) : [];
 }
+// A ceiling on how many requests this server sends to one source in an hour. Counts requests only: nothing about who asked.
+function budget(string $src, int $max): bool {
+  $k = 'budget_' . $src . '_' . gmdate('YmdH'); $n = (int)(cache_get($k, 3600)['v'] ?? 0) + 1;
+  if ($n > $max) { if ($n === $max + 1) log_issue($src, "hourly ceiling of $max requests reached"); if ($n <= $max + 1) cache_put($k, $n); return false; }
+  cache_put($k, $n); return true;
+}
+// Old cached answers are deleted (hourly, with the collection): nothing here is used after 9 days, and radar images after 3 hours.
+function cache_clean(): void {
+  foreach ((array)glob($GLOBALS['CACHE'] . '/*.json') as $f) if (time() - (int)@filemtime($f) > 9 * 86400) @unlink($f);
+  foreach ((array)glob($GLOBALS['CACHE'] . '/radar/*') as $f) if (time() - (int)@filemtime($f) > 3 * 3600) @unlink($f);
+}
 function dist_km(float $a, float $b, float $c, float $d): float {
   $r = M_PI / 180; $h = sin(($c - $a) * $r / 2) ** 2 + cos($a * $r) * cos($c * $r) * sin(($d - $b) * $r / 2) ** 2;
   return 2 * 6371 * asin(min(1.0, sqrt($h)));
@@ -145,8 +156,19 @@ function ims_candidates(float $lat, float $lon, string $tok): array {
   $out = [];
   foreach (array_slice($st, 0, 6) as $s) {
     if ($s['d'] > 25) break;
+    $r = ims_reading($s, $tok, round($s['d'], 1));
+    if ($r) $out[] = $r;
+  }
+  return $out;
+}
+// The latest reading of one station (asked at most once in 10 minutes), or null when it has no valid recent temperature.
+function ims_reading(array $s, string $tok, float $dist): ?array {
     $ck = 'ims_' . $s['id'];
     $c = cache_get($ck, 600);
+    if ($c === null) { // one request at a time for a station: whoever waited here uses the answer the first one brought
+      $lock = @fopen($GLOBALS['CACHE'] . '/st' . ((int)$s['id'] % 32) . '.lock', 'c'); if ($lock) flock($lock, LOCK_EX);
+      $c = cache_get($ck, 600);
+    }
     if ($c === null) {
       [$code, $body, $err] = http_get("https://api.ims.gov.il/v1/envista/stations/{$s['id']}/data/latest", ['Authorization: ApiToken ' . $tok]);
       $d = $code === 200 ? json_decode($body, true) : null;
@@ -154,7 +176,7 @@ function ims_candidates(float $lat, float $lon, string $tok): array {
       cache_put($ck, $d);
     } else { $d = $c['v']; }
     $row = $d['data'][0] ?? null;
-    if (!is_array($row)) continue;
+    if (!is_array($row)) return null;
     $x = []; // the channels used later: temperature, humidity, wind speed, rain
     foreach ((array)($row['channels'] ?? []) as $ch) {
       $nm = $ch['name'] ?? '';
@@ -162,11 +184,9 @@ function ims_candidates(float $lat, float $lon, string $tok): array {
     }
     $td = $x['TD'] ?? null;
     $ts = strtotime((string)($row['datetime'] ?? ''));
-    if ($td === null || !$ts || time() - $ts > 7200) { log_issue('IMS', "station {$s['id']} has no valid recent TD reading"); continue; }
-    $out[] = ['source' => 'IMS', 'id' => $s['id'], 'name' => ucwords(strtolower($s['name'])), 'lat' => $s['lat'], 'lon' => $s['lon'],
-              'dist_km' => round($s['d'], 1), 'elev' => $s['elev'], 'coast_km' => $s['coast_km'], 'temp_c' => $td, 'time' => $ts, '_x' => $x];
-  }
-  return $out;
+    if ($td === null || !$ts || time() - $ts > 7200) { log_issue('IMS', "station {$s['id']} has no valid recent TD reading"); return null; }
+    return ['source' => 'IMS', 'id' => $s['id'], 'name' => ucwords(strtolower($s['name'])), 'lat' => $s['lat'], 'lon' => $s['lon'],
+              'dist_km' => $dist, 'elev' => $s['elev'], 'coast_km' => $s['coast_km'], 'temp_c' => $td, 'time' => $ts, '_x' => $x];
 }
 
 // ---------- METAR (worldwide) ----------
@@ -175,9 +195,16 @@ function metar_candidates(float $lat, float $lon): array {
   // Half-width 1.25 degrees keeps every station within the 50 km limit inside the box (up to about 63 degrees latitude).
   $g = 0.5; $b = 1.25; $cLat = round($lat / $g) * $g; $cLon = round($lon / $g) * $g;
   $bbox = sprintf('%.2f,%.2f,%.2f,%.2f', $cLat - $b, $cLon - $b, $cLat + $b, $cLon + $b);
-  [$code, $body, $err] = http_get('https://aviationweather.gov/api/data/metar?format=json&bbox=' . $bbox);
-  if ($code !== 200 && $code !== 204) { log_issue('METAR', "bbox $bbox failed: HTTP $code $err"); return []; }
-  $j = json_decode($body, true);
+  // Everyone in the same half-degree square shares one request in 10 minutes. Past the hourly ceiling nothing more is asked (a script gone wild).
+  $c = cache_get("metar_box_$bbox", 600);
+  if ($c !== null) $j = $c['v'];
+  else {
+    if (!budget('METAR', 600)) return [];
+    [$code, $body, $err] = http_get('https://aviationweather.gov/api/data/metar?format=json&bbox=' . $bbox);
+    if ($code !== 200 && $code !== 204) { log_issue('METAR', "bbox $bbox failed: HTTP $code $err"); return []; }
+    $j = $code === 204 ? [] : json_decode($body, true);
+    if (is_array($j)) cache_put("metar_box_$bbox", $j = array_map(fn($m) => is_array($m) ? array_intersect_key($m, array_flip(['lat', 'lon', 'temp', 'obsTime', 'name', 'icaoId', 'elev'])) : null, $j));
+  }
   if (!is_array($j)) return [];
   $out = [];
   foreach ($j as $m) {
@@ -214,7 +241,7 @@ function add_model_temps(array $cands): array {
     $la = implode(',', array_map(fn($i) => sprintf('%.4f', $cands[$i]['lat']), $idx));
     $lo = implode(',', array_map(fn($i) => sprintf('%.4f', $cands[$i]['lon']), $idx));
     [$code, $body, $err] = http_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&hourly=temperature_2m&models=" . OM_MODELS .
-      '&timezone=GMT&timeformat=unixtime&past_days=1&forecast_days=1', [], 15);
+      '&timezone=GMT&timeformat=unixtime&past_days=1&forecast_days=2', [], 15); // 2: until 23:59 UTC there is always a next hour
     $j = $code === 200 ? json_decode($body, true) : null;
     if (!is_array($j)) { log_issue('OM', "station model temps failed: HTTP $code $err"); }
     else {
@@ -268,6 +295,28 @@ function obs_history(array $cands): void {
     }
     if (defined('MM_COLLECT')) $db->prepare('DELETE FROM obs WHERE t < ?')->execute([time() - 120 * 86400]);
   } catch (Throwable $e) { log_issue('HIST', $e->getMessage()); }
+}
+// The accuracy card needs a week of readings that this server kept itself, so it used to exist only around Pardes Hanna.
+// Now a station the app asks about is collected hourly too, from the moment it is asked and as long as someone near it opens the app.
+// The list holds station numbers only (never who asked or from where), at most MM_WATCH_MAX of them, each for 14 days after the last ask.
+const MM_WATCH_MAX = 20;
+function watch_file(): string { return dirname(__DIR__, 2) . '/multimodel-data/watch_stations.json'; }
+function watch_list(): array {
+  $w = is_file(watch_file()) ? json_decode((string)@file_get_contents(watch_file()), true) : [];
+  return is_array($w) ? array_filter($w, fn($t) => is_int($t) && time() - $t < 14 * 86400) : [];
+}
+function watch_station(int $id): void {
+  if (!is_dir(dirname(watch_file()))) return;
+  $w = watch_list();
+  if (isset($w[$id]) ? time() - $w[$id] < 43200 : count($w) >= MM_WATCH_MAX) return;
+  $w[$id] = time(); @file_put_contents(watch_file(), json_encode($w), LOCK_EX);
+}
+function collect_watched(string $tok): int {
+  $w = watch_list(); if (!$w || $tok === '') return 0;
+  $c = [];
+  foreach (ims_stations($tok) as $s) if (isset($w[$s['id']])) { $r = ims_reading($s, $tok, 0.0); if ($r) $c[] = $r; }
+  if ($c) obs_history(add_model_temps($c));
+  return count($c);
 }
 function drop_private(array $cands): array { foreach ($cands as &$c) unset($c['_x'], $c['_mv']); unset($c); return $cands; }
 
@@ -364,6 +413,7 @@ function verify_station(string $src, string $id, string $tok): array {
     $m = metar_hourly($id); $info = $m['info']; $obs = $m['obs'];
     if (!$info) return ['ok' => false, 'error' => 'no_data'];
   } else return ['ok' => false, 'error' => 'bad_station'];
+  if ($src === 'IMS' && PHP_SAPI !== 'cli') watch_station((int)$id);
   if (count($obs) < VERIFY_MIN_HOURS) return ['ok' => false, 'error' => 'few_hours', 'hours' => count($obs)];
   $h = prev_day_forecasts((float)$info['lat'], (float)$info['lon']);
   if (!$h) return ['ok' => false, 'error' => 'no_forecast'];
@@ -372,9 +422,18 @@ function verify_station(string $src, string $id, string $tok): array {
     $a = $h['temperature_2m_previous_day1_' . $mid] ?? null;
     if (is_array($a)) $series[$mid] = $a;
   }
+  // A model that is missing for much of the week (a gap at the source) is left out, and named, instead of hiding the whole card.
+  $from = $now - VERIFY_DAYS * 86400; $hrs = [];
+  foreach ($h['time'] as $i => $ts) if ((int)$ts >= $from && (int)$ts <= $now && isset($obs[(int)$ts])) $hrs[] = $i;
+  $left = [];
+  foreach (explode(',', OM_MODELS) as $mid) {
+    $k = isset($series[$mid]) ? count(array_filter($hrs, fn($i) => is_numeric($series[$mid][$i] ?? null))) : 0;
+    if ($k < VERIFY_MIN_HOURS) { $left[] = $mid; unset($series[$mid]); }
+  }
+  if (count($hrs) < VERIFY_MIN_HOURS) return ['ok' => false, 'error' => 'few_hours', 'hours' => count($hrs)];
   if (count($series) < 3) return ['ok' => false, 'error' => 'no_forecast'];
   // Only hours where the station and every model have a value, so all models are judged on the same hours.
-  $err = array_fill_keys(array_keys($series), []); $from = $now - VERIFY_DAYS * 86400;
+  $err = array_fill_keys(array_keys($series), []);
   foreach ($h['time'] as $i => $ts) {
     $ts = (int)$ts;
     if ($ts < $from || $ts > $now || !isset($obs[$ts])) continue;
@@ -391,16 +450,80 @@ function verify_station(string $src, string $id, string $tok): array {
   }
   usort($list, fn($a, $b) => $a['mae'] <=> $b['mae']);
   return ['ok' => true, 'source' => $src, 'id' => $id, 'name' => $info['name'], 'lat' => $info['lat'], 'lon' => $info['lon'],
-          'hours' => $n, 'days' => (int)round($n / 24), 'list' => $list];
+          'hours' => $n, 'days' => (int)round($n / 24), 'list' => $list] + ($left ? ['left_out' => $left] : []);
 }
 if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === 'verify') {
   [$src, $id] = array_pad(explode(':', (string)($argv[2] ?? ''), 2), 2, '');
   out(verify_station(strtoupper($src), strtoupper($id), $IMS_TOKEN));
 }
 
+// ---------- rain radar (Israel) ----------
+// Source: the radar page of the Israel Meteorological Service: an image every 5 minutes, and a forecast of the radar for the next hour.
+// The IMS terms allow copying and adapting with a visible credit and the disclaimer (both are on the radar screen of the app).
+// The site has no CORS, so the list and the images go through here: IMS gets one list request in 2 minutes and one request per image,
+// however many people look. Nothing about the user is sent or kept.
+const RADAR_BASE = 'https://ims.gov.il';
+const RADAR_KINDS = [ // product name => kind, how many frames are kept, folder, file name
+  'IMSRadar' => ['m', 13, '/sites/default/files/ims_data/map_images/IMSRadar4GIS/', '/^IMSRadar4GIS_\d{10,14}_\d{1,2}\.png$/'],
+  'forecast' => ['f', 6, '/sites/default/files/ims_data/map_images/model_maps/inca/', '/^INCA_RAIN-HYBRID_\d{10,14}_\d{10,14}\.png$/']];
+function radar_parse(array $j): array {
+  $tz = new DateTimeZone('Asia/Jerusalem'); $out = [];
+  foreach (RADAR_KINDS as $prod => [$kind, $keep, $dir, $re]) {
+    $fr = [];
+    foreach ((array)($j['data']['products'][$prod] ?? []) as $x) {
+      $p = (string)($x['file'] ?? ''); $f = basename($p);
+      if ($p !== $dir . $f || !preg_match($re, $f)) continue;
+      $d = DateTime::createFromFormat('Y-m-d H:i:s', (string)($x['time'] ?? ''), $tz);
+      if ($d) $fr[$d->getTimestamp()] = ['t' => $d->getTimestamp(), 'k' => $kind, 'f' => $f];
+    }
+    ksort($fr); $fr = array_values($fr);
+    if ($kind === 'f') { $last = $out ? end($out)['t'] : 0; $fr = array_values(array_filter($fr, fn($x) => $x['t'] > $last)); } // the forecast starts where the measurements end
+    $out = array_merge($out, $kind === 'm' ? array_slice($fr, -$keep) : array_slice($fr, 0, $keep));
+  }
+  return $out;
+}
+/** The current list, from the cache or from IMS. After a failure the last list is used for up to 20 minutes, then the radar is "not available". */
+function radar_list(): ?array {
+  $c = cache_get('radar_list', 120); if ($c !== null) return (array)$c['v'];
+  $lock = @fopen($GLOBALS['CACHE'] . '/radar.lock', 'c'); if ($lock) flock($lock, LOCK_EX);
+  $c = cache_get('radar_list', 120); if ($c !== null) return (array)$c['v']; // someone else fetched it while this request waited
+  $old = cache_get('radar_list', 1200);
+  if (cache_get('radar_fail', 60) === null) {
+    [$code, $body, $err] = http_get(RADAR_BASE . '/he/radar_satellite_frames/radar', ['Accept: application/json'], 10);
+    $l = $code === 200 ? radar_parse((array)json_decode($body, true)) : [];
+    if (array_filter($l, fn($x) => $x['k'] === 'm')) { cache_put('radar_list', $l); return $l; }
+    log_issue('RADAR', "list failed: HTTP $code $err"); cache_put('radar_fail', 1);
+  }
+  return $old !== null ? (array)$old['v'] : null;
+}
+/** One image named in the current list (nothing else can be asked for). Returns the file on disk, or null. */
+function radar_image(string $f): ?string {
+  $x = null; foreach ((array)(cache_get('radar_list', 3600)['v'] ?? []) as $r) if (($r['f'] ?? '') === $f) { $x = $r; break; }
+  if (!$x) return null;
+  $dir = $GLOBALS['CACHE'] . '/radar'; if (!is_dir($dir)) @mkdir($dir, 0700, true);
+  $p = $dir . '/' . $f; if (is_file($p)) return $p;
+  $lock = @fopen($GLOBALS['CACHE'] . '/radar_img.lock', 'c'); if ($lock) flock($lock, LOCK_EX);
+  clearstatcache(true, $p); if (is_file($p)) return $p;
+  $folder = ''; foreach (RADAR_KINDS as $k) if ($k[0] === $x['k']) $folder = $k[2];
+  [$code, $body, $err] = http_get(RADAR_BASE . $folder . $f, [], 10);
+  if ($code !== 200 || !str_starts_with($body, "\x89PNG\r\n\x1a\n") || strlen($body) > 3000000) { log_issue('RADAR', "image $f failed: HTTP $code $err"); return null; }
+  $tmp = $p . '.' . getmypid(); if (@file_put_contents($tmp, $body) === false) return null;
+  return @rename($tmp, $p) ? $p : null;
+}
+
 // ---------- main ----------
 // Without the private cache the 10 minute cache (which protects the IMS and NOAA rate limits) cannot work: refuse.
 if (!$CACHE_OK) out(['ok' => false, 'error' => 'storage'], 503);
+if (isset($_GET['radar'])) {
+  $l = radar_list();
+  out($l ? ['ok' => true, 'now' => time(), 'frames' => $l] : ['ok' => false, 'error' => 'no_radar'], $l ? 200 : 503);
+}
+if (isset($_GET['radar_img'])) {
+  $p = radar_image(substr((string)$_GET['radar_img'], 0, 80));
+  if (!$p) out(['ok' => false, 'error' => 'not_found'], 404);
+  if (PHP_SAPI !== 'cli') { header('Content-Type: image/png'); header('Cache-Control: public, max-age=86400, immutable'); header('Content-Length: ' . filesize($p)); }
+  readfile($p); exit;
+}
 if (isset($_GET['verify'])) {
   [$src, $id] = array_pad(explode(':', strtoupper(substr((string)$_GET['verify'], 0, 16)), 2), 2, '');
   $vk = 'verify1_' . $src . '_' . $id; $hit = cache_get($vk, 3600);
@@ -413,6 +536,7 @@ $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT);
 $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
 if (!is_float($lat) || !is_float($lon) || abs($lat) > 90 || abs($lon) > 180) out(['ok' => false, 'error' => 'bad_coords'], 400);
 $lat = round($lat, 2); $lon = round($lon, 2);
+if (defined('MM_COLLECT')) { cache_clean(); try { $wn = collect_watched($IMS_TOKEN); if ($wn) echo "watched stations: $wn\n"; } catch (Throwable $e) { log_issue('HIST', $e->getMessage()); } }
 $key = 'obs3_' . str_replace(['.', '-'], ['p', 'm'], $lat . '_' . $lon);
 $hit = cache_get($key, 600);
 if ($hit !== null) out((array)$hit['v']);

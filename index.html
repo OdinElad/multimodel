@@ -2,17 +2,18 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070b16">
 <title>Tahazit</title>
 <meta name="description" content="Compare five weather forecast models side by side, with consensus-based storm alerts.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 <style>
-
+/* Heebo (SIL Open Font License, fonts/OFL.txt) is served from here, so no font request goes to Google (2.7.0) */
+@font-face{font-family:Heebo;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/heebo-hebrew.woff2) format('woff2');unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/heebo-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Heebo;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/heebo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --bg:#070b16;--bg2:#0d1426;--card:#111a30;--card2:#16213d;--line:#22305a;
   --txt:#e8eefc;--mut:#8e9cc4;--acc:#4f9cf9;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;
@@ -333,7 +334,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 
 /* 2.5.14: rain count legend, 0/n shown dimmed */
 .dmleg{font-size:12px;color:var(--mut);margin:0 0 4px}
-.dmp .z{opacity:.5}
+.dmp .z{opacity:.75}
 .pill[hidden],#mReset[hidden]{display:none}
 .aq .aqrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0}.aq .aqidx{font-size:12px;color:var(--mut)}
 .aq .aqsub{font-size:12.5px;color:var(--mut);margin:12px 0 6px}.aq .aqpol{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -347,7 +348,82 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .dline .dl3{font-size:13px;margin-top:4px;color:#fcd34d}
 .hero2 .yday{font-size:13px;opacity:.85;margin-top:4px}
 .aq .aqnote{font-size:12px;opacity:.75;margin-top:6px}
-.tgl.off{opacity:.5}
+
+/* 2.6.0: grouped settings with switches */
+.sth{margin:2px 0 2px;font-size:17px;font-weight:700;color:var(--txt)}
+.notifBox,.cardsBox{gap:10px}
+.sgrp{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;overflow:hidden}
+.sgrp summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;cursor:pointer;list-style:none;color:var(--txt);font-size:15.5px;font-weight:600}
+.sgrp summary::-webkit-details-marker{display:none}
+.sgt{flex:1;min-width:0}
+.sgn{flex:none;min-width:40px;text-align:center;padding:2px 9px;border-radius:999px;background:#2f6fd6;color:#fff;font-size:12.5px;font-weight:600;direction:ltr}
+.sgn.z{background:rgba(255,255,255,.16)}
+.sgc{flex:none;width:9px;height:9px;border-inline-end:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s;opacity:.8}
+[dir=rtl] .sgc{transform:translateY(-2px) rotate(-45deg)}
+.sgrp[open] .sgc{transform:translateY(2px) rotate(225deg)}
+[dir=rtl] .sgrp[open] .sgc{transform:translateY(2px) rotate(-225deg)}
+.sgb{border-top:1px solid rgba(255,255,255,.12)}
+.sgh{padding:12px 14px 4px;font-size:15.5px;font-weight:600;color:var(--txt)}
+.swr{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;cursor:pointer;color:var(--txt)}
+.swr+.swr{border-top:1px solid rgba(255,255,255,.08)}
+.swr.main{padding:6px 0}
+.swr.off{opacity:.55;cursor:default}
+.swt{flex:1;min-width:0}
+.swt b{display:block;font-size:15px;font-weight:500;line-height:1.35}
+.swt small{display:block;margin-top:1px}
+.sheet .sw2{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:48px;height:28px;margin:0;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.26);cursor:pointer;transition:background .18s}
+.sheet .sw2::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:inset-inline-start .18s}
+.sheet .sw2:checked{background:#2f80ed}
+.sheet .sw2:checked::after{inset-inline-start:23px}
+.sheet .sw2:disabled{cursor:default}
+.sheet .sw2:focus-visible,.sgrp summary:focus-visible,.btn:focus-visible,.gear:focus-visible,.x:focus-visible,.tab:focus-visible,.day:focus-visible,.dm:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sgrp summary:focus-visible{outline-offset:-3px;border-radius:16px}
+@media (forced-colors:active){.sheet .sw2{border:1px solid ButtonText}.sheet .sw2:checked{background:Highlight;forced-color-adjust:none}}
+@media (prefers-reduced-motion:reduce){.sw2,.sw2::after,.sgc{transition:none!important}}
+.alertsBox small[hidden]{display:none}
+.x{min-width:44px;min-height:44px;margin:-10px 0;color:var(--txt)}
+.fld select,.qh select{font-size:16px;min-height:46px}
+
+/* 2.6.0: main screen */
+.nodt{color:var(--mut);font-size:13px;opacity:.85}
+.dm.nod{grid-template-columns:68px 30px 1fr;cursor:default}
+.day.nod{cursor:default}.day.nod .nodt{grid-column:3/-1}
+.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+.tab{min-height:40px;padding:8px 14px}
+.strip{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+.strip::-webkit-scrollbar{height:6px}.strip::-webkit-scrollbar-track{background:transparent}.strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:3px}
+table.stg th{font-size:12px;color:var(--txt)}
+/* the moon and the sun used to sit behind the name of the app: now between it and the settings button */
+.brand{max-width:calc(100% - 100px);min-width:0}
+.moon{top:22px;width:38px;height:38px;inset-inline-start:auto;inset-inline-end:68px}
+.sky.day .sun{inset-inline-start:auto;inset-inline-end:-38px;top:-42px}
+
+/* 2.6.0: rain radar */
+.card.opener small{display:block;font-size:12.5px;font-weight:400;color:var(--mut);margin-top:3px}
+.rdm{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.18);aspect-ratio:1;max-height:62vh;max-width:62vh;margin:0 auto;width:100%;background:#16325f}
+#rdMap{display:block;width:100%;height:100%}
+.rdz{position:absolute;top:10px;inset-inline-end:10px;display:flex;flex-direction:column;gap:6px}
+.rdz button{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(16,32,66,.85);color:#fff;font:600 22px/1 system-ui;cursor:pointer}
+.rdz button:disabled{opacity:.4;cursor:default}
+.rdt{display:flex;align-items:baseline;gap:10px;margin:12px 2px 6px}.rdt b{font-size:22px;font-weight:600;min-width:64px}.rdt span{font-size:14px;color:var(--mut)}
+.rdt .fc{background:#7c3aed;color:#fff;border-radius:999px;padding:3px 10px;font-weight:600;font-size:13px}
+.rdc{display:flex;align-items:center;gap:12px}
+.rdp{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:#2f80ed;color:#fff;font-size:17px;cursor:pointer}
+.sheet #rdSl{-webkit-appearance:none;appearance:none;flex:1;height:44px;padding:0;margin:0;border:0;background:none;cursor:pointer}
+#rdSl::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,#7dd3fc var(--p,100%),#a78bfa var(--p,100%))}
+[dir=rtl] #rdSl::-webkit-slider-runnable-track{background:linear-gradient(to left,#7dd3fc var(--p,100%),#a78bfa var(--p,100%))}
+#rdSl::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0007}
+#rdSl::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(to right,#7dd3fc var(--p,100%),#a78bfa var(--p,100%))}
+[dir=rtl] #rdSl::-moz-range-track{background:linear-gradient(to left,#7dd3fc var(--p,100%),#a78bfa var(--p,100%))}
+#rdSl::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
+#rdSl:focus-visible,.rdp:focus-visible,.rdz button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.rdpt{margin:0 2px 10px;font-size:16.5px;font-weight:600;line-height:1.35;min-height:1.35em}.rdpt.wet{color:#9fd8ff}
+.qan{margin:10px 0 0;font-size:12px;line-height:1.5;color:var(--mut)}.qan span{display:block;font-size:11px;margin-top:4px;text-align:start}.qan a{color:#cfe3ff}
+.rdn{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.1);font-size:14px}
+.rdl{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--mut)}.rdl i{flex:1;height:9px;border-radius:5px}
+.rda{font-size:11.5px;line-height:1.5;opacity:.85;margin:10px 0 0}
+#rdBox[hidden],#rdErr[hidden],.rdn[hidden]{display:none}
+.brand small{text-wrap:balance}
 </style>
 </head>
 <body>
@@ -393,8 +469,9 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
       <label class="fld"><span data-i18n="language"></span><select id="selLang"></select></label>
       <label class="fld"><span data-i18n="units"></span><select id="selUnits"></select></label>
       <div class="fld alertsBox">
-        <label class="tgl"><input type="checkbox" id="alertsTgl"><span data-i18n="alertsOpt"></span></label>
-        <small data-i18n="alertsOptSub"></small>
+        <h4 class="sth" data-i18n="st_alerts"></h4>
+        <label class="swr main"><span class="swt"><b data-i18n="alertsOpt"></b></span><input type="checkbox" role="switch" class="sw2" id="alertsTgl"></label>
+        <small id="alertsSub" data-i18n="alertsOptSub"></small>
         <div id="alertsMsg" class="amsg"></div>
         <a class="btn" id="alertsFix" data-i18n="aFixBtn" hidden></a>
         <div id="alertsAsk" class="aask" hidden><span data-i18n="aAsk"></span> <button class="btn sm" id="aYes" data-i18n="aYes"></button> <button class="btn sm" id="aNo" data-i18n="aNo"></button></div>
@@ -429,6 +506,14 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
       <h3><span data-i18n="daysTitle"></span> <button class="x" id="closeD" data-ta="done">×</button></h3>
       <p class="sub" data-i18n="daysSub" style="margin:0"></p>
       <div id="dBody"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovR" role="dialog" aria-modal="true" aria-labelledby="rT">
+    <div class="sheet wide">
+      <h3><span id="rT" data-i18n="rdTitle"></span> <button class="x" id="closeR" data-ta="done">×</button></h3>
+      <p class="sub" data-i18n="rdSub" style="margin:0"></p>
+      <div id="rBody"></div>
     </div>
   </div>
 
@@ -922,23 +1007,9 @@ pol_grass:["עשבים", "Grass", "الأعشاب", "Злаки", "禾草", "イ
 pol_mugwort:["לענה", "Mugwort", "الشيح", "Полынь", "艾草", "ヨモギ", "Armoise", "Beifuß", "Artemisa", "Artemisia", "Artemísia", "Bijvoet", "Bylica", "Полин"],
 pol_olive:["זית", "Olive", "الزيتون", "Олива", "橄榄", "オリーブ", "Olivier", "Olive", "Olivo", "Olivo", "Oliveira", "Olijf", "Oliwka", "Оливка"],
 pol_ragweed:["אמברוסיה", "Ragweed", "الرجيد", "Амброзия", "豚草", "ブタクサ", "Ambroisie", "Ambrosia", "Ambrosía", "Ambrosia", "Ambrósia", "Ambrosia", "Ambrozja", "Амброзія"],
-cardsTitle:["מה להציג במסך", "Show on the screen", "ما يظهر على الشاشة", "Что показывать на экране", "在屏幕上显示", "画面に表示する項目", "Afficher à l'écran", "Auf dem Bildschirm zeigen", "Mostrar en la pantalla", "Mostra sullo schermo", "Mostrar no ecrã", "Op het scherm tonen", "Pokazuj na ekranie", "Показувати на екрані"],
-sumEve:["סיכום בערב ({h}), על מחר", "Evening summary ({h}), about tomorrow", "ملخص المساء ({h})، عن الغد", "Вечерняя сводка ({h}) на завтра", "晚间摘要（{h}），关于明天", "夜のまとめ（{h}）、明日について", "Résumé du soir ({h}), pour demain", "Abendübersicht ({h}), für morgen", "Resumen de la tarde ({h}), sobre mañana", "Riepilogo serale ({h}), per domani", "Resumo da noite ({h}), sobre amanhã", "Avondoverzicht ({h}), over morgen", "Podsumowanie wieczorne ({h}), na jutro", "Вечірнє зведення ({h}) на завтра"],
-sumMorn:["סיכום בבוקר ({h}), על היום", "Morning summary ({h}), about today", "ملخص الصباح ({h})، عن اليوم", "Утренняя сводка ({h}) на сегодня", "早间摘要（{h}），关于今天", "朝のまとめ（{h}）、今日について", "Résumé du matin ({h}), pour aujourd'hui", "Morgenübersicht ({h}), für heute", "Resumen de la mañana ({h}), sobre hoy", "Riepilogo mattutino ({h}), per oggi", "Resumo da manhã ({h}), sobre hoje", "Ochtendoverzicht ({h}), over vandaag", "Podsumowanie poranne ({h}), na dziś", "Ранкове зведення ({h}) на сьогодні"],
-sumSub:["הודעה אחת שמרכזת את הנושאים שבחרת, ונשלחת רק כשיש מה לומר. התראות על מזג אוויר חריג נשלחות בכל מקרה.", "One message that gathers the topics you chose, sent only when there is something to say. Unusual weather alerts are sent either way.", "رسالة واحدة تجمع المواضيع التي اخترتها، وتُرسل فقط عندما يكون هناك ما يُقال. تنبيهات الطقس غير الاعتيادي تُرسل في كل الأحوال.", "Одно сообщение по выбранным темам, только когда есть что сказать. Уведомления о необычной погоде приходят в любом случае.", "一条消息汇总你选择的主题，只在有内容时发送。异常天气预警照常发送。", "選んだ項目をまとめた1通のメッセージで、伝えることがあるときだけ送られます。異常気象の通知はどちらの場合も送られます。", "Un seul message qui regroupe les sujets choisis, envoyé seulement s'il y a quelque chose à dire. Les alertes de temps inhabituel sont envoyées dans tous les cas.", "Eine Nachricht mit den gewählten Themen, nur wenn es etwas zu sagen gibt. Warnungen bei ungewöhnlichem Wetter kommen in jedem Fall.", "Un solo mensaje con los temas que elegiste, enviado solo cuando hay algo que decir. Las alertas de tiempo inusual se envían igualmente.", "Un solo messaggio con gli argomenti scelti, inviato solo quando c'è qualcosa da dire. Le allerte meteo insolito arrivano comunque.", "Uma só mensagem com os temas escolhidos, enviada apenas quando há algo a dizer. Os alertas de tempo invulgar são enviados de qualquer forma.", "Eén bericht met de gekozen onderwerpen, alleen als er iets te melden is. Waarschuwingen voor ongewoon weer komen hoe dan ook.", "Jedna wiadomość z wybranymi tematami, wysyłana tylko, gdy jest coś do powiedzenia. Ostrzeżenia o nietypowej pogodzie przychodzą zawsze.", "Одне повідомлення з вибраними темами, лише коли є що сказати. Сповіщення про незвичну погоду надходять у будь-якому разі."],
-topicsTitle:["נושאים להתראות", "Notification topics", "مواضيع الإشعارات", "Темы уведомлений", "通知主题", "通知する項目", "Sujets des notifications", "Themen der Benachrichtigungen", "Temas de las notificaciones", "Argomenti delle notifiche", "Temas das notificações", "Onderwerpen van meldingen", "Tematy powiadomień", "Теми сповіщень"],
 quietL:["שעות שקט", "Quiet hours", "ساعات الهدوء", "Тихие часы", "免打扰时段", "通知しない時間", "Heures calmes", "Ruhezeiten", "Horas de silencio", "Ore di silenzio", "Horas de silêncio", "Stille uren", "Godziny ciszy", "Тихі години"],
 quietTo:["עד", "to", "حتى", "до", "至", "から", "à", "bis", "a", "alle", "até", "tot", "do", "до"],
 quietSub:["בשעות האלה לא יישלחו התראות על מה שקורה עכשיו (למשל גשם שמתחיל).", "No notifications about what is happening right now (such as rain starting) during these hours.", "لن تُرسل خلال هذه الساعات إشعارات عما يحدث الآن (مثل بدء المطر).", "В эти часы не приходят уведомления о том, что происходит сейчас (например, начался дождь).", "这段时间内不发送关于当下情况的通知（例如开始下雨）。", "この時間は、いま起きていること（雨が降り始めたなど）の通知は送られません。", "Pendant ces heures, pas de notifications sur ce qui se passe maintenant (par exemple la pluie qui commence).", "In dieser Zeit keine Benachrichtigungen über das aktuelle Geschehen (zum Beispiel einsetzender Regen).", "En estas horas no se envían avisos sobre lo que ocurre ahora (por ejemplo, que empieza a llover).", "In queste ore niente notifiche su ciò che accade adesso (per esempio la pioggia che inizia).", "Nestas horas não são enviadas notificações sobre o que acontece agora (por exemplo, chuva a começar).", "In deze uren geen meldingen over wat er nu gebeurt (zoals regen die begint).", "W tych godzinach nie ma powiadomień o tym, co dzieje się teraz (np. że zaczyna padać).", "У ці години не надходять сповіщення про те, що відбувається зараз (наприклад, почався дощ)."],
-tp_rain_start:["גשם מתחיל", "Rain starting", "بدء المطر", "Начало дождя", "开始下雨", "雨の降り始め", "Début de pluie", "Regenbeginn", "Empieza a llover", "Inizio pioggia", "Início da chuva", "Regen begint", "Początek deszczu", "Початок дощу"],
-tp_rain_heavy:["גשם חזק (גם בלי התראה על כל גשם)", "Heavy rain (even without alerts for every rain)", "مطر غزير (حتى دون تنبيه لكل مطر)", "Сильный дождь (даже без уведомлений о любом дожде)", "大雨（即使不订阅每次下雨）", "強い雨（すべての雨の通知がなくても）", "Forte pluie (même sans alerte pour chaque pluie)", "Starker Regen (auch ohne Meldung bei jedem Regen)", "Lluvia fuerte (aunque no avise de cada lluvia)", "Pioggia forte (anche senza avviso per ogni pioggia)", "Chuva forte (mesmo sem alerta para cada chuva)", "Zware regen (ook zonder melding bij elke bui)", "Silny deszcz (nawet bez powiadomień o każdym deszczu)", "Сильний дощ (навіть без сповіщень про кожен дощ)"],
-tp_rain_stop:["גשם נפסק", "Rain stopping", "توقف المطر", "Конец дождя", "雨停", "雨がやんだとき", "Fin de pluie", "Regenende", "Deja de llover", "Fine pioggia", "Fim da chuva", "Regen stopt", "Koniec deszczu", "Кінець дощу"],
-tp_laundry_in:["להוריד כביסה, גשם בדרך", "Take the laundry in, rain is coming", "أدخل الغسيل، المطر قادم", "Снять бельё, идёт дождь", "快收衣服，要下雨了", "洗濯物を取り込む（雨が近い）", "Rentrer le linge, la pluie arrive", "Wäsche reinholen, Regen kommt", "Recoger la ropa, viene lluvia", "Ritirare il bucato, arriva la pioggia", "Recolher a roupa, vem chuva", "Was binnenhalen, er komt regen", "Zdjąć pranie, nadchodzi deszcz", "Зняти білизну, іде дощ"],
-tp_laundry:["חלון כביסה (בסיכום)", "Laundry window (in the summary)", "نافذة نشر الغسيل (في الملخص)", "Окно для сушки белья (в сводке)", "晾衣时段（在摘要中）", "洗濯日和（まとめに含む）", "Créneau pour le linge (dans le résumé)", "Wäschefenster (in der Übersicht)", "Ventana para tender (en el resumen)", "Finestra per il bucato (nel riepilogo)", "Janela para estender roupa (no resumo)", "Wasvenster (in het overzicht)", "Okno na pranie (w podsumowaniu)", "Вікно для сушіння білизни (у зведенні)"],
-topicsSub:["גשם בישראל: לפי מדידה בתחנה הקרובה של השירות המטאורולוגי (השירות אינו אחראי למידע ואינו צד לפרסומו). אם אין מדידה, ובשאר העולם: לפי התחזית לשעה הנוכחית.", "Rain in Israel: by the reading at the nearest Israel Meteorological Service station (the IMS is not responsible for the information and is not a party to its publication). Without a reading, and elsewhere: by the forecast for the current hour.", "المطر في إسرائيل: حسب قياس أقرب محطة لخدمة الأرصاد الجوية الإسرائيلية (الخدمة ليست مسؤولة عن المعلومات وليست طرفًا في نشرها). عند غياب القياس وفي باقي العالم: حسب توقعات الساعة الحالية.", "Дождь в Израиле: по замеру ближайшей станции Метеослужбы Израиля (служба не отвечает за данные и не является стороной их публикации). Без замера и в остальном мире: по прогнозу на текущий час.", "以色列的降雨：依据以色列气象局最近站点的实测（该局不对信息负责，也不是发布方）。无实测时及其他地区：依据当前小时的预报。", "イスラエルの雨：イスラエル気象局の最寄り観測所の観測値による（同局は情報に責任を負わず、公開の当事者ではありません）。観測値がない場合と他の地域：現在の時間の予報による。", "Pluie en Israël : selon la mesure de la station la plus proche du Service météorologique israélien (qui n'est pas responsable des informations ni partie à leur publication). Sans mesure, et ailleurs : selon la prévision de l'heure en cours.", "Regen in Israel: nach der Messung der nächsten Station des Israelischen Wetterdienstes (der nicht für die Angaben verantwortlich und nicht an ihrer Veröffentlichung beteiligt ist). Ohne Messung und anderswo: nach der Vorhersage für die aktuelle Stunde.", "Lluvia en Israel: según la medición de la estación más cercana del Servicio Meteorológico de Israel (que no es responsable de la información ni parte en su publicación). Sin medición, y en el resto del mundo: según el pronóstico de la hora actual.", "Pioggia in Israele: in base alla misura della stazione più vicina del Servizio meteorologico israeliano (che non è responsabile delle informazioni né parte della loro pubblicazione). Senza misura, e altrove: in base alla previsione per l'ora in corso.", "Chuva em Israel: pela medição da estação mais próxima do Serviço Meteorológico de Israel (que não é responsável pela informação nem parte na sua publicação). Sem medição, e no resto do mundo: pela previsão para a hora atual.", "Regen in Israël: volgens de meting van het dichtstbijzijnde station van de Israëlische weerdienst (die niet verantwoordelijk is voor de informatie en geen partij is bij de publicatie). Zonder meting, en elders: volgens de verwachting voor het huidige uur.", "Deszcz w Izraelu: według pomiaru najbliższej stacji Izraelskiej Służby Meteorologicznej (która nie odpowiada za informacje i nie jest stroną ich publikacji). Bez pomiaru i gdzie indziej: według prognozy na bieżącą godzinę.", "Дощ в Ізраїлі: за вимірюванням найближчої станції Метеослужби Ізраїлю (служба не відповідає за дані й не є стороною їх публікації). Без вимірювання та в решті світу: за прогнозом на поточну годину."],
-cd_date:["תאריך, זריחה ושקיעה, ירח", "Date, sunrise and sunset, moon", "التاريخ، الشروق والغروب، القمر", "Дата, восход и закат, луна", "日期、日出日落、月相", "日付、日の出と日の入り、月", "Date, lever et coucher, lune", "Datum, Sonnenauf- und -untergang, Mond", "Fecha, salida y puesta del sol, luna", "Data, alba e tramonto, luna", "Data, nascer e pôr do sol, lua", "Datum, zonsopkomst en -ondergang, maan", "Data, wschód i zachód słońca, księżyc", "Дата, схід і захід сонця, місяць"],
-cd_heb:["תאריך עברי וזמני שבת וחג", "Hebrew date, Shabbat and holiday times", "التاريخ العبري ومواعيد السبت والأعياد", "Еврейская дата, время шаббата и праздников", "希伯来历日期、安息日和节日时间", "ヘブライ暦の日付、安息日と祝日の時刻", "Date hébraïque, horaires du Chabbat et des fêtes", "Hebräisches Datum, Schabbat- und Feiertagszeiten", "Fecha hebrea, horarios de Shabat y festividades", "Data ebraica, orari di Shabbat e feste", "Data hebraica, horários do Shabat e feriados", "Hebreeuwse datum, sjabbat- en feestdagtijden", "Data hebrajska, godziny szabatu i świąt", "Єврейська дата, час шабату і свят"],
-cd_yday:["השוואה לאתמול", "Compared with yesterday", "مقارنة بالأمس", "Сравнение со вчера", "与昨天比较", "昨日との比較", "Comparaison avec hier", "Vergleich mit gestern", "Comparación con ayer", "Confronto con ieri", "Comparação com ontem", "Vergelijking met gisteren", "Porównanie z wczoraj", "Порівняння з учора"],
 shabIn:["כניסת שבת {d} {t}", "Shabbat begins {d} {t}", "يبدأ السبت {d} {t}", "Начало шаббата {d} {t}", "安息日开始 {d} {t}", "安息日の開始 {d} {t}", "Début du Chabbat {d} {t}", "Schabbatbeginn {d} {t}", "Comienzo de Shabat {d} {t}", "Inizio di Shabbat {d} {t}", "Início do Shabat {d} {t}", "Begin sjabbat {d} {t}", "Początek szabatu {d} {t}", "Початок шабату {d} {t}"],
 shabOut:["יציאה {d} {t}", "ends {d} {t}", "ينتهي {d} {t}", "окончание {d} {t}", "结束 {d} {t}", "終了 {d} {t}", "fin {d} {t}", "Ende {d} {t}", "fin {d} {t}", "fine {d} {t}", "fim {d} {t}", "einde {d} {t}", "koniec {d} {t}", "кінець {d} {t}"],
 chagIn:["כניסת חג {d} {t}", "Holiday begins {d} {t}", "يبدأ العيد {d} {t}", "Начало праздника {d} {t}", "节日开始 {d} {t}", "祝日の開始 {d} {t}", "Début de la fête {d} {t}", "Feiertagsbeginn {d} {t}", "Comienzo de la fiesta {d} {t}", "Inizio della festa {d} {t}", "Início da festa {d} {t}", "Begin feestdag {d} {t}", "Początek święta {d} {t}", "Початок свята {d} {t}"],
@@ -955,9 +1026,6 @@ moon5:["ירח מתמעט", "Waning gibbous", "أحدب متناقص", "Убыв
 moon6:["רבע אחרון", "Last quarter", "التربيع الأخير", "Последняя четверть", "下弦月", "下弦の月", "Dernier quartier", "Letztes Viertel", "Cuarto menguante", "Ultimo quarto", "Quarto minguante", "Laatste kwartier", "Ostatnia kwadra", "Остання чверть"],
 moon7:["סהר מתמעט", "Waning crescent", "هلال متناقص", "Убывающий серп", "残月", "有明月", "Dernier croissant", "Abnehmende Sichel", "Luna menguante", "Falce calante", "Lua minguante", "Afnemende sikkel", "Ubywający sierp", "Старий місяць"],
 polIlNote:["ברוש ופריטריה, אלרגנים נפוצים בארץ, לא נכללים במקור הזה.", "Cypress and Parietaria, common in Israel, are not included in this source.", "السرو والبريتاريا، الشائعان في البلاد، غير مشمولين في هذا المصدر.", "Кипарис и постенница, распространённые в Израиле, в этот источник не входят.", "以色列常见的柏树和墙草花粉不包括在此数据源中。", "イスラエルで多いイトスギとヒカゲミズの花粉は、このデータに含まれていません。", "Le cyprès et la pariétaire, fréquents en Israël, ne sont pas inclus dans cette source.", "Zypresse und Glaskraut, in Israel häufig, sind in dieser Quelle nicht enthalten.", "El ciprés y la parietaria, comunes en Israel, no se incluyen en esta fuente.", "Cipresso e parietaria, comuni in Israele, non sono inclusi in questa fonte.", "O cipreste e a parietária, comuns em Israel, não estão incluídos nesta fonte.", "Cipres en glaskruid, veel voorkomend in Israël, zitten niet in deze bron.", "Cyprys i parietaria, częste w Izraelu, nie są ujęte w tym źródle.", "Кипарис і стінниця, поширені в Ізраїлі, не входять до цього джерела."],
-tp_dust:["אובך ואיכות אוויר (בסיכום)", "Dust and air quality (in the summary)", "الغبار وجودة الهواء (في الملخص)", "Пыль и качество воздуха (в сводке)", "沙尘和空气质量（在摘要中）", "黄砂と大気の質（まとめ通知）", "Poussière et qualité de l'air (dans le résumé)", "Staub und Luftqualität (in der Zusammenfassung)", "Polvo y calidad del aire (en el resumen)", "Polvere e qualità dell'aria (nel riepilogo)", "Poeira e qualidade do ar (no resumo)", "Stof en luchtkwaliteit (in de samenvatting)", "Pył i jakość powietrza (w podsumowaniu)", "Пил і якість повітря (у зведенні)"],
-tp_pollen:["אבקנים ברמה גבוהה (בסיכום)", "High pollen (in the summary)", "حبوب لقاح مرتفعة (في الملخص)", "Высокий уровень пыльцы (в сводке)", "高花粉（在摘要中）", "花粉が多い日（まとめ通知）", "Pollen élevé (dans le résumé)", "Hoher Pollenflug (in der Zusammenfassung)", "Polen alto (en el resumen)", "Pollini alti (nel riepilogo)", "Pólen alto (no resumo)", "Veel pollen (in de samenvatting)", "Wysokie stężenie pyłków (w podsumowaniu)", "Високий рівень пилку (у зведенні)"],
-tp_uv:["קרינת UV גבוהה מאוד (בסיכום)", "Very high UV (in the summary)", "أشعة UV مرتفعة جدًا (في الملخص)", "Очень высокий УФ (в сводке)", "紫外线很强（在摘要中）", "非常に強い紫外線（まとめ通知）", "UV très élevé (dans le résumé)", "Sehr hohe UV-Strahlung (in der Zusammenfassung)", "UV muy alto (en el resumen)", "UV molto alto (nel riepilogo)", "UV muito alto (no resumo)", "Zeer hoge UV (in de samenvatting)", "Bardzo wysokie UV (w podsumowaniu)", "Дуже високий УФ (у зведенні)"],
 boiler:["דוד השמש יחמם?", "Will the solar heater do?", "هل سيسخّن السخان الشمسي؟", "Хватит ли солнечного бойлера?", "太阳能热水器够用吗？", "太陽熱温水器で足りる？", "Le chauffe-eau solaire suffira ?", "Reicht die Solaranlage?", "¿Calentará el termo solar?", "Basterà il solare termico?", "O painel solar chega?", "Is de zonneboiler genoeg?", "Wystarczy kolektor słoneczny?", "Чи вистачить сонячного бойлера?"],
 boilerYes:["{d}: הרבה שמש ({v} קוט\"ש למ\"ר), הדוד צפוי להתחמם מהשמש.", "{d}: plenty of sun ({v} kWh/m²), the solar heater should do the job.", "{d}: شمس وفيرة ({v} ك.و.س/م²)، يُتوقع أن يكفي السخان الشمسي.", "{d}: много солнца ({v} кВт·ч/м²), солнечного бойлера должно хватить.", "{d}：阳光充足（{v} kWh/m²），太阳能热水器应该够用。", "{d}：日差しが十分（{v} kWh/m²）、太陽熱で足りそうです。", "{d} : beaucoup de soleil ({v} kWh/m²), le chauffe-eau solaire devrait suffire.", "{d}: viel Sonne ({v} kWh/m²), die Solaranlage sollte reichen.", "{d}: mucho sol ({v} kWh/m²), el termo solar debería bastar.", "{d}: molto sole ({v} kWh/m²), il solare termico dovrebbe bastare.", "{d}: muito sol ({v} kWh/m²), o painel solar deve chegar.", "{d}: veel zon ({v} kWh/m²), de zonneboiler zou genoeg moeten zijn.", "{d}: dużo słońca ({v} kWh/m²), kolektor powinien wystarczyć.", "{d}: багато сонця ({v} кВт·год/м²), сонячного бойлера має вистачити."],
 boilerMaybe:["{d}: שמש חלקית ({v} קוט\"ש למ\"ר), ייתכן שהמים לא יהיו חמים מספיק.", "{d}: partial sun ({v} kWh/m²), the water may not get hot enough.", "{d}: شمس جزئية ({v} ك.و.س/م²)، قد لا تسخن المياه بما يكفي.", "{d}: солнце местами ({v} кВт·ч/м²), вода может нагреться не полностью.", "{d}：部分阳光（{v} kWh/m²），水可能不够热。", "{d}：日差しは一部（{v} kWh/m²）、お湯が十分に温まらないかもしれません。", "{d} : soleil partiel ({v} kWh/m²), l'eau risque de ne pas être assez chaude.", "{d}: teils Sonne ({v} kWh/m²), das Wasser wird vielleicht nicht heiß genug.", "{d}: sol parcial ({v} kWh/m²), puede que el agua no se caliente lo suficiente.", "{d}: sole parziale ({v} kWh/m²), l'acqua potrebbe non scaldarsi abbastanza.", "{d}: sol parcial ({v} kWh/m²), a água pode não aquecer o suficiente.", "{d}: deels zon ({v} kWh/m²), het water wordt misschien niet warm genoeg.", "{d}: częściowe słońce ({v} kWh/m²), woda może nie nagrzać się wystarczająco.", "{d}: сонце частково ({v} кВт·год/м²), вода може не нагрітися достатньо."],
@@ -1036,13 +1104,122 @@ mqLo:["{d} בערב: {v}. מעט פעילות של יתושים.", "{d} evening:
 mqWHi:["הרבה", "Many", "كثير", "Много", "多", "多い", "Beaucoup", "Viele", "Muchos", "Molte", "Muitos", "Veel", "Dużo", "Багато"],
 mqWMd:["בינוני", "Some", "متوسط", "Средне", "中等", "中程度", "Modéré", "Mäßig", "Moderado", "Moderato", "Moderado", "Matig", "Średnio", "Помірно"],
 mqWLo:["מעט", "Few", "قليل", "Мало", "少", "少ない", "Peu", "Wenige", "Pocos", "Poche", "Poucos", "Weinig", "Mało", "Мало"],
-tp_hike:["יום יפה לטיול (בסיכום)", "A nice day for a hike (in the summary)", "يوم جميل للتنزه (في الملخص)", "Хороший день для прогулки (в сводке)", "适合徒步的日子（在摘要中）", "ハイキング日和（まとめ通知）", "Belle journée pour randonner (dans le résumé)", "Schöner Tag zum Wandern (in der Zusammenfassung)", "Buen día para una excursión (en el resumen)", "Bella giornata per un'escursione (nel riepilogo)", "Bom dia para caminhar (no resumo)", "Mooie dag om te wandelen (in de samenvatting)", "Ładny dzień na wycieczkę (w podsumowaniu)", "Гарний день для прогулянки (у зведенні)"],
-tp_driving:["נהיגה: ערפל, גשם חזק, רוח (בסיכום)", "Driving: fog, heavy rain, wind (in the summary)", "القيادة: ضباب، مطر غزير، رياح (في الملخص)", "Дорога: туман, ливень, ветер (в сводке)", "驾驶：雾、大雨、大风（在摘要中）", "運転：霧・強い雨・風（まとめ通知）", "Route : brouillard, forte pluie, vent (dans le résumé)", "Fahren: Nebel, Starkregen, Wind (in der Zusammenfassung)", "Conducción: niebla, lluvia fuerte, viento (en el resumen)", "Guida: nebbia, pioggia forte, vento (nel riepilogo)", "Condução: nevoeiro, chuva forte, vento (no resumo)", "Rijden: mist, zware regen, wind (in de samenvatting)", "Jazda: mgła, ulewa, wiatr (w podsumowaniu)", "Дорога: туман, злива, вітер (у зведенні)"],
-tp_frost:["קרה בלילה (בסיכום)", "Frost at night (in the summary)", "صقيع ليلًا (في الملخص)", "Ночной заморозок (в сводке)", "夜间霜冻（在摘要中）", "夜の霜（まとめ通知）", "Gel nocturne (dans le résumé)", "Nachtfrost (in der Zusammenfassung)", "Helada nocturna (en el resumen)", "Gelo notturno (nel riepilogo)", "Geada noturna (no resumo)", "Nachtvorst (in de samenvatting)", "Przymrozek w nocy (w podsumowaniu)", "Нічний заморозок (у зведенні)"],
-tp_pressure:["שינוי חד בלחץ האוויר (בסיכום)", "Sharp change in air pressure (in the summary)", "تغير حاد في الضغط الجوي (في الملخص)", "Резкое изменение давления (в сводке)", "气压骤变（在摘要中）", "気圧の急変（まとめ通知）", "Changement brusque de pression (dans le résumé)", "Starke Luftdruckänderung (in der Zusammenfassung)", "Cambio brusco de presión (en el resumen)", "Brusco cambio di pressione (nel riepilogo)", "Mudança brusca de pressão (no resumo)", "Sterke luchtdrukverandering (in de samenvatting)", "Gwałtowna zmiana ciśnienia (w podsumowaniu)", "Різка зміна тиску (у зведенні)"],
-safetyNote:["שלג, קרח בכבישים, סופות רעמים וכבישים חלקים בגשם ראשון נשלחים תמיד בסיכום הערב, כהתראות בטיחות.", "Snow, icy roads, thunderstorms and slippery roads in the first rain are always sent with the evening summary, as safety alerts.", "الثلوج والطرق الجليدية والعواصف الرعدية والطرق الزلقة في أول مطر تُرسل دائمًا مع ملخص المساء كتنبيهات سلامة.", "Снег, гололёд, грозы и скользкие дороги в первый дождь всегда приходят с вечерней сводкой как предупреждения о безопасности.", "降雪、道路结冰、雷暴和首场雨导致的路面湿滑，始终作为安全提醒随晚间摘要发送。", "雪、路面凍結、雷雨、最初の雨による滑りやすい路面は、安全のお知らせとして常に夕方のまとめで届きます。", "Neige, verglas, orages et routes glissantes à la première pluie sont toujours envoyés avec le résumé du soir, comme alertes de sécurité.", "Schnee, Glätte, Gewitter und rutschige Straßen beim ersten Regen kommen immer mit der Abendzusammenfassung, als Sicherheitswarnungen.", "Nieve, hielo en la carretera, tormentas y carreteras resbaladizas con la primera lluvia se envían siempre con el resumen de la tarde, como alertas de seguridad.", "Neve, strade ghiacciate, temporali e strade scivolose alla prima pioggia sono sempre inviati con il riepilogo serale, come avvisi di sicurezza.", "Neve, gelo nas estradas, trovoadas e estradas escorregadias na primeira chuva são sempre enviados com o resumo da noite, como alertas de segurança.", "Sneeuw, gladheid, onweer en gladde wegen bij de eerste regen komen altijd mee met de avondsamenvatting, als veiligheidsmeldingen.", "Śnieg, oblodzenie, burze i śliskie drogi przy pierwszym deszczu zawsze przychodzą w wieczornym podsumowaniu jako ostrzeżenia.", "Сніг, ожеледь, грози й слизькі дороги в перший дощ завжди надходять у вечірньому зведенні як попередження про безпеку."],
 };
 {const ALL=L;for(const k in S2){if(S2[k].length!==ALL.length)console.warn('i18n length',k);S[k]=S2[k]}}
+// Strings added in 2.6.0 (grouped settings, rain radar) and 2.7.0 (sea, rain at this place). Order: he,en,ar,ru,zh,ja,fr,de,es,it,pt,nl,pl,uk
+// Settings: s_<card> and sd_<card> (short line under it, may be empty), n_<topic> and nd_<topic> for notifications.
+const S3={
+alertMoveQ:["להעביר את ההתראות מ{o} אל <b>{p}</b>?","Move your alerts from {o} to <b>{p}</b>?","هل تريد نقل التنبيهات من {o} إلى <b>{p}</b>؟","Перенести уведомления: {o} → <b>{p}</b>?","将提醒地点从{o}改为<b>{p}</b>？","通知の場所を{o}から<b>{p}</b>に変更しますか？","Déplacer vos alertes de {o} vers <b>{p}</b> ?","Benachrichtigungen von {o} auf <b>{p}</b> umstellen?","¿Mover tus avisos de {o} a <b>{p}</b>?","Spostare gli avvisi da {o} a <b>{p}</b>?","Mudar os alertas de {o} para <b>{p}</b>?","Je meldingen verplaatsen van {o} naar <b>{p}</b>?","Przenieść powiadomienia: {o} → <b>{p}</b>?","Перенести сповіщення: {o} → <b>{p}</b>?"],
+st_screen:["מה מוצג במסך","What is on the screen","ما يظهر على الشاشة","Что на экране","屏幕显示内容","画面に表示する項目","À l'écran","Auf dem Bildschirm","En la pantalla","Sullo schermo","No ecrã","Op het scherm","Na ekranie","Що на екрані"],
+st_alerts:["התראות","Notifications","الإشعارات","Уведомления","通知","通知","Notifications","Benachrichtigungen","Notificaciones","Notifiche","Notificações","Meldingen","Powiadomienia","Сповіщення"],
+g_top:["בראש המסך","At the top","أعلى الشاشة","Вверху экрана","屏幕顶部","画面の上部","En haut","Ganz oben","Arriba","In alto","No topo","Bovenaan","U góry","Угорі"],
+g_home:["בבית","At home","في المنزل","Дома","居家","家で","À la maison","Zu Hause","En casa","In casa","Em casa","Thuis","W domu","Вдома"],
+g_out:["בחוץ","Outdoors","في الخارج","На улице","户外","外で","Dehors","Draußen","Al aire libre","All'aperto","Ao ar livre","Buiten","Na zewnątrz","Надворі"],
+g_air:["אוויר","Air","الهواء","Воздух","空气","空気","Air","Luft","Aire","Aria","Ar","Lucht","Powietrze","Повітря"],
+g_other:["עוד","More","المزيد","Ещё","更多","その他","Plus","Mehr","Más","Altro","Mais","Meer","Więcej","Ще"],
+gCount:["{k} מתוך {n} פעילים","{k} of {n} on","{k} من {n} مفعّلة","Включено {k} из {n}","已开启 {k}/{n}","{n}件中{k}件オン","{k} sur {n} activés","{k} von {n} an","{k} de {n} activados","{k} di {n} attivi","{k} de {n} ativos","{k} van {n} aan","Włączone: {k} z {n}","Увімкнено {k} з {n}"],
+n_now:["ברגע שזה קורה","The moment it happens","لحظة حدوثه","Сразу, как начнётся","实时提醒","その時すぐに","Sur le moment","Sofort, wenn es passiert","En el momento","Nel momento in cui succede","No momento em que acontece","Zodra het gebeurt","W chwili, gdy się dzieje","Щойно це стається"],
+n_day:["סיכום יומי","Daily summary","ملخص يومي","Сводка за день","每日摘要","毎日のまとめ","Résumé du jour","Tagesübersicht","Resumen diario","Riepilogo giornaliero","Resumo diário","Dagoverzicht","Podsumowanie dnia","Підсумок дня"],
+n_in:["מה נכנס לסיכום","What goes into the summary","ما يدخل في الملخص","Что входит в сводку","摘要包含的内容","まとめに入れる項目","Contenu du résumé","Was in die Übersicht kommt","Qué incluye el resumen","Cosa include il riepilogo","O que entra no resumo","Wat in het overzicht komt","Co jest w podsumowaniu","Що входить у підсумок"],
+n_eve:["סיכום ערב","Evening summary","ملخص المساء","Вечерняя сводка","晚间摘要","夜のまとめ","Résumé du soir","Abendübersicht","Resumen de la noche","Riepilogo serale","Resumo da noite","Avondoverzicht","Podsumowanie wieczorne","Вечірній підсумок"],
+nd_eve:["בשעה {h}, על מחר","At {h}, about tomorrow","الساعة {h}، عن الغد","В {h}, на завтра","{h}，关于明天","{h}、明日について","À {h}, pour demain","Um {h}, für morgen","A las {h}, sobre mañana","Alle {h}, su domani","Às {h}, sobre amanhã","Om {h}, over morgen","O {h}, na jutro","О {h}, на завтра"],
+n_morn:["סיכום בוקר","Morning summary","ملخص الصباح","Утренняя сводка","早间摘要","朝のまとめ","Résumé du matin","Morgenübersicht","Resumen de la mañana","Riepilogo del mattino","Resumo da manhã","Ochtendoverzicht","Podsumowanie poranne","Ранковий підсумок"],
+nd_morn:["בשעה {h}, על היום","At {h}, about today","الساعة {h}، عن اليوم","В {h}, на сегодня","{h}，关于今天","{h}、今日について","À {h}, pour aujourd'hui","Um {h}, für heute","A las {h}, sobre hoy","Alle {h}, su oggi","Às {h}, sobre hoje","Om {h}, over vandaag","O {h}, na dziś","О {h}, на сьогодні"],
+safetyAlways:["נשלחות תמיד: מזג אוויר חריג (חום, קור, רוח, גשם כבד), אזהרות השירות המטאורולוגי, שלג, קרח בכבישים, סופת רעמים וכבישים חלקים בגשם ראשון.","Always sent: unusual weather (heat, cold, wind, heavy rain), warnings of the Israel Meteorological Service, snow, icy roads, thunderstorms and slippery roads in the first rain.","تُرسل دائمًا: طقس غير اعتيادي (حر، برد، رياح، مطر غزير)، تحذيرات خدمة الأرصاد الجوية الإسرائيلية، ثلج، جليد على الطرق، عواصف رعدية وطرق زلقة مع أول مطر.","Приходят всегда: необычная погода (жара, холод, ветер, ливень), предупреждения Метеослужбы Израиля, снег, гололёд, гроза и скользкие дороги при первом дожде.","始终发送：异常天气（高温、寒冷、大风、大雨）、以色列气象局警报、降雪、道路结冰、雷暴，以及久旱后首场雨的路面湿滑。","常に送信：異常な天気（暑さ、寒さ、風、大雨）、イスラエル気象局の警報、雪、路面凍結、雷雨、久しぶりの雨で滑りやすい道路。","Toujours envoyées : météo inhabituelle (chaleur, froid, vent, fortes pluies), alertes du Service météorologique israélien, neige, verglas, orages et routes glissantes à la première pluie.","Immer gesendet: ungewöhnliches Wetter (Hitze, Kälte, Wind, Starkregen), Warnungen des Israelischen Wetterdienstes, Schnee, Glatteis, Gewitter und rutschige Straßen beim ersten Regen.","Se envían siempre: tiempo inusual (calor, frío, viento, lluvia fuerte), avisos del Servicio Meteorológico de Israel, nieve, hielo en la carretera, tormentas y calzada resbaladiza con la primera lluvia.","Inviate sempre: meteo insolito (caldo, freddo, vento, pioggia forte), allerte del Servizio meteorologico israeliano, neve, ghiaccio sulle strade, temporali e strade scivolose con la prima pioggia.","Enviadas sempre: tempo invulgar (calor, frio, vento, chuva forte), avisos do Serviço Meteorológico de Israel, neve, gelo na estrada, trovoadas e estradas escorregadias na primeira chuva.","Altijd verstuurd: ongewoon weer (hitte, kou, wind, zware regen), waarschuwingen van de Israëlische weerdienst, sneeuw, gladheid door ijs, onweer en gladde wegen bij de eerste regen.","Wysyłane zawsze: nietypowa pogoda (upał, zimno, wiatr, ulewa), ostrzeżenia Izraelskiej Służby Meteorologicznej, śnieg, oblodzenie dróg, burze i śliskie drogi przy pierwszym deszczu.","Надсилаються завжди: незвична погода (спека, холод, вітер, злива), попередження Метеослужби Ізраїлю, сніг, ожеледиця, гроза та слизькі дороги під час першого дощу."],
+imsRain:["גשם בישראל: לפי מדידות השירות המטאורולוגי, שאינו אחראי למידע ואינו צד לפרסומו.","Rain in Israel: measured by the Israel Meteorological Service, which is not responsible for this information and is not a party to its publication.","المطر في إسرائيل: وفق قياسات خدمة الأرصاد الجوية الإسرائيلية، وهي ليست مسؤولة عن هذه المعلومات وليست طرفًا في نشرها.","Дождь в Израиле: по измерениям Метеослужбы Израиля, которая не отвечает за эти данные и не является стороной их публикации.","以色列降雨：依据以色列气象局的实测，其不对该信息负责，也不是发布方。","イスラエルの雨：イスラエル気象局の観測による（同局は本情報に責任を負わず、公開の当事者ではありません）。","Pluie en Israël : mesures du Service météorologique israélien, qui n'est pas responsable de ces informations et n'est pas partie à leur publication.","Regen in Israel: Messungen des Israelischen Wetterdienstes, der für diese Angaben nicht verantwortlich und nicht an ihrer Veröffentlichung beteiligt ist.","Lluvia en Israel: mediciones del Servicio Meteorológico de Israel, que no es responsable de esta información ni parte en su publicación.","Pioggia in Israele: misure del Servizio meteorologico israeliano, che non è responsabile di queste informazioni e non è parte della loro pubblicazione.","Chuva em Israel: medições do Serviço Meteorológico de Israel, que não é responsável por esta informação nem parte na sua publicação.","Regen in Israël: metingen van de Israëlische weerdienst, die niet verantwoordelijk is voor deze informatie en geen partij is bij de publicatie ervan.","Deszcz w Izraelu: pomiary Izraelskiej Służby Meteorologicznej, która nie odpowiada za te informacje i nie jest stroną ich publikacji.","Дощ в Ізраїлі: за вимірами Метеослужби Ізраїлю, яка не відповідає за ці дані та не є стороною їх публікації."],
+quietLine:["בלי התראות בין {a} ל-{b}","No notifications between {a} and {b}","بلا إشعارات بين {a} و{b}","Без уведомлений с {a} до {b}","{a} 至 {b} 不发送通知","{a}から{b}まで通知しません","Aucune notification entre {a} et {b}","Keine Benachrichtigungen zwischen {a} und {b}","Sin notificaciones entre las {a} y las {b}","Nessuna notifica tra le {a} e le {b}","Sem notificações entre as {a} e as {b}","Geen meldingen tussen {a} en {b}","Bez powiadomień między {a} a {b}","Без сповіщень з {a} до {b}"],
+s_date:["תאריך, שמש וירח","Date, sun and moon","التاريخ والشمس والقمر","Дата, солнце и луна","日期、太阳和月亮","日付・太陽・月","Date, soleil et lune","Datum, Sonne und Mond","Fecha, sol y luna","Data, sole e luna","Data, sol e lua","Datum, zon en maan","Data, słońce i księżyc","Дата, сонце і місяць"],
+sd_date:["זריחה, שקיעה ומופע הירח","Sunrise, sunset and moon phase","الشروق والغروب وطور القمر","Восход, закат и фаза луны","日出、日落和月相","日の出、日の入り、月の満ち欠け","Lever, coucher et phase de la lune","Aufgang, Untergang und Mondphase","Salida, puesta y fase lunar","Alba, tramonto e fase lunare","Nascer, pôr do sol e fase da lua","Zonsopkomst, zonsondergang en maanfase","Wschód, zachód i faza księżyca","Схід, захід і фаза місяця"],
+s_hebdate:["תאריך עברי ושבת","Hebrew date and Shabbat","التاريخ العبري والسبت","Еврейская дата и шаббат","希伯来历与安息日","ユダヤ暦と安息日","Date hébraïque et chabbat","Hebräisches Datum und Schabbat","Fecha hebrea y sabbat","Data ebraica e shabbat","Data hebraica e shabat","Hebreeuwse datum en sjabbat","Data hebrajska i szabat","Єврейська дата і шабат"],
+sd_hebdate:["זמני כניסת שבת וחג","Shabbat and holiday times","مواعيد السبت والأعياد","Время шаббата и праздников","安息日和节日时间","安息日と祝日の時刻","Horaires du chabbat et des fêtes","Schabbat- und Feiertagszeiten","Horarios de sabbat y fiestas","Orari di shabbat e feste","Horários de shabat e festas","Tijden van sjabbat en feestdagen","Godziny szabatu i świąt","Час шабату і свят"],
+s_yday:["השוואה לאתמול","Compared with yesterday","مقارنة بالأمس","Сравнение со вчера","与昨天比较","昨日との比較","Comparaison avec hier","Vergleich mit gestern","Comparación con ayer","Confronto con ieri","Comparação com ontem","Vergelijking met gisteren","Porównanie z wczoraj","Порівняння зі вчора"],
+sd_yday:["חם או קר יותר מאתמול באותה שעה","Warmer or colder than yesterday at this hour","أدفأ أم أبرد من أمس في الساعة نفسها","Теплее или холоднее, чем вчера в этот час","与昨天同一时刻相比更暖或更冷","昨日の同じ時刻より暖かいか寒いか","Plus chaud ou plus froid qu'hier à la même heure","Wärmer oder kälter als gestern zur selben Stunde","Más calor o más frío que ayer a esta hora","Più caldo o più freddo di ieri a quest'ora","Mais quente ou mais frio do que ontem a esta hora","Warmer of kouder dan gisteren op dit uur","Cieplej czy zimniej niż wczoraj o tej porze","Тепліше чи холодніше, ніж учора в цю годину"],
+s_laundry:["כביסה","Laundry","الغسيل","Стирка","晾衣","洗濯物","Lessive","Wäsche","Colada","Bucato","Roupa","Was","Pranie","Прання"],
+sd_laundry:["יתייבש היום בחוץ?","Will it dry outside?","هل سيجف في الخارج؟","Высохнет на улице?","能在室外晾干吗？","外で乾く？","Séchera-t-elle dehors ?","Trocknet sie draußen?","¿Se secará fuera?","Si asciugherà fuori?","Vai secar lá fora?","Droogt die buiten?","Wyschnie na zewnątrz?","Чи висохне надворі?"],
+s_boiler:["דוד שמש","Solar water heater","السخان الشمسي","Солнечный бойлер","太阳能热水器","太陽熱温水器","Chauffe-eau solaire","Solaranlage fürs Wasser","Calentador solar","Scaldacqua solare","Aquecedor solar","Zonneboiler","Bojler słoneczny","Сонячний бойлер"],
+sd_boiler:["השמש תספיק לחימום המים?","Enough sun to heat the water?","هل تكفي الشمس لتسخين الماء؟","Хватит ли солнца нагреть воду?","阳光够加热用水吗？","お湯を沸かせる日差し？","Assez de soleil pour chauffer l'eau ?","Reicht die Sonne für warmes Wasser?","¿Bastará el sol para calentar el agua?","Il sole basta a scaldare l'acqua?","O sol chega para aquecer a água?","Genoeg zon om water te verwarmen?","Czy słońce wystarczy, by ogrzać wodę?","Чи вистачить сонця нагріти воду?"],
+s_sleep:["איך הלילה","Tonight","الليلة","Какая будет ночь","今晚","今夜","La nuit","Heute Nacht","Esta noche","Stanotte","Esta noite","Vannacht","Dzisiejsza noc","Ця ніч"],
+sd_sleep:["נוח, חם, קר או לח","Pleasant, warm, cold or humid","معتدلة، دافئة، باردة أو رطبة","Приятно, тепло, холодно или влажно","舒适、暖、冷或潮湿","快適・暑い・寒い・蒸し暑い","Agréable, chaude, froide ou humide","Angenehm, warm, kalt oder schwül","Agradable, cálida, fría o húmeda","Piacevole, calda, fredda o umida","Agradável, quente, fria ou húmida","Aangenaam, warm, koud of vochtig","Przyjemna, ciepła, zimna czy wilgotna","Приємна, тепла, холодна чи волога"],
+s_vent:["אוורור הבית","Airing the home","تهوية المنزل","Проветривание","开窗通风","換気","Aérer la maison","Lüften","Ventilar la casa","Arieggiare casa","Arejar a casa","Huis luchten","Wietrzenie domu","Провітрювання"],
+sd_vent:["מתי כדאי לפתוח חלונות","The best time to open windows","أفضل وقت لفتح النوافذ","Когда лучше открыть окна","开窗的最佳时间","窓を開けるのに良い時間","Le meilleur moment pour ouvrir les fenêtres","Die beste Zeit für offene Fenster","El mejor momento para abrir las ventanas","Il momento migliore per aprire le finestre","A melhor hora para abrir as janelas","De beste tijd om ramen te openen","Najlepsza pora na otwarcie okien","Коли краще відчинити вікна"],
+s_garden:["השקיה","Watering","الري","Полив","浇水","水やり","Arrosage","Gießen","Riego","Annaffiatura","Rega","Water geven","Podlewanie","Полив"],
+sd_garden:["יש צורך להשקות היום?","Does the garden need water?","هل تحتاج الحديقة إلى ري؟","Нужно ли поливать?","今天需要浇水吗？","水やりは必要？","Faut-il arroser ?","Muss gegossen werden?","¿Hace falta regar?","Serve annaffiare?","É preciso regar?","Moet er water bij?","Czy trzeba podlać?","Чи треба поливати?"],
+s_wear:["מה ללבוש","What to wear","ماذا ألبس","Что надеть","穿什么","服装","Comment s'habiller","Was anziehen","Qué ponerse","Cosa indossare","O que vestir","Wat aantrekken","Co założyć","Що вдягнути"],
+sd_wear:["","","","","","","","","","","","","",""],
+s_drive:["תנאי נהיגה","Driving conditions","ظروف القيادة","Условия на дорогах","驾驶条件","運転の条件","Conditions de route","Straßenverhältnisse","Condiciones para conducir","Condizioni di guida","Condições de condução","Rijomstandigheden","Warunki na drodze","Умови на дорогах"],
+sd_drive:["ערפל, גשם חזק או משבי רוח","Fog, heavy rain or strong gusts","ضباب، مطر غزير أو هبات قوية","Туман, ливень или порывы ветра","雾、大雨或强阵风","霧、大雨、突風","Brouillard, fortes pluies ou rafales","Nebel, Starkregen oder Böen","Niebla, lluvia fuerte o rachas","Nebbia, pioggia forte o raffiche","Nevoeiro, chuva forte ou rajadas","Mist, zware regen of windstoten","Mgła, ulewa lub porywy wiatru","Туман, злива або пориви вітру"],
+s_hike:["יום לטיול","A day for a hike","يوم للتنزه","День для прогулки","徒步日","ハイキング日和","Jour de randonnée","Wandertag","Día de excursión","Giornata per un'escursione","Dia de passeio","Wandeldag","Dzień na wycieczkę","День для прогулянки"],
+sd_hike:["","","","","","","","","","","","","",""],
+s_run:["ריצה","Running","الجري","Пробежка","跑步","ランニング","Course à pied","Joggen","Correr","Corsa","Corrida","Hardlopen","Bieganie","Пробіжка"],
+sd_run:["","","","","","","","","","","","","",""],
+s_carwash:["שטיפת רכב","Car wash","غسل السيارة","Мойка машины","洗车","洗車","Lavage de la voiture","Autowäsche","Lavar el coche","Lavaggio auto","Lavar o carro","Auto wassen","Mycie samochodu","Миття авто"],
+sd_carwash:["","","","","","","","","","","","","",""],
+s_frost:["קרה הלילה","Frost tonight","صقيع الليلة","Заморозок ночью","今夜霜冻","今夜の霜","Gel cette nuit","Frost heute Nacht","Helada esta noche","Gelo stanotte","Geada esta noite","Vorst vannacht","Przymrozek w nocy","Заморозок уночі"],
+sd_frost:["","","","","","","","","","","","","",""],
+s_mosquito:["יתושים","Mosquitoes","البعوض","Комары","蚊子","蚊","Moustiques","Mücken","Mosquitos","Zanzare","Mosquitos","Muggen","Komary","Комарі"],
+sd_mosquito:["הערכה לפי טמפרטורה ולחות","An estimate from temperature and humidity","تقدير حسب الحرارة والرطوبة","Оценка по температуре и влажности","按温度和湿度估计","気温と湿度からの推定","Estimation selon la température et l'humidité","Schätzung nach Temperatur und Feuchte","Estimación según temperatura y humedad","Stima in base a temperatura e umidità","Estimativa pela temperatura e humidade","Schatting op basis van temperatuur en vocht","Szacunek na podstawie temperatury i wilgotności","Оцінка за температурою і вологістю"],
+s_sky:["שעת הזהב וכוכבים","Golden hour and stars","الساعة الذهبية والنجوم","Золотой час и звёзды","黄金时刻与星空","ゴールデンアワーと星空","Heure dorée et étoiles","Goldene Stunde und Sterne","Hora dorada y estrellas","Ora d'oro e stelle","Hora dourada e estrelas","Gouden uur en sterren","Złota godzina i gwiazdy","Золота година і зорі"],
+sd_sky:["תאורה לצילום ותנאי תצפית","Light for photos and stargazing conditions","ضوء للتصوير وظروف رصد النجوم","Свет для фото и условия для наблюдений","摄影光线与观星条件","撮影の光と星の見えやすさ","Lumière pour la photo et observation du ciel","Fotolicht und Sternenhimmel","Luz para fotos y observación del cielo","Luce per le foto e osservazione del cielo","Luz para fotos e observação do céu","Licht voor foto's en sterren kijken","Światło do zdjęć i warunki do obserwacji","Світло для фото й умови для спостереження"],
+s_air:["איכות אוויר ואבקנים","Air quality and pollen","جودة الهواء وحبوب اللقاح","Качество воздуха и пыльца","空气质量与花粉","大気の状態と花粉","Qualité de l'air et pollens","Luftqualität und Pollen","Calidad del aire y polen","Qualità dell'aria e pollini","Qualidade do ar e pólen","Luchtkwaliteit en pollen","Jakość powietrza i pyłki","Якість повітря та пилок"],
+sd_air:["","","","","","","","","","","","","",""],
+s_pressure:["לחץ אוויר","Air pressure","الضغط الجوي","Атмосферное давление","气压","気圧","Pression atmosphérique","Luftdruck","Presión atmosférica","Pressione atmosferica","Pressão atmosférica","Luchtdruk","Ciśnienie","Атмосферний тиск"],
+sd_pressure:["","","","","","","","","","","","","",""],
+n_rain_start:["גשם מתחיל","Rain starting","بدء المطر","Начало дождя","开始下雨","雨の降り始め","Début de pluie","Regenbeginn","Empieza a llover","Inizio pioggia","Início da chuva","Regen begint","Początek deszczu","Початок дощу"],
+nd_rain_start:["","","","","","","","","","","","","",""],
+n_rain_heavy:["גשם חזק בלבד","Heavy rain only","المطر الغزير فقط","Только сильный дождь","仅大雨","大雨のみ","Fortes pluies seulement","Nur Starkregen","Solo lluvia fuerte","Solo pioggia forte","Só chuva forte","Alleen zware regen","Tylko ulewa","Лише злива"],
+nd_rain_heavy:["במקום התראה על כל גשם","Instead of every rain","بدلًا من كل مطر","Вместо любого дождя","代替每次降雨提醒","すべての雨の代わりに","Au lieu de chaque pluie","Statt bei jedem Regen","En vez de cada lluvia","Invece di ogni pioggia","Em vez de qualquer chuva","In plaats van bij elke bui","Zamiast każdego deszczu","Замість кожного дощу"],
+n_rain_stop:["גשם נפסק","Rain stopping","توقف المطر","Конец дождя","雨停","雨がやんだとき","Fin de pluie","Regenende","Deja de llover","Fine pioggia","Fim da chuva","Regen stopt","Koniec deszczu","Кінець дощу"],
+nd_rain_stop:["","","","","","","","","","","","","",""],
+n_laundry_in:["להוריד כביסה, גשם בדרך","Take the laundry in, rain is coming","أدخل الغسيل، المطر قادم","Снять бельё, идёт дождь","快收衣服，要下雨了","洗濯物を取り込む（雨が近い）","Rentrer le linge, la pluie arrive","Wäsche reinholen, Regen kommt","Recoge la ropa, viene lluvia","Ritira il bucato, arriva la pioggia","Recolher a roupa, vem chuva","Haal de was binnen, regen op komst","Zbierz pranie, idzie deszcz","Зніміть білизну, буде дощ"],
+nd_laundry_in:["","","","","","","","","","","","","",""],
+n_laundry:["כביסה","Laundry","الغسيل","Стирка","晾衣","洗濯物","Lessive","Wäsche","Colada","Bucato","Roupa","Was","Pranie","Прання"],
+nd_laundry:["","","","","","","","","","","","","",""],
+n_dust:["אובך ואיכות אוויר","Dust and air quality","الغبار وجودة الهواء","Пыль и качество воздуха","沙尘和空气质量","黄砂と大気の質","Poussière et qualité de l'air","Staub und Luftqualität","Polvo y calidad del aire","Polvere e qualità dell'aria","Poeira e qualidade do ar","Stof en luchtkwaliteit","Pył i jakość powietrza","Пил і якість повітря"],
+nd_dust:["","","","","","","","","","","","","",""],
+n_pollen:["אבקנים","Pollen","حبوب اللقاح","Пыльца","花粉","花粉","Pollens","Pollen","Polen","Pollini","Pólen","Pollen","Pyłki","Пилок"],
+nd_pollen:["כשהרמה גבוהה","When the level is high","عندما يكون المستوى مرتفعًا","Когда уровень высокий","浓度高时","多いとき","Quand le niveau est élevé","Bei hoher Belastung","Cuando el nivel es alto","Quando il livello è alto","Quando o nível é alto","Als het niveau hoog is","Gdy poziom jest wysoki","Коли рівень високий"],
+n_uv:["קרינת UV גבוהה","High UV","أشعة UV مرتفعة","Высокий УФ","强紫外线","強い紫外線","UV élevé","Hohe UV-Strahlung","UV alto","UV alto","UV elevado","Hoge uv","Wysokie UV","Високий УФ"],
+nd_uv:["","","","","","","","","","","","","",""],
+n_hike:["יום לטיול","A day for a hike","يوم للتنزه","День для прогулки","徒步日","ハイキング日和","Jour de randonnée","Wandertag","Día de excursión","Giornata per un'escursione","Dia de passeio","Wandeldag","Dzień na wycieczkę","День для прогулянки"],
+nd_hike:["","","","","","","","","","","","","",""],
+n_driving:["תנאי נהיגה","Driving conditions","ظروف القيادة","Условия на дорогах","驾驶条件","運転の条件","Conditions de route","Straßenverhältnisse","Condiciones para conducir","Condizioni di guida","Condições de condução","Rijomstandigheden","Warunki na drodze","Умови на дорогах"],
+nd_driving:["ערפל, גשם חזק או משבי רוח","Fog, heavy rain or strong gusts","ضباب، مطر غزير أو هبات قوية","Туман, ливень или порывы ветра","雾、大雨或强阵风","霧、大雨、突風","Brouillard, fortes pluies ou rafales","Nebel, Starkregen oder Böen","Niebla, lluvia fuerte o rachas","Nebbia, pioggia forte o raffiche","Nevoeiro, chuva forte ou rajadas","Mist, zware regen of windstoten","Mgła, ulewa lub porywy wiatru","Туман, злива або пориви вітру"],
+n_frost:["קרה בלילה","Frost at night","صقيع ليلًا","Ночной заморозок","夜间霜冻","夜の霜","Gel nocturne","Nachtfrost","Helada nocturna","Gelo notturno","Geada noturna","Nachtvorst","Nocny przymrozek","Нічний заморозок"],
+nd_frost:["","","","","","","","","","","","","",""],
+n_pressure:["שינוי חד בלחץ אוויר","Sharp change in air pressure","تغير حاد في الضغط الجوي","Резкое изменение давления","气压骤变","気圧の急変","Variation brusque de pression","Starke Luftdruckänderung","Cambio brusco de presión","Variazione brusca di pressione","Variação brusca da pressão","Sterke luchtdrukverandering","Gwałtowna zmiana ciśnienia","Різка зміна тиску"],
+nd_pressure:["","","","","","","","","","","","","",""],
+rdTitle:["מכ\"ם גשם","Rain radar","رادار المطر","Радар дождя","降雨雷达","雨雲レーダー","Radar de pluie","Regenradar","Radar de lluvia","Radar pioggia","Radar de chuva","Regenradar","Radar deszczu","Радар дощу"],
+rdSub:["איפה יורד גשם עכשיו, ובשעה הקרובה","Where it is raining now and in the next hour","أين تمطر الآن وخلال الساعة القادمة","Где идёт дождь сейчас и в ближайший час","现在及未来一小时的降雨位置","今とこれから1時間の雨の場所","Où il pleut maintenant et dans l'heure","Wo es jetzt und in der nächsten Stunde regnet","Dónde llueve ahora y en la próxima hora","Dove piove ora e nella prossima ora","Onde chove agora e na próxima hora","Waar het nu en het komende uur regent","Gdzie pada teraz i w ciągu godziny","Де йде дощ зараз і найближчої години"],
+rdAgo:["לפני {m} דקות","{m} min ago","قبل {m} د","{m} мин назад","{m} 分钟前","{m}分前","Il y a {m} min","Vor {m} Min.","Hace {m} min","{m} min fa","Há {m} min","{m} min geleden","{m} min temu","{m} хв тому"],
+rdIn:["תחזית לעוד {m} דקות","Forecast, in {m} min","توقع بعد {m} د","Прогноз, через {m} мин","预报，{m} 分钟后","予測、{m}分後","Prévision, dans {m} min","Vorhersage, in {m} Min.","Previsión, en {m} min","Previsione, tra {m} min","Previsão, daqui a {m} min","Verwachting, over {m} min","Prognoza, za {m} min","Прогноз, через {m} хв"],
+rdDry:["אין גשם באזור כרגע.","No rain in the area right now.","لا مطر في المنطقة حاليًا.","Сейчас дождя поблизости нет.","目前附近没有降雨。","現在、周辺に雨はありません。","Pas de pluie dans la zone pour l'instant.","Zurzeit kein Regen in der Umgebung.","No llueve en la zona ahora mismo.","Al momento non piove in zona.","Não está a chover na zona neste momento.","Op dit moment geen regen in de buurt.","Obecnie w okolicy nie pada.","Зараз дощу поблизу немає."],
+rdFail:["המכ\"ם לא זמין כרגע.","The radar is not available right now.","الرادار غير متاح حاليًا.","Радар сейчас недоступен.","雷达暂时不可用。","レーダーは現在利用できません。","Le radar n'est pas disponible pour l'instant.","Das Radar ist gerade nicht verfügbar.","El radar no está disponible ahora.","Il radar non è disponibile al momento.","O radar não está disponível de momento.","De radar is nu niet beschikbaar.","Radar jest teraz niedostępny.","Радар зараз недоступний."],
+rdLate:["התמונה האחרונה מתעכבת, היא מ-{t}.","The latest image is delayed, it is from {t}.","الصورة الأخيرة متأخرة، وهي من {t}.","Последний снимок запаздывает, он за {t}.","最新图像有延迟，时间为 {t}。","最新の画像が遅れています（{t}）。","La dernière image a du retard, elle date de {t}.","Das neueste Bild ist verspätet, es ist von {t}.","La última imagen llega con retraso, es de las {t}.","L'ultima immagine è in ritardo, è delle {t}.","A última imagem está atrasada, é das {t}.","Het laatste beeld is vertraagd, het is van {t}.","Ostatni obraz jest opóźniony, pochodzi z {t}.","Останнє зображення запізнюється, воно за {t}."],
+rdLight:["קל","Light","خفيف","Слабый","小","弱い","Faible","Leicht","Débil","Debole","Fraca","Licht","Słaby","Слабкий"],
+rdHeavy:["כבד","Heavy","غزير","Сильный","大","強い","Forte","Stark","Fuerte","Forte","Forte","Zwaar","Silny","Сильний"],
+rdPlay:["הפעלה","Play","تشغيل","Запустить","播放","再生","Lecture","Abspielen","Reproducir","Riproduci","Reproduzir","Afspelen","Odtwórz","Відтворити"],
+rdPause:["השהיה","Pause","إيقاف مؤقت","Пауза","暂停","一時停止","Pause","Pause","Pausar","Pausa","Pausar","Pauzeren","Pauza","Пауза"],
+rdTime:["זמן התמונה","Image time","وقت الصورة","Время снимка","图像时间","画像の時刻","Heure de l'image","Bildzeit","Hora de la imagen","Ora dell'immagine","Hora da imagem","Tijd van het beeld","Czas obrazu","Час зображення"],
+rdZoom:["להתקרב או להתרחק","Zoom in or out","تكبير أو تصغير","Приблизить или отдалить","放大或缩小","拡大・縮小","Zoomer ou dézoomer","Vergrößern oder verkleinern","Acercar o alejar","Ingrandisci o riduci","Aproximar ou afastar","In- of uitzoomen","Przybliż lub oddal","Наблизити або віддалити"],
+rdCredit:["מכ\"ם ותחזית מכ\"ם: השירות המטאורולוגי, שאינו אחראי למידע ואינו צד לפרסומו.","Radar and radar forecast: Israel Meteorological Service, which is not responsible for this information and is not a party to its publication.","الرادار وتوقعاته: خدمة الأرصاد الجوية الإسرائيلية، وهي ليست مسؤولة عن هذه المعلومات وليست طرفًا في نشرها.","Радар и прогноз радара: Метеослужба Израиля, которая не отвечает за эти данные и не является стороной их публикации.","雷达及雷达预报：以色列气象局，其不对该信息负责，也不是发布方。","レーダーとその予測：イスラエル気象局（本情報に責任を負わず、公開の当事者ではありません）。","Radar et prévision radar : Service météorologique israélien, qui n'est pas responsable de ces informations et n'est pas partie à leur publication.","Radar und Radarvorhersage: Israelischer Wetterdienst, der für diese Angaben nicht verantwortlich und nicht an ihrer Veröffentlichung beteiligt ist.","Radar y previsión de radar: Servicio Meteorológico de Israel, que no es responsable de esta información ni parte en su publicación.","Radar e previsione radar: Servizio meteorologico israeliano, che non è responsabile di queste informazioni e non è parte della loro pubblicazione.","Radar e previsão de radar: Serviço Meteorológico de Israel, que não é responsável por esta informação nem parte na sua publicação.","Radar en radarverwachting: Israëlische weerdienst, die niet verantwoordelijk is voor deze informatie en geen partij is bij de publicatie ervan.","Radar i prognoza radarowa: Izraelska Służba Meteorologiczna, która nie odpowiada za te informacje i nie jest stroną ich publikacji.","Радар і прогноз радара: Метеослужба Ізраїлю, яка не відповідає за ці дані та не є стороною їх публікації."],
+mU:["מ'","m","م","м","米","m","m","m","m","m","m","m","m","м"],
+cq_sea:["מצב הים","Sea conditions","حالة البحر","Состояние моря","海况","海の状態","État de la mer","Seegang","Estado del mar","Stato del mare","Estado do mar","Zeegang","Stan morza","Стан моря"],
+s_sea:["מצב הים","Sea conditions","حالة البحر","Состояние моря","海况","海の状態","État de la mer","Seegang","Estado del mar","Stato del mare","Estado do mar","Zeegang","Stan morza","Стан моря"],
+sd_sea:["גלים וטמפרטורת המים, רק במקום קרוב לים","Waves and water temperature, only near the sea","الأمواج وحرارة الماء، قرب البحر فقط","Волны и температура воды, только у моря","海浪与水温，仅限海边附近","波と水温（海の近くのみ）","Vagues et température de l'eau, près de la mer seulement","Wellen und Wassertemperatur, nur in Meeresnähe","Olas y temperatura del agua, solo cerca del mar","Onde e temperatura dell'acqua, solo vicino al mare","Ondas e temperatura da água, só perto do mar","Golven en watertemperatuur, alleen bij zee","Fale i temperatura wody, tylko blisko morza","Хвилі й температура води, лише біля моря"],
+seaW0:["רגוע","Calm","هادئ","Спокойно","平静","穏やか","Calme","Ruhig","Tranquilo","Calmo","Calmo","Kalm","Spokojnie","Спокійно"],
+seaW1:["גלים נמוכים","Low waves","أمواج منخفضة","Низкие волны","小浪","低い波","Petites vagues","Niedrige Wellen","Olas bajas","Onde basse","Ondas baixas","Lage golven","Niskie fale","Низькі хвилі"],
+seaW2:["גלים בינוניים","Moderate waves","أمواج متوسطة","Умеренные волны","中浪","中くらいの波","Vagues modérées","Mäßige Wellen","Olas moderadas","Onde moderate","Ondas moderadas","Matige golven","Umiarkowane fale","Помірні хвилі"],
+seaW3:["גלים גבוהים","High waves","أمواج عالية","Высокие волны","大浪","高い波","Hautes vagues","Hohe Wellen","Olas altas","Onde alte","Ondas altas","Hoge golven","Wysokie fale","Високі хвилі"],
+seaNow:["גובה הגלים עכשיו {v}.","Waves are {v} now.","ارتفاع الأمواج الآن {v}.","Высота волн сейчас {v}.","目前浪高 {v}。","現在の波の高さは{v}。","Vagues de {v} en ce moment.","Wellenhöhe jetzt {v}.","Olas de {v} ahora.","Onde di {v} adesso.","Ondas de {v} agora.","Golven nu {v}.","Wysokość fal teraz {v}.","Висота хвиль зараз {v}."],
+seaDay:["{d} עד {v}.","{d} up to {v}.","{d} حتى {v}.","{d} до {v}.","{d}最高 {v}。","{d}は最大{v}。","{d} jusqu'à {v}.","{d} bis {v}.","{d} hasta {v}.","{d} fino a {v}.","{d} até {v}.","{d} tot {v}.","{d} do {v}.","{d} до {v}."],
+seaTemp:["טמפרטורת המים {v}.","Water {v}.","حرارة الماء {v}.","Вода {v}.","水温 {v}。","水温は{v}。","Eau à {v}.","Wasser {v}.","Agua a {v}.","Acqua a {v}.","Água a {v}.","Water {v}.","Woda {v}.","Вода {v}."],
+seaNote:["מצב הים הוא הערכה של מודל, פחות מדויקת ליד החוף. לא להסתמך עליה לשיט או לרחצה.","Sea conditions are a model estimate, less accurate near the coast. Do not rely on them for sailing or swimming.","حالة البحر تقدير من نموذج، وهي أقل دقة قرب الساحل. لا تعتمد عليها للإبحار أو السباحة.","Состояние моря: оценка модели, у берега она менее точна. Не полагайтесь на неё для выхода в море или купания.","海况为模型估算，近岸精度较低，请勿作为航海或游泳的依据。","海の状態はモデルによる推定で、沿岸では精度が下がります。航行や遊泳の判断には使わないでください。","L'état de la mer est une estimation de modèle, moins précise près des côtes. Ne vous y fiez pas pour naviguer ou vous baigner.","Der Seegang ist eine Modellschätzung und in Küstennähe weniger genau. Nicht als Grundlage zum Segeln oder Baden geeignet.","El estado del mar es una estimación de un modelo, menos precisa cerca de la costa. No te bases en ella para navegar o bañarte.","Lo stato del mare è una stima di un modello, meno precisa vicino alla costa. Non basarti su di essa per navigare o fare il bagno.","O estado do mar é uma estimativa de um modelo, menos precisa junto à costa. Não se baseie nela para navegar ou tomar banho.","De zeegang is een modelschatting, minder nauwkeurig bij de kust. Vertrouw er niet op om te varen of te zwemmen.","Stan morza to szacunek modelu, mniej dokładny przy brzegu. Nie polegaj na nim przy żeglowaniu ani kąpieli.","Стан моря: оцінка моделі, біля берега вона менш точна. Не покладайтеся на неї для виходу в море чи купання."],
+rdPtNow:["יורד כאן גשם עכשיו.","It is raining here now.","تمطر هنا الآن.","Здесь сейчас идёт дождь.","此处正在下雨。","ここでは今、雨が降っています。","Il pleut ici en ce moment.","Hier regnet es gerade.","Ahora llueve aquí.","Qui sta piovendo.","Está a chover aqui agora.","Het regent hier nu.","Teraz tu pada.","Тут зараз іде дощ."],
+rdPtIn:["גשם צפוי כאן בעוד כ-{m} דקות.","Rain is expected here in about {m} min.","يُتوقع المطر هنا بعد نحو {m} د.","Дождь здесь ожидается примерно через {m} мин.","此处预计约 {m} 分钟后下雨。","ここでは約{m}分後に雨が降る見込みです。","Pluie attendue ici dans environ {m} min.","Regen hier in etwa {m} Min. erwartet.","Se espera lluvia aquí en unos {m} min.","Pioggia prevista qui tra circa {m} min.","Prevê-se chuva aqui daqui a cerca de {m} min.","Regen hier verwacht over ongeveer {m} min.","Deszcz spodziewany tu za około {m} min.","Дощ тут очікується приблизно через {m} хв."],
+rdPtStop:["הגשם כאן צפוי להיפסק בעוד כ-{m} דקות.","The rain here should stop in about {m} min.","يُتوقع أن يتوقف المطر هنا بعد نحو {m} د.","Дождь здесь должен закончиться примерно через {m} мин.","此处的雨预计约 {m} 分钟后停止。","ここの雨は約{m}分後にやむ見込みです。","La pluie devrait cesser ici dans environ {m} min.","Der Regen hier hört voraussichtlich in etwa {m} Min. auf.","La lluvia aquí debería parar en unos {m} min.","Qui la pioggia dovrebbe cessare tra circa {m} min.","A chuva aqui deve parar daqui a cerca de {m} min.","De regen stopt hier naar verwachting over ongeveer {m} min.","Deszcz powinien tu ustać za około {m} min.","Дощ тут має припинитися приблизно через {m} хв."],
+rdPtNo:["לא צפוי גשם כאן ב-{m} הדקות הקרובות.","No rain is expected here in the next {m} min.","لا يُتوقع مطر هنا خلال {m} د القادمة.","В ближайшие {m} мин дождя здесь не ожидается.","未来 {m} 分钟此处预计无雨。","ここでは今後{m}分間、雨の予想はありません。","Pas de pluie attendue ici dans les {m} prochaines minutes.","In den nächsten {m} Min. wird hier kein Regen erwartet.","No se espera lluvia aquí en los próximos {m} min.","Nessuna pioggia prevista qui nei prossimi {m} min.","Não se prevê chuva aqui nos próximos {m} min.","De komende {m} min wordt hier geen regen verwacht.","W ciągu najbliższych {m} min nie przewiduje się tu deszczu.","У найближчі {m} хв дощу тут не очікується."],
+};
+for(const k in S3){if(S3[k].length!==L.length)console.warn('i18n length',k);S[k]=S3[k]}
 const CITIES=[
 ['פרדס חנה-כרכור',32.4747,34.9707,'מחוז חיפה'],['חדרה',32.434,34.9197,'מחוז חיפה'],['בנימינה-גבעת עדה',32.5205,34.9519,'מחוז חיפה'],
 ['זכרון יעקב',32.5707,34.9536,'מחוז חיפה'],['קיסריה',32.5007,34.9097,'מחוז חיפה'],['אור עקיבא',32.5085,34.9195,'מחוז חיפה'],
@@ -1182,10 +1359,25 @@ function pickVerifyStation(cands,userCoast,userElev){
   }
   return best;
 }
+// The forecast array must start at the place's own "today". A saved forecast opened the next day, or a page left open over
+// midnight, still starts yesterday: whole past days are dropped (the last one is kept as d.yday for the comparison line).
+// Changes d in place. Returns d, or null when nothing of today is left in it.
+function alignToday(d,nowMs){
+  const H=d&&d.hourly,D=d&&d.daily;if(!H||!D||!Array.isArray(D.time)||!Array.isArray(H.time))return null;
+  const today=new Date(nowMs+(d.utc_offset_seconds||0)*1000).toISOString().slice(0,10);
+  let k=0;while(k<D.time.length&&D.time[k]<today)k++;
+  if(!k)return d;
+  if(k>=D.time.length)return null;
+  const cut=H.time.filter(x=>x.slice(0,10)<today).length,y={};
+  for(const key in H)if(key.startsWith('temperature_2m_')&&Array.isArray(H[key]))y[key]=H[key].slice(Math.max(0,cut-24),cut);
+  for(const key in H)if(Array.isArray(H[key]))H[key]=H[key].slice(cut);
+  for(const key in D)if(Array.isArray(D[key]))D[key]=D[key].slice(k);
+  d.yday=y;return d;
+}
 // Two leaders closer than this (degrees) are shown together instead of crowning one.
 const TIE=0.15;
-if(typeof module!=='undefined'&&module.exports)module.exports={avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST,pickVerifyStation,TIE};
-const RULES={"version":1,"rain_mm_h":0.2,"majority":"strict majority of models, at least 2 (calc.js needFor, alerts_lib.php mm_need)","summary":{"eve":{"hour":20,"retry_hour":21,"day":"tomorrow","default":true},"morn":{"hour":7,"retry_hour":8,"day":"today","default":false}},"quiet":{"from":22,"to":7},"event_daily_cap":6,"topics":{"rain_start":{"channel":"event","default":true,"ready":true,"stage":1},"rain_heavy":{"channel":"event","default":false,"ready":true,"stage":1},"rain_stop":{"channel":"event","default":true,"ready":true,"stage":1},"laundry_in":{"channel":"event","default":true,"ready":true,"stage":1},"laundry":{"channel":"summary","default":true,"ready":true,"stage":1},"dust":{"channel":"summary","default":false,"ready":true,"stage":3},"pollen":{"channel":"summary","default":false,"ready":true,"stage":3},"uv":{"channel":"summary","default":false,"ready":true,"stage":3},"hike":{"channel":"summary","default":false,"ready":true,"stage":5},"driving":{"channel":"summary","default":false,"ready":true,"stage":5},"frost":{"channel":"summary","default":false,"ready":true,"stage":5},"pressure":{"channel":"summary","default":false,"ready":true,"stage":5}},"cards":{"date":{"default":true,"ready":true,"stage":2},"hebdate":{"default":["he"],"ready":true,"stage":2},"yday":{"default":true,"ready":true,"stage":2},"laundry":{"default":true,"ready":true},"run":{"default":true,"ready":true},"garden":{"default":true,"ready":true},"air":{"default":true,"ready":true},"boiler":{"default":false,"ready":true,"stage":4},"vent":{"default":false,"ready":true,"stage":4},"sleep":{"default":false,"ready":true,"stage":4},"hike":{"default":false,"ready":true,"stage":5},"drive":{"default":false,"ready":true,"stage":5},"wear":{"default":false,"ready":true,"stage":5},"carwash":{"default":false,"ready":true,"stage":5},"frost":{"default":false,"ready":true,"stage":5},"pressure":{"default":false,"ready":true,"stage":5},"sky":{"default":false,"ready":true,"stage":5},"mosquito":{"default":false,"ready":true,"stage":5}},"laundry":{"from_h":8,"to_h":17,"after_h":15,"windy_kmh":35},"run":{"ideal_c":16,"from_h":6,"to_h":21,"wind_div":4,"rain_model_penalty":5},"garden":{"hours":48,"much_mm":5,"some_mm":1,"frost_c":0},"rain_rt":{"ims_wet_mm10":0.1,"ims_heavy_mm10":2.0,"fc_heavy_mm_h":4.0,"station_km":10,"station_max_age_min":30,"ims_stop_dry_runs":2,"laundry_in_ahead_h":2,"laundry_in_from_h":8,"laundry_in_to_h":18},"shabbat":{"_about":"Candle lighting by local custom (Hebcal, MyZmanim): minutes before sunset. local: [name, lat, lon, radius km, minutes]. Exit when the sun is exit_deg below the horizon.","local":[["Jerusalem",31.778,35.235,12,40],["Haifa",32.794,34.99,10,30],["Zikhron Ya'akov",32.57,34.952,4,30],["Tzfat",32.965,35.496,5,30]],"il_min":20,"abroad_min":18,"exit_deg":8.5},"yday":{"same_c":1},"air":{"_about":"Stage 3. dust in micrograms per cubic metre (CAMS). Poor air: European AQI above aqi_eu_poor or US AQI above aqi_us_poor. Pollen grains per cubic metre: [moderate, high, very high]; a summary line from pollen_alert_level (2 = high). UV: median of the models, daily peak.","dust_high":100,"aqi_eu_poor":60,"aqi_us_poor":100,"pollen":{"olive":[15,90,1500],"grass":[5,20,200],"birch":[15,90,1500],"alder":[15,90,1500],"mugwort":[10,50,500],"ragweed":[10,50,500]},"pollen_alert_level":2,"uv_high":8,"uv_extreme":11},"boiler":{"_about":"Solar water heater: sunshine energy on a flat surface over the day, kWh per square metre (median of the models each hour). Today until switch_h, then tomorrow. An estimate: collectors are tilted and get more.","switch_h":14,"good_kwh":3.0,"some_kwh":1.8},"vent":{"_about":"Airing the home: when it is cold, the warmest dry hours of the day; when it is hot, the coolest hours. Window of `hours` hours within the next 24.","hours":2,"from_h":7,"to_h":21,"cold_mean_c":18,"hot_max_c":26,"humid_dp_c":20},"sleep":{"_about":"Tonight 22:00 to 06:00, outside: mean temperature and dew point (median of the models).","from_h":22,"to_h":6,"cold_c":10,"warm_c":23,"muggy_dp_c":19},"safety":{"_about":"Stage 5. Safety alerts, sent with the evening summary (20:00, about tomorrow) to everyone with alerts on, chosen or not (Elad, 15.12.2026), like unusual weather. By strict majority of the models. Snow: daily snowfall per model, cm. Ice: an hour where a majority has temperature at or below ice_c with precipitation (ice_wet_mm), or at or below ice_frost_c with dew point within ice_spread_c (black ice, rime). Thunder: daily weather code 95 or more. Slick roads: rain (slick_rain_mm, median) after slick_dry_days days with under slick_dry_mm in all. In Israel with IMS working, only the types in ims_kept are sent (IMS warns on snow and thunderstorms itself).","snow_cm":0.5,"ice_c":1,"ice_wet_mm":0.1,"ice_frost_c":0,"ice_spread_c":1,"thunder_code":95,"slick_dry_days":10,"slick_dry_mm":2,"slick_rain_mm":1,"ims_kept":["ice","slick"],"order":["snow","ice","thunder","wind","rain","slick","cold","heat"]},"hike":{"_about":"A good day for a hike: from_h to to_h, no hour with rain by a majority, no thunder (code 95+), mean temperature between min_c and max_c, gusts under gust_kmh. Today until switch_h, then tomorrow.","from_h":8,"to_h":16,"switch_h":11,"min_c":10,"max_c":28,"gust_kmh":40},"drive":{"_about":"Driving, next `hours` hours (card) or the day (summary). Fog: a majority with temperature minus dew point at most fog_spread_c and wind under fog_wind_kmh. Heavy rain: a majority at heavy_mm_h. Strong gusts: a majority at gust_kmh. Snow and ice use the safety thresholds.","hours":24,"fog_spread_c":1,"fog_wind_kmh":8,"heavy_mm_h":4,"gust_kmh":60},"wear":{"_about":"What to wear: median feels-like temperature, from_h to to_h (today from now; after switch_h, tomorrow). Bands by upper limit (C).","from_h":8,"to_h":20,"switch_h":17,"bands":[5,12,17,22,27],"wind_kmh":25},"carwash":{"_about":"Car wash: no rain by a majority in the next `days` days.","days":3},"frost":{"_about":"Tonight from_h to to_h, lowest air temperature (median of the models). At or below near_c ground frost is possible, at or below frost_c frost.","from_h":18,"to_h":9,"near_c":2,"frost_c":0},"pressure":{"_about":"Sea-level pressure (median of the models): change over the next `hours` hours (card) or largest swing within the day (summary). Sharp from sharp_hpa.","hours":24,"sharp_hpa":6,"steady_hpa":2},"sky":{"_about":"Golden hour: golden_min minutes before sunset. Stars: tonight from_h to to_h, median cloud cover at most clear_pct. A moon lit above moon_lit percent washes out faint stars.","golden_min":40,"from_h":21,"to_h":2,"clear_pct":30,"part_pct":60,"moon_lit":60},"mosquito":{"_about":"Mosquito activity, an estimate: this evening from_h to to_h, mean temperature, wind and dew point.","from_h":18,"to_h":22,"hi_c":22,"lo_c":16,"max_c":34,"wind_kmh":12,"dry_dp_c":8}};
+if(typeof module!=='undefined'&&module.exports)module.exports={alignToday,avg,med,needFor,majority,consensus,dayCounts,obsEstimate,EST,pickVerifyStation,TIE};
+const RULES={"version":1,"rain_mm_h":0.2,"majority":"strict majority of models, at least 2 (calc.js needFor, alerts_lib.php mm_need)","summary":{"eve":{"hour":20,"retry_hour":21,"day":"tomorrow","default":true},"morn":{"hour":7,"retry_hour":8,"day":"today","default":false}},"quiet":{"from":22,"to":7},"event_daily_cap":6,"topics":{"rain_start":{"channel":"event","default":true,"ready":true,"stage":1},"rain_heavy":{"channel":"event","default":false,"ready":true,"stage":1},"rain_stop":{"channel":"event","default":true,"ready":true,"stage":1},"laundry_in":{"channel":"event","default":true,"ready":true,"stage":1},"laundry":{"channel":"summary","default":true,"ready":true,"stage":1},"dust":{"channel":"summary","default":false,"ready":true,"stage":3},"pollen":{"channel":"summary","default":false,"ready":true,"stage":3},"uv":{"channel":"summary","default":false,"ready":true,"stage":3},"hike":{"channel":"summary","default":false,"ready":true,"stage":5},"driving":{"channel":"summary","default":false,"ready":true,"stage":5},"frost":{"channel":"summary","default":false,"ready":true,"stage":5},"pressure":{"channel":"summary","default":false,"ready":true,"stage":5}},"cards":{"date":{"default":true,"ready":true,"stage":2},"hebdate":{"default":["he"],"ready":true,"stage":2},"yday":{"default":true,"ready":true,"stage":2},"laundry":{"default":true,"ready":true},"run":{"default":true,"ready":true},"garden":{"default":true,"ready":true},"air":{"default":true,"ready":true},"boiler":{"default":false,"ready":true,"stage":4},"vent":{"default":false,"ready":true,"stage":4},"sleep":{"default":false,"ready":true,"stage":4},"hike":{"default":false,"ready":true,"stage":5},"drive":{"default":false,"ready":true,"stage":5},"wear":{"default":false,"ready":true,"stage":5},"carwash":{"default":false,"ready":true,"stage":5},"frost":{"default":false,"ready":true,"stage":5},"pressure":{"default":false,"ready":true,"stage":5},"sky":{"default":false,"ready":true,"stage":5},"mosquito":{"default":false,"ready":true,"stage":5},"sea":{"default":false,"ready":true,"stage":5}},"card_groups":{"top":["date","hebdate","yday"],"home":["laundry","boiler","sleep","vent","garden"],"out":["wear","drive","hike","run","carwash","frost","mosquito","sky","sea"],"air":["air","pressure"]},"topic_groups":{"now":["rain_start","rain_heavy","rain_stop","laundry_in"],"in":["laundry","dust","pollen","uv","hike","driving","frost","pressure"]},"laundry":{"from_h":8,"to_h":17,"after_h":15,"windy_kmh":35},"run":{"ideal_c":16,"from_h":6,"to_h":21,"wind_div":4,"rain_model_penalty":5},"garden":{"hours":48,"much_mm":5,"some_mm":1,"frost_c":0},"rain_rt":{"ims_wet_mm10":0.1,"ims_heavy_mm10":2.0,"fc_heavy_mm_h":4.0,"station_km":10,"station_max_age_min":30,"ims_stop_dry_runs":2,"laundry_in_ahead_h":2,"laundry_in_from_h":8,"laundry_in_to_h":18},"shabbat":{"_about":"Candle lighting by local custom (Hebcal, MyZmanim): minutes before sunset. local: [name, lat, lon, radius km, minutes]. Exit when the sun is exit_deg below the horizon.","local":[["Jerusalem",31.778,35.235,12,40],["Haifa",32.794,34.99,10,30],["Zikhron Ya'akov",32.57,34.952,4,30],["Tzfat",32.965,35.496,5,30]],"il_min":20,"abroad_min":18,"exit_deg":8.5},"yday":{"same_c":1},"air":{"_about":"Stage 3. dust in micrograms per cubic metre (CAMS). Poor air: European AQI above aqi_eu_poor or US AQI above aqi_us_poor. Pollen grains per cubic metre: [moderate, high, very high]; a summary line from pollen_alert_level (2 = high). UV: median of the models, daily peak.","dust_high":100,"aqi_eu_poor":60,"aqi_us_poor":100,"pollen":{"olive":[15,90,1500],"grass":[5,20,200],"birch":[15,90,1500],"alder":[15,90,1500],"mugwort":[10,50,500],"ragweed":[10,50,500]},"pollen_alert_level":2,"uv_high":8,"uv_extreme":11},"boiler":{"_about":"Solar water heater: sunshine energy on a flat surface over the day, kWh per square metre (median of the models each hour). Today until switch_h, then tomorrow. An estimate: collectors are tilted and get more.","switch_h":14,"good_kwh":3.0,"some_kwh":1.8},"vent":{"_about":"Airing the home: when it is cold, the warmest dry hours of the day; when it is hot, the coolest hours. Window of `hours` hours within the next 24.","hours":2,"from_h":7,"to_h":21,"cold_mean_c":18,"hot_max_c":26,"humid_dp_c":20},"sleep":{"_about":"Tonight 22:00 to 06:00, outside: mean temperature and dew point (median of the models).","from_h":22,"to_h":6,"cold_c":10,"warm_c":23,"muggy_dp_c":19},"safety":{"_about":"Stage 5. Safety alerts, sent with the evening summary (20:00, about tomorrow) to everyone with alerts on, chosen or not (Elad, 15.12.2026), like unusual weather. By strict majority of the models. Snow: daily snowfall per model, cm. Ice: an hour where a majority has temperature at or below ice_c with precipitation (ice_wet_mm), or at or below ice_frost_c with dew point within ice_spread_c (black ice, rime). Thunder: daily weather code 95 or more. Slick roads: rain (slick_rain_mm, median) after slick_dry_days days with under slick_dry_mm in all. In Israel with IMS working, only the types in ims_kept are sent (IMS warns on snow and thunderstorms itself).","snow_cm":0.5,"ice_c":1,"ice_wet_mm":0.1,"ice_frost_c":0,"ice_spread_c":1,"thunder_code":95,"slick_dry_days":10,"slick_dry_mm":2,"slick_rain_mm":1,"ims_kept":["ice","slick"],"order":["snow","ice","thunder","wind","rain","slick","cold","heat"]},"hike":{"_about":"A good day for a hike: from_h to to_h, no hour with rain by a majority, no thunder (code 95+), mean temperature between min_c and max_c, gusts under gust_kmh. Today until switch_h, then tomorrow.","from_h":8,"to_h":16,"switch_h":11,"min_c":10,"max_c":28,"gust_kmh":40},"drive":{"_about":"Driving, next `hours` hours (card) or the day (summary). Fog: a majority with temperature minus dew point at most fog_spread_c and wind under fog_wind_kmh. Heavy rain: a majority at heavy_mm_h. Strong gusts: a majority at gust_kmh. Snow and ice use the safety thresholds.","hours":24,"fog_spread_c":1,"fog_wind_kmh":8,"heavy_mm_h":4,"gust_kmh":60},"wear":{"_about":"What to wear: median feels-like temperature, from_h to to_h (today from now; after switch_h, tomorrow). Bands by upper limit (C).","from_h":8,"to_h":20,"switch_h":17,"bands":[5,12,17,22,27],"wind_kmh":25},"carwash":{"_about":"Car wash: no rain by a majority in the next `days` days.","days":3},"frost":{"_about":"Tonight from_h to to_h, lowest air temperature (median of the models). At or below near_c ground frost is possible, at or below frost_c frost.","from_h":18,"to_h":9,"near_c":2,"frost_c":0},"pressure":{"_about":"Sea-level pressure (median of the models): change over the next `hours` hours (card) or largest swing within the day (summary). Sharp from sharp_hpa.","hours":24,"sharp_hpa":6,"steady_hpa":2},"sky":{"_about":"Golden hour: golden_min minutes before sunset. Stars: tonight from_h to to_h, median cloud cover at most clear_pct. A moon lit above moon_lit percent washes out faint stars.","golden_min":40,"from_h":21,"to_h":2,"clear_pct":30,"part_pct":60,"moon_lit":60},"mosquito":{"_about":"Mosquito activity, an estimate: this evening from_h to to_h, mean temperature, wind and dew point.","from_h":18,"to_h":22,"hi_c":22,"lo_c":16,"max_c":34,"wind_kmh":12,"dry_dp_c":8},"sea":{"_about":"Sea conditions (Open-Meteo Marine API). Shown when the nearest sea point of the model is up to max_km away. Highest wave named in the text: below calm_m calm, below low_m low, below mod_m moderate, else high (close to the WMO sea state scale).","max_km":30,"today_until_h":18,"calm_m":0.5,"low_m":1.25,"mod_m":2.5}};
 // ===== Insights engine (daily-life features, 15.12.2026) =====
 // One engine, two consumers: the app computes its cards from data it already downloaded, and the server computes
 // only what notifications need. Thresholds are shared through server/rules.json (embedded by build.py as RULES).
@@ -1284,7 +1476,8 @@ insight({id:'sleep',icon:'🛏️',label:'sleep',compute(P){
 // ===== Stage 5 (15.12.2026): outdoors. Hike, driving, what to wear, car wash, frost, air pressure, sky, mosquitoes =====
 // Same thresholds as the server (rules.json). Snow, ice and thunder by a strict majority of the models, as in the safety alerts.
 // Numbers with units kept left to right inside Hebrew and Arabic lines ("15°" not "°15", "1012 hPa" not "hPa 1012")
-function _l(x){return '\u2066'+x+'\u2069'}
+// A Hebrew or Arabic unit already reads in the right order by itself ("0.5 מ'"), and would be turned around
+function _l(x){return /[\u0590-\u06ff]/.test(x)?x:'\u2066'+x+'\u2069'}
 function _cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
 // Models at hour i for which f(value of each key...) holds: {n, k}
 function _cnt(P,i,keys,f){let n=0,k=0;for(const m of P.models){const v=keys.map(key=>(pick(P.H,key,m.id)||[])[i]);if(v.some(x=>x==null))continue;n++;if(f(...v))k++}return {n,k}}
@@ -1373,6 +1566,22 @@ insight({id:'mosquito',icon:'🦟',label:'cq_mosquito',compute(P){
   return {lvl:'hi',word:t('mqWLo'),text:t('mqLo',x)};
 }});
 
+// Sea (2.7.0): waves and water temperature of the nearest sea point, downloaded only while this card is on (state.sea, fetchSea in app.js).
+// Inland the model has no values, so there is no card. Either value may be missing (the Red Sea has a temperature and no waves).
+insight({id:'sea',icon:'🌊',label:'cq_sea',compute(P){
+  const R=RULES.sea,S=state.sea,H=S&&S.hourly;if(!H||!H.time)return null;const i=H.time.indexOf(P.H.time[P.ni]);if(i<0)return null;
+  const W=H.wave_height||[],w0=W[i],wt=(H.sea_surface_temperature||[])[i],mx=(a,b)=>{const v=W.slice(a,b).filter(x=>x!=null);return v.length?Math.max(...v):null};
+  if(w0==null)return wt==null?null:{lvl:'hi',word:fT(wt),text:t('seaTemp',{v:_l(fT(wt))})};
+  const day=i-_hr(P,P.ni),td=_hr(P,P.ni)<R.today_until_h?mx(i,day+24):null,tm=mx(day+24+6,day+24+21);
+  // The word goes with the numbers in the text: today, and from the evening also tomorrow
+  const top=Math.max(w0,td??tm??0),l=top<R.calm_m?0:top<R.low_m?1:top<R.mod_m?2:3;
+  const txt=[t('seaNow',{v:_l(fSea(w0))})];
+  if(td!=null&&fSea(td)!==fSea(w0))txt.push(t('seaDay',{d:_dlab(0),v:_l(fSea(td))}));
+  if(tm!=null)txt.push(t('seaDay',{d:_dlab(1),v:_l(fSea(tm))}));
+  if(wt!=null)txt.push(t('seaTemp',{v:_l(fT(wt))}));
+  return {lvl:['hi','lt','md','lo'][l],word:t('seaW'+l),text:txt.join(' ')};
+}});
+
 // The cards shown in "Everyday questions": only the ones the user chose, each computed once.
 function insights(P){
   const out=[];
@@ -1380,36 +1589,56 @@ function insights(P){
   return out;
 }
 // Same rows as before 2.5.18 (render() draws them): [icon, question, level, word, text]
-function practical(P){return insights(P).map(r=>[r.icon,r.label,r.lvl,r.word,r.text])}
+function practical(P){return insights(P).map(r=>[r.icon,r.label,r.lvl,r.word,r.text,r.id])}
 
 // ===== Settings: what to show, and which notifications =====
 function hh(h){return U.imp?((h%12)||12)+(h<12?' AM':' PM'):String(h).padStart(2,'0')+':00'}
+// Groups of the settings screen (Elad, 16.12.2026: grouped, closed by default). A ready id that is in no group still shows, under "More".
+const stOpen=new Set();
+function groupsOf(groups,ids){const out=Object.entries(groups).map(([g,a])=>[g,a.filter(id=>ids.includes(id))]),seen=out.flatMap(x=>x[1]),rest=ids.filter(id=>!seen.includes(id));
+  if(rest.length)out.push(['other',rest]);return out.filter(x=>x[1].length)}
+// One switch row: name, a short line under it, and the switch at the end of the line
+function swRow(attr,id,on,name,desc,dis){return `<label class="swr${dis?' off':''}"><span class="swt"><b>${esc(name)}</b>${desc?`<small>${esc(desc)}</small>`:''}</span><input type="checkbox" role="switch" class="sw2" ${attr}="${id}"${on?' checked':''}${dis?' disabled':''}></label>`}
+function grpBox(key,title,rows){return `<details class="sgrp" data-grp="${key}"${stOpen.has(key)?' open':''}><summary><span class="sgt">${esc(title)}</span><span class="sgn"></span><span class="sgc" aria-hidden="true"></span></summary><div class="sgb">${rows}</div></details>`}
+// The "3/5" next to the title of each group follows the switches without rebuilding the list
+function grpCount(box){box.querySelectorAll('details.sgrp').forEach(d=>{const a=[...d.querySelectorAll('input')],k=a.filter(x=>x.checked).length,e=d.querySelector('.sgn');
+  e.textContent=k+'/'+a.length;e.classList.toggle('z',!k);e.setAttribute('role','img');e.setAttribute('aria-label',t('gCount',{k,n:a.length}))})}
+function grpWire(box){box.querySelectorAll('details.sgrp').forEach(d=>d.ontoggle=()=>{d.open?stOpen.add(d.dataset.grp):stOpen.delete(d.dataset.grp)});grpCount(box)}
+
 function dayUI(){
   const box=$('#cardsBox');if(!box)return;
-  const lab={laundry:'laundry',run:'run',garden:'garden',air:'aqTitle',date:'cd_date',hebdate:'cd_heb',yday:'cd_yday',hike:'cq_hike',drive:'cq_drive',wear:'cq_wear',carwash:'cq_carwash',frost:'cq_frost',pressure:'cq_pressure',sky:'cq_sky',mosquito:'cq_mosquito'};
-  box.innerHTML=`<div class="stitle">${t('cardsTitle')}</div>`+cardIds().map(id=>
-    `<label class="tgl"><input type="checkbox" data-card="${id}"${cardOn(id)?' checked':''}><span>${esc(t(lab[id]||id))}</span></label>`).join('');
-  box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);if(el.dataset.card==='air'&&el.checked&&!state.air&&state.place)loadAir(state.place);if(state.data)render()});
+  box.innerHTML=`<h4 class="sth">${esc(t('st_screen'))}</h4>`+groupsOf(RULES.card_groups,cardIds()).map(([g,ids])=>
+    grpBox('c_'+g,t('g_'+g),ids.map(id=>swRow('data-card',id,cardOn(id),t('s_'+id),t('sd_'+id))).join(''))).join('');
+  box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);grpCount(box);if(el.checked&&state.place){if(el.dataset.card==='air'&&!state.air)loadAir(state.place);if(el.dataset.card==='sea'&&!state.sea)loadSea(state.place)}if(state.data)render()});
+  grpWire(box);
 }
+// Quiet hours: when they cover only the evening and the night, nothing is sent at all in them (Elad: "no notifications between 22:00 and 07:00").
+// Hours in the middle of the day hold back only what is happening right now, so that is what the line says then.
+function quietText(q){const inQ=h=>q.f<q.t?h>=q.f&&h<q.t:q.f>q.t?h>=q.f||h<q.t:false;
+  if(q.f===q.t)return '';for(let h=RULES.summary.morn.hour;h<=RULES.summary.eve.retry_hour;h++)if(inQ(h))return t('quietSub');
+  return t('quietLine',{a:hh(q.f),b:hh(q.t)})}
 function notifUI(){
   const box=$('#notifBox');if(!box)return;
-  const on=$('#alertsTgl')&&$('#alertsTgl').checked;box.hidden=!on;if(!on)return;
+  const on=$('#alertsTgl')&&$('#alertsTgl').checked;box.hidden=!on;const sb=$('#alertsSub');if(sb)sb.hidden=on;if(!on)return;
   const q=quietHours(),opts=v=>Array.from({length:24},(_,h)=>`<option value="${h}"${h===v?' selected':''}>${hh(h)}</option>`).join('');
-  const tp=topicIds();
-  box.innerHTML=`<label class="tgl"><input type="checkbox" data-sum="eve"${sumOn('eve')?' checked':''}><span>${t('sumEve',{h:hh(RULES.summary.eve.hour)})}</span></label>
-    <label class="tgl"><input type="checkbox" data-sum="morn"${sumOn('morn')?' checked':''}><span>${t('sumMorn',{h:hh(RULES.summary.morn.hour)})}</span></label>
-    <small>${t('sumSub')}</small>
-    ${tp.length?`<div class="stitle">${t('topicsTitle')}</div>`+tp.map(id=>{const sub=id==='rain_heavy'&&topicsChosen().includes('rain_start');
-      return `<label class="tgl${sub?' off':''}"><input type="checkbox" data-topic="${id}"${sub||topicsChosen().includes(id)?' checked':''}${sub?' disabled':''}><span>${esc(t('tp_'+id))}</span></label>`}).join('')+`<small>${t('topicsSub')}</small><small>${t('safetyNote')}</small>`:''}
-    <div class="stitle">${t('quietL')}</div>
-    <div class="qh"><select id="qF" aria-label="${esc(t('quietL'))}">${opts(q.f)}</select><span>${t('quietTo')}</span><select id="qT" aria-label="${esc(t('quietL'))}">${opts(q.t)}</select></div>
-    <small>${t('quietSub')}</small>`;
+  const chosen=topicsChosen(),row=id=>{const sub=id==='rain_heavy'&&chosen.includes('rain_start');return swRow('data-topic',id,sub||chosen.includes(id),t('n_'+id),t('nd_'+id),sub)};
+  const tg=Object.fromEntries(groupsOf(RULES.topic_groups,topicIds())),grp=(g,ti)=>tg[g]?grpBox('t_'+g,t(ti),tg[g].map(row).join('')):'';
+  const S=RULES.summary;
+  box.innerHTML=`<small class="alw">${esc(t('safetyAlways'))}</small>
+    ${grp('now','n_now')}${tg.now?`<small>${esc(t('imsRain'))}</small>`:''}
+    <div class="sgrp flat"><div class="sgh">${esc(t('n_day'))}</div>${swRow('data-sum','eve',sumOn('eve'),t('n_eve'),t('nd_eve',{h:hh(S.eve.hour)}))}${swRow('data-sum','morn',sumOn('morn'),t('n_morn'),t('nd_morn',{h:hh(S.morn.hour)}))}</div>
+    ${grp('in','n_in')}${grp('other','g_other')}
+    <div class="stitle" id="qL">${esc(t('quietL'))}</div>
+    <div class="qh"><select id="qF" aria-labelledby="qL">${opts(q.f)}</select><span>${t('quietTo')}</span><select id="qT" aria-labelledby="qL">${opts(q.t)}</select></div>
+    <small id="qS">${esc(quietText(q))}</small>`;
   const changed=()=>alertsSync(true);
   box.querySelectorAll('[data-sum]').forEach(el=>el.onchange=()=>{setSum(el.dataset.sum,el.checked);changed()});
   // Heavy rain is already sent to whoever gets every rain start: shown checked and greyed out while "rain starting" is on (Elad, 15.12.2026)
-  box.querySelectorAll('[data-topic]').forEach(el=>el.onchange=()=>{setTopic(el.dataset.topic,el.checked);if(el.dataset.topic==='rain_start'){if(!el.checked)setTopic('rain_heavy',true);notifUI()}changed()});
-  const qs=()=>{store('mm_quiet',{f:+$('#qF').value,t:+$('#qT').value});changed()};
+  box.querySelectorAll('[data-topic]').forEach(el=>el.onchange=()=>{setTopic(el.dataset.topic,el.checked);grpCount(box);
+    if(el.dataset.topic==='rain_start'){if(!el.checked)setTopic('rain_heavy',true);notifUI();const n=box.querySelector('[data-topic="rain_start"]');if(n)n.focus()}changed()});
+  const qs=()=>{const v={f:+$('#qF').value,t:+$('#qT').value};store('mm_quiet',v);$('#qS').textContent=quietText(v);changed()};
   $('#qF').onchange=qs;$('#qT').onchange=qs;
+  grpWire(box);
 }
 // ===== Stage 2 (15.12.2026): date line and comparison to yesterday. Client only, no extra API calls =====
 // Sun times for any altitude (NOAA algorithm), moon phase, Hebrew date (Intl hebrew calendar),
@@ -1433,6 +1662,15 @@ function sunUTC(dateStr,lat,lon,altDeg,rising){
 }
 // Local 'YYYY-MM-DDTHH:MM' of a UTC-minutes value on dateStr, with offset in seconds
 function locIso(dateStr,minUTC,off){return new Date(Date.parse(dateStr+'T00:00:00Z')+(minUTC*60+off)*1000).toISOString().slice(0,16)}
+// UTC offset in seconds of a time zone on a date (noon). The forecast's own offset is today's, so a Shabbat after the
+// clock change would be an hour off without this. Falls back to today's offset when the zone is unknown.
+function offOn(tz,dateStr,fallback){
+  try{
+    const n=(new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'longOffset'}).formatToParts(new Date(dateStr+'T12:00:00Z')).find(x=>x.type==='timeZoneName')||{}).value||'';
+    if(n==='GMT')return 0;const m=/^GMT([+-])(\d{2}):?(\d{2})?/.exec(n);
+    return m?(m[1]==='-'?-1:1)*(+m[2]*3600+(+m[3]||0)*60):fallback;
+  }catch(e){return fallback}
+}
 function addDays(dateStr,k){return new Date(Date.parse(dateStr+'T12:00:00Z')+k*864e5).toISOString().slice(0,10)}
 
 // Moon phase from the mean synodic month (good to about half a day, enough for a name and an icon)
@@ -1484,10 +1722,10 @@ function holyTimes(data,lat,lon,nowIso){
     const ds=addDays(d0,k-1),de=addDays(d0,e);
     const ss=sunUTC(ds,lat,lon,-0.833,false),tz=sunUTC(de,lat,lon,-RULES.shabbat.exit_deg,false);
     if(ss==null||tz==null)return null; // polar day or night: no times
-    const out=locIso(de,tz,off);if(out<=nowIso)continue;
+    const out=locIso(de,tz,offOn(data.timezone,de,off));if(out<=nowIso)continue;
     let chag=false;for(let j=k;j<=e;j++)if(yomTov(addDays(d0,j),il))chag=true;
     // Candle lighting from the forecast's own sunset when that day is in it (matches the sunset shown on screen)
-    const api=apiSunset(data,ds),inIso=api?new Date(Date.parse(api+':00Z')-candleMin(lat,lon,il)*6e4).toISOString().slice(0,16):locIso(ds,ss-candleMin(lat,lon,il),off);
+    const api=apiSunset(data,ds),inIso=api?new Date(Date.parse(api+':00Z')-candleMin(lat,lon,il)*6e4).toISOString().slice(0,16):locIso(ds,ss-candleMin(lat,lon,il),offOn(data.timezone,ds,off));
     return {chag,in:inIso>nowIso?{k:k-1,iso:inIso}:null,out:{k:e,iso:out}};
   }
   return null;
@@ -1527,9 +1765,153 @@ function ydayLine(P){
   const d=now-then,v=Math.round(Math.abs(cT(d)-cT(0)));
   return `<div class="yday">${Math.abs(d)<RULES.yday.same_c||v<1?t('ydSame'):t(d>0?'ydWarm':'ydCold',{v:v+'°'})}</div>`;
 }
+// ===== Rain radar, Israel (2.6.0; decided by Elad on 16.12.2026, with the forecast for the next hour from 17.12.2026) =====
+// Images: Israel Meteorological Service, through our server (api.php?radar=1), because the site has no CORS. The credit line is part of the screen.
+// The map under the rain is drawn here: coastline and lakes only (Natural Earth, public domain), no borders and no outside map service.
+// Coordinates are thousandths of a degree, [lon, lat, dlon, dlat, ...].
+const RD_BASE={"land":[[33476,31142,-177,71,-29,4,31,-1,105,-32],[33262,31224,-109,8,-50,-5,-168,-79,11,15,159,77],[31945,31521,80,-121,32,-25,47,-14,96,-66,-31,6,-99,53,21,-7,-7,12,-28,4,-61,32,-27,42,26,1,-94,97],[31913,31211,7,-8,7,8,-1,-24,61,43,22,-6,-14,0,14,-13,14,13,14,-7,-7,-27,14,6,-14,-20,7,-26,-21,-22,34,14,20,-35,-26,-21,13,-6,27,4,7,-4,-7,-14,22,-13,14,0,12,13,-25,7,-9,20,48,-13,-8,13,21,0,-6,14,13,7,14,-7,-4,11,8,7,11,1,11,-17,28,-4,38,14,11,18,-2,18,-19,15,28,0,5,43,-24,45,12,7,-36,14,-33,-1,-7,17,124,-24,13,-29,46,-15,91,-78,29,-42,56,-36,36,-10,86,3,74,17,165,74,0,-7,-87,-47,-173,-49,48,0,-14,-13,30,0,18,13,21,-6,61,34,62,21,25,-9,-11,-12,10,3,24,10,0,8,-27,0,13,11,42,-26,6,-20,-14,0,49,-10,13,17,-14,13,48,15,-4,7,11,27,-34,-21,-6,-6,6,-7,-76,6,31,3,45,52,49,14,19,16,11,4,17,0,0,-6,-27,0,0,-7,59,-65,-32,-17,-7,6,26,-29,-12,-32,55,16,33,-2,-13,13,-13,-7,0,7,67,28,8,0,-8,-8,8,-7,15,7,19,-13,-1,20,15,1,-41,6,109,7,-8,19,28,4,0,18,94,-27,92,-14,0,7,56,-4,206,46,193,66,176,98,58,50,21,31,46,30,20,30,111,110,131,188,102,186,31,108,14,7,81,214,72,289,46,264,14,7,58,-14,39,40,13,39,-2,12,-13,5,13,76,18,51,-4,18,14,13,-6,20,25,32,23,7,20,30,-6,7,13,-7,30,55,4,30,-21,25,37,32,19,44,6,54,25,35,-4,13,78,56,52,129,-7,7,16,11,12,41,16,9,39,93,6,68,-13,30,17,11,30,-10,55,7,21,35,-7,6,28,42,27,6,-14,21,0,24,21,75,-18,34,-3,48,21,21,5,63,12,26,24,17,17,-11,45,73,55,25,18,20,-19,30,19,-4,79,17,80,61,4,82,-58,129,1821,0,0,-6050,-2961,0,50,129,-6,17,9,44,-17,10,31,64,8,42,-11,39,21,40,35,146,33,19,-6,54,12,-6,8,7,-11,32,17,23,7,91,29,67,-1,16,-37,26,-49,-70,-24,0,-27,-18,-22,-39,-13,-4,8,-8,-15,-9,1,-11,-14,-5,7,-8,-75,-77,8,-20,-16,-41,0,-51,-34,-35,-20,-57,0,-73,12,-22,-1,-23,-39,-22,-7,-18,7,-86,-27,-17,0,-55,13,-20,-9,-6,1,-29,-19,-36,-1400,0,22,64,-53,73,-8,63,11,18,-12,58,12,14,-7,13,-18,10,-8,19,-19,-1,-47,34,-18,36,-103,101,-72,41,-18,54,-29,19,-22,44,0,54,-75,42,7,0,-4,7,-16,7,6,14,-14,-17,8,-11,-14,0,9,84,-12,40,-31,20,10,134,-43,61,-43,29,20,22,0,28,-53,55,12,10,-6,10,7,3,-23,24,16,8,0,27,-21,-35,15,-33,-18,19,-41,0,-36,-30,-9,-17,5,-33,37,-15,-117,-133,-29,-46,-7,-57,-19,-39,50,-66,63,-39,130,-118,24,-77,27,-49,-3,-24,30,-108,1,-22,-35,-41,7,-10,-7,-65,48,-51,8,-41,68,-76,36,-6,22,-21,28,-78,-935,0,0,2503],[33371,34731,-125,-33,-72,7,-88,-10,-60,-44,-16,-26,-1,-28,21,-28,-89,0,4,25,-31,63,-80,14,-85,-21,-83,2,-109,47,-81,14,-59,37,982,0]],"lakes":[[32560,30180,-16,30,-7,-7,0,27,-6,-1,-39,36,-34,-24,-60,39,-54,19,-47,48,13,34,-4,19,20,13,46,16,14,-7,62,-75,6,-34,-4,-10,10,-11,29,-14,38,-5,24,-23,6,8,7,-8,-7,-6,15,-7,-8,-2,9,-23,-4,-22],[35528,31164,-24,-25,13,-23,-7,-12,-34,-18,-60,8,-15,7,-8,12,-5,29,-24,34,-5,34,11,25,31,-5,20,22,40,-33,65,-30],[35578,31701,-23,-163,17,-70,-27,-114,3,-22,-24,-22,-20,-4,6,62,-19,-1,-49,-45,-27,5,-9,18,-12,91,7,36,-8,42,22,52,-7,49,69,116,30,25,52,10,27,-13,2,-22],[35641,32821,-6,-27,6,-22,-6,-2,-1,-18,-35,-34,-22,2,-11,37,-17,13,-32,51,7,31,31,29,37,17,22,-2,24,-21]]};
+const RD_CITY=[[32.794,34.99,'חיפה','Haifa','حيفا','Хайфа',0],[32.08,34.78,'תל אביב','Tel Aviv','تل أبيب','Тель-Авив',0],[31.778,35.22,'ירושלים','Jerusalem','القدس','Иерусалим',0],[31.252,34.791,'באר שבע','Beersheba','بئر السبع','Беэр-Шева',0],
+  [29.557,34.95,'אילת','Eilat','إيلات','Эйлат',0],[33.207,35.57,'קריית שמונה','Kiryat Shmona','كريات شمونة','Кирьят-Шмона',0],[32.794,35.53,'טבריה','Tiberias','طبريا','Тверия',1],[30.61,34.801,'מצפה רמון','Mitzpe Ramon','متسبيه رمون','Мицпе-Рамон',0],
+  [32.434,34.92,'חדרה','Hadera','الخضيرة','Хадера',1],[32.329,34.857,'נתניה','Netanya','نتانيا','Нетания',1],[31.8,34.65,'אשדוד','Ashdod','أشدود','Ашдод',1],[32.607,35.289,'עפולה','Afula','العفولة','Афула',1],[33.008,35.098,'נהריה','Nahariya','نهاريا','Нагария',1]];
+// Colours of the IMS scale, mm per hour: the legend under the map
+const RD_COL=['#0165ef','#00c3c9','#00a09b','#008c4d','#00b02c','#01d31c','#12f218','#7cff21','#fefd19','#ffcf00','#ffa800','#ff7d01','#fb3f00','#e10a12','#d00078','#ff00fe'];
+// Where each kind of image lies: m (measured) is a web-mercator image, f (forecast) is a plain latitude and longitude grid
+const RD_BOX={m:{s:29.387,n:34.627,w:31.976,e:37.653},f:{s:28.78,n:33.99,w:33.46,e:36.5}};
+const RD_SPAN=[1.3,2.9,5.6]; // width of the map in degrees of longitude: close, region, all
+const RD_LATE_MIN=30; // a normal image is up to about 15 minutes old
+const mercY=lat=>180/Math.PI*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
+const mercLat=y=>360/Math.PI*Math.atan(Math.exp(y*Math.PI/180))-90;
+function radarHere(p){return !!p&&p.lat>=29.3&&p.lat<=33.5&&p.lon>=34.1&&p.lon<=36}
+// The visible square: centred on the place, and pushed back inside the area of the images. {x,y: centre in mercator degrees, s: width}
+function rdView(p,z){
+  const s=RD_SPAN[z],B=RD_BOX.m,h=s/2,yn=mercY(B.n),ys=mercY(B.s),cl=(v,a,b)=>a>b?(a+b)/2:Math.min(b,Math.max(a,v));
+  return {s,x:cl(p.lon,B.w+h,B.e-h),y:cl(mercY(p.lat),ys+h,yn-h)};
+}
+const rdX=(v,lon,W)=>(lon-v.x)/v.s*W+W/2,rdY=(v,lat,W)=>(v.y-mercY(lat))/v.s*W+W/2;
+// Horizontal strips that bend the forecast image (even steps of latitude) onto the mercator map: [source y, source height, screen y, screen height]
+function rdStrips(v,W,ih,n){
+  const B=RD_BOX.f,out=[];for(let i=0;i<n;i++){const a=B.n-(B.n-B.s)*i/n,b=B.n-(B.n-B.s)*(i+1)/n,y0=rdY(v,a,W),y1=rdY(v,b,W);if(y1<0||y0>W)continue;out.push([ih*i/n,ih/n,y0,y1-y0])}
+  return out;
+}
+let rd={fr:[],i:0,z:1,play:false,tm:0,poll:0,run:0};
+const rdOpen=()=>$('#ovR').classList.contains('show');
+
+function rdDraw(){
+  const c=$('#rdMap');if(!c||!rd.p)return;const W=Math.round((c.clientWidth||340)*Math.min(2.5,devicePixelRatio||1));if(c.width!==W){c.width=W;c.height=W}
+  const g=c.getContext('2d'),v=rdView(rd.p,rd.z),k=W/(c.clientWidth||340);
+  const poly=(rings,fill,line)=>{g.beginPath();for(const r of rings){let x=0,y=0;for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];const X=rdX(v,x/1000,W),Y=rdY(v,y/1000,W);i?g.lineTo(X,Y):g.moveTo(X,Y)}g.closePath()}g.fillStyle=fill;g.fill('evenodd');if(line){g.strokeStyle=line;g.lineWidth=1.2*k;g.stroke()}};
+  g.fillStyle='#16325f';g.fillRect(0,0,W,W);
+  poly(RD_BASE.land,'#2c4a45','#7fa3b8');poly(RD_BASE.lakes,'#16325f','#7fa3b8');
+  const f=rd.fr[rd.i];
+  if(f&&f.img){g.save();g.globalAlpha=.85;g.imageSmoothingEnabled=true;const B=RD_BOX[f.k],x=rdX(v,B.w,W),w=rdX(v,B.e,W)-x;
+    if(f.k==='m')g.drawImage(f.img,x,rdY(v,B.n,W),w,rdY(v,B.s,W)-rdY(v,B.n,W));
+    else for(const s of rdStrips(v,W,f.img.naturalHeight||f.img.height,48))g.drawImage(f.img,0,s[0],f.img.naturalWidth||f.img.width,s[1],x,s[2],w,s[3]+.6);
+    g.restore()}
+  g.font=`600 ${12.5*k}px Heebo,system-ui,sans-serif`;g.textAlign='center';g.lineJoin='round';
+  const li=2+Math.max(0,['he','en','ar','ru'].indexOf(LANG)),L=LANG==='he'?2:li<3?3:li;
+  const px=rdX(v,rd.p.lon,W),py=rdY(v,rd.p.lat,W);
+  for(const q of RD_CITY){if(q[6]&&rd.z>0)continue;const X=rdX(v,q[1],W),Y=rdY(v,q[0],W);if(X<20*k||X>W-20*k||Y<16*k||Y>W-6*k||Math.hypot(X-px,Y-py)<26*k)continue;
+    g.fillStyle='#fff';g.beginPath();g.arc(X,Y,2.2*k,0,7);g.fill();g.strokeStyle='rgba(8,20,45,.85)';g.lineWidth=3.5*k;g.strokeText(q[L],X,Y-6*k);g.fillText(q[L],X,Y-6*k)}
+  g.beginPath();g.arc(px,py,7*k,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(px,py,4.6*k,0,7);g.fillStyle='#e11d48';g.fill();
+}
+function rdTxt(){
+  const f=rd.fr[rd.i];if(!f)return;const off=(state.data&&state.data.utc_offset_seconds)||7200,iso=new Date((f.t+off)*1000).toISOString();
+  const m=Math.round((f.t-(Date.now()/1000+rd.skew))/60);
+  $('#rdClock').textContent=fmtH(iso.slice(0,16));const a=$('#rdAgo');
+  a.textContent=f.k==='f'?t('rdIn',{m:Math.max(1,m)}):t('rdAgo',{m:Math.max(0,-m)});a.classList.toggle('fc',f.k==='f');
+  const s=$('#rdSl');s.value=rd.i;s.setAttribute('aria-valuetext',$('#rdClock').textContent+', '+a.textContent);
+}
+function rdShow(i){rd.i=Math.max(0,Math.min(rd.fr.length-1,i));rdDraw();rdTxt()}
+function rdPlay(on){
+  clearTimeout(rd.tm);rd.play=on&&rd.fr.length>1;const b=$('#rdPlay');b.textContent=rd.play?'⏸':'▶';b.setAttribute('aria-label',t(rd.play?'rdPause':'rdPlay'));
+  if(!rd.play)return;
+  const step=()=>{if(!rdOpen()||!rd.play)return rdPlay(false);if(!document.hidden)rdShow(rd.i>=rd.fr.length-1?0:rd.i+1);rd.tm=setTimeout(step,rd.i===rd.fr.length-1?1600:rd.i===rd.now?900:380)};
+  rd.tm=setTimeout(step,500);
+}
+// Is there rain in these pixels? A dry radar image still has up to about 20 lone specks (echoes, seen on 22.12.2026), so rain is a solid spot, or many pixels.
+function rdRainIn(a,w,h){
+  const on=(x,y)=>a[(y*w+x)*4+3]>30;let n=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(on(x,y)){if(++n>40)return true;if(x&&y&&x<w-1&&y<h-1&&on(x-1,y)&&on(x+1,y)&&on(x,y-1)&&on(x,y+1))return true}
+  return false;
+}
+// Is it wet at one point? A fifth of the pixels within about 2 km, so one speck next to the point is not rain. null = cannot tell.
+function rdWetIn(a,w,h,cx,cy,r){let n=0,k=0;for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(h-1,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(w-1,cx+r);x++){if((x+.5-cx)**2+(y+.5-cy)**2>r*r)continue;n++;if(a[(y*w+x)*4+3]>30)k++}return n?k>=n*.2:null}
+// Where a point lies in an image of kind m or f: {x, y, r} in pixels, r = 2 km
+function rdPix(k,p,w,h){const B=RD_BOX[k],yn=mercY(B.n),ys=mercY(B.s);return {x:(p.lon-B.w)/(B.e-B.w)*w,y:k==='m'?(yn-mercY(p.lat))/(yn-ys)*h:(B.n-p.lat)/(B.n-B.s)*h,r:2/111.2/Math.cos(p.lat*Math.PI/180)/(B.e-B.w)*w}}
+function rdWetAt(f,p){
+  try{const I=f.img,q=rdPix(f.k,p,I.naturalWidth||I.width,I.naturalHeight||I.height),s=Math.ceil(q.r)+2,x0=Math.floor(q.x)-s,y0=Math.floor(q.y)-s,c=document.createElement('canvas');c.width=c.height=2*s+1;
+    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(I,-x0,-y0);return rdWetIn(g.getImageData(0,0,2*s+1,2*s+1).data,2*s+1,2*s+1,q.x-x0,q.y-y0,q.r);
+  }catch(e){return null}
+}
+// The answer in one line: raining here now, about when it starts or stops, or no rain as far as the forecast goes (IMS publishes about 50 minutes ahead).
+// now: wet at the last measurement. next: [{m: minutes from now, wet}] of the forecast. Without a forecast of at least 40 minutes, only "now" is said.
+function rdOutlook(now,next){
+  if(now==null)return null;const L=next.filter(x=>x.m>0&&x.wet!=null),far=L.length&&L[L.length-1].m>=40,r5=m=>Math.max(5,Math.round(m/5)*5);
+  if(now){if(far&&!L[L.length-1].wet){let i=L.length-1;while(i>0&&!L[i-1].wet)i--;return ['rdPtStop',r5(L[i].m)]}return ['rdPtNow']}
+  const s=L.find(x=>x.wet);return s?['rdPtIn',r5(s.m)]:far?['rdPtNo',Math.floor(L[L.length-1].m/5)*5]:null;
+}
+// Does the last measured image show any rain inside the visible square?
+function rdAnyRain(f,v){
+  try{const B=RD_BOX.m,I=f.img,w=I.naturalWidth||I.width,h=I.naturalHeight||I.height,yn=mercY(B.n),ys=mercY(B.s),kx=w/(B.e-B.w),ky=h/(yn-ys);
+    const x0=Math.max(0,Math.floor((v.x-v.s/2-B.w)*kx)),y0=Math.max(0,Math.floor((yn-v.y-v.s/2)*ky)),cw=Math.max(1,Math.min(w-x0,Math.ceil(v.s*kx))),ch=Math.max(1,Math.min(h-y0,Math.ceil(v.s*ky)));
+    const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(I,-x0,-y0);const a=g.getImageData(0,0,cw,ch).data;return rdRainIn(a,cw,ch);
+  }catch(e){return null}
+}
+function rdNote(){
+  const n=$('#rdNote'),f=rd.fr[rd.now];if(!f){n.hidden=true;return}
+  const late=(Date.now()/1000+rd.skew-f.t)/60>RD_LATE_MIN,off=(state.data&&state.data.utc_offset_seconds)||7200;
+  n.textContent=late?t('rdLate',{t:fmtH(new Date((f.t+off)*1000).toISOString().slice(0,16))}):rdAnyRain(f,rdView(rd.p,rd.z))===false?t('rdDry'):'';n.hidden=!n.textContent;
+}
+function rdPoint(){
+  const e=$('#rdPt'),f=rd.fr[rd.now],now=Date.now()/1000+rd.skew;let o=null;
+  if(f&&(now-f.t)/60<=RD_LATE_MIN)o=rdOutlook(rdWetAt(f,rd.p),rd.fr.filter(x=>x.k==='f').map(x=>({m:(x.t-now)/60,wet:rdWetAt(x,rd.p)})));
+  e.textContent=o?t(o[0],{m:o[1]}):'';e.classList.toggle('wet',!!o&&o[0]!=='rdPtNo');
+}
+function rdImg(f){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),12000);i.onload=()=>{clearTimeout(tm);ok(i)};i.onerror=()=>{clearTimeout(tm);ok(null)};i.src=`${OBS_API}?radar_img=${encodeURIComponent(f)}`})}
+async function rdLoad(first){
+  const run=++rd.run,fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length){rdNote();rdPoint()}if(first||!rd.fr.length){$('#rdBox').hidden=true;$('#rdErr').hidden=false}};
+  let j=null;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);const r=await fetch(OBS_API+'?radar=1',{signal:ac.signal,cache:'no-store'});clearTimeout(tm);j=r.ok?await r.json():null}catch(e){}
+  if(run!==rd.run||!rdOpen())return;
+  if(!j||!j.ok||!Array.isArray(j.frames)||!j.frames.some(f=>f.k==='m'))return fail();
+  rd.skew=(+j.now||Date.now()/1000)-Date.now()/1000;
+  const have=Object.fromEntries(rd.fr.map(f=>[f.f,f.img])),L=j.frames.filter(f=>f&&RD_BOX[f.k]&&Number.isFinite(f.t)&&typeof f.f==='string');
+  // The newest measured image first, so the map shows something at once; then the rest
+  const last=L.filter(f=>f.k==='m').pop();last.img=have[last.f]||await rdImg(last.f);
+  if(run!==rd.run||!rdOpen())return;
+  if(first&&last.img){rd.fr=[last];rd.now=rd.i=0;$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdSlider();rdShow(0);rdNote()}
+  // Four at a time, from now backwards and then the forecast, so a cold server is not asked for everything at once
+  const todo=[...L.filter(f=>f.k==='m').reverse(),...L.filter(f=>f.k==='f')].filter(f=>!f.img&&f!==last&&!(f.img=have[f.f]));
+  await Promise.all([0,1,2,3].map(async()=>{let f;while(run===rd.run&&rdOpen()&&(f=todo.shift()))f.img=await rdImg(f.f)}));
+  if(run!==rd.run||!rdOpen())return;
+  const cur=rd.fr[rd.i],atNow=rd.i===rd.now,ok=L.filter(f=>f.img);if(!ok.some(f=>f.k==='m'))return fail();
+  rd.fr=ok;rd.now=ok.map(f=>f.k).lastIndexOf('m');$('#rdErr').hidden=true;$('#rdBox').hidden=false;
+  const at=cur&&!atNow?ok.findIndex(f=>f.k===cur.k&&f.t===cur.t):-1;rdSlider();rdShow(at<0?rd.now:at);rdNote();rdPoint();
+  if(first&&!matchMedia('(prefers-reduced-motion:reduce)').matches)rdPlay(true);
+}
+function rdSlider(){const s=$('#rdSl'),n=rd.fr.length-1;s.max=Math.max(1,n);s.disabled=n<1;s.style.setProperty('--p',(n>0?rd.now/n*100:100)+'%')}
+function openRadar(){
+  if(!radarHere(state.place))return;clearInterval(rd.poll);clearTimeout(rd.tm); // left running when Android's back button closed the screen
+  rd={fr:[],i:0,now:0,z:1,play:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
+  $('#rBody').innerHTML=`<div id="rdErr" hidden><p class="hint">${esc(t('rdFail'))}</p><button class="btn" id="rdAgain" style="width:100%">${esc(t('locRetry'))}</button></div>
+    <div id="rdBox"><p class="rdpt" id="rdPt" role="status"></p><div class="rdm"><canvas id="rdMap" role="img" aria-label="${esc(t('rdTitle'))}"></canvas><div class="rdz" role="group" aria-label="${esc(t('rdZoom'))}"><button id="rdP" aria-label="+">+</button><button id="rdM" aria-label="−">−</button></div></div>
+    <div class="rdt"><b id="rdClock">&nbsp;</b><span id="rdAgo"></span></div>
+    <div class="rdc"><button id="rdPlay" class="rdp">▶</button><input type="range" id="rdSl" min="0" max="1" step="1" value="0" aria-label="${esc(t('rdTime'))}"></div>
+    <p class="rdn" id="rdNote" role="status" hidden></p>
+    <div class="rdl"><span>${esc(t('rdLight'))}</span><i style="background:linear-gradient(to ${document.documentElement.dir==='rtl'?'left':'right'},${RD_COL.join(',')})"></i><span>${esc(t('rdHeavy'))}</span></div></div>
+    <p class="attr rda">${esc(t('rdCredit'))}</p>`;
+  $('#ovR').classList.add('show');lockBg();rdDraw();
+  $('#rdPlay').onclick=()=>rdPlay(!rd.play);$('#rdPlay').setAttribute('aria-label',t('rdPlay'));$('#rdSl').oninput=e=>{rdPlay(false);rdShow(+e.target.value)};
+  const zoom=d=>{rd.z=Math.max(0,Math.min(RD_SPAN.length-1,rd.z+d));$('#rdP').disabled=rd.z===0;$('#rdM').disabled=rd.z===RD_SPAN.length-1;rdDraw();rdNote()};
+  $('#rdP').onclick=()=>zoom(-1);$('#rdM').onclick=()=>zoom(1);$('#rdAgain').onclick=()=>{$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdLoad(true)};
+  rdLoad(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen())return clearInterval(pl);if(!document.hidden&&rd.fr.length){rdNote();rdPoint();rdLoad(false)}},150000);
+}
+// Back from the background: the minutes in the text are old by now
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rdOpen()&&rd.fr.length){rdTxt();rdNote();rdPoint();rdLoad(false)}});
+function closeRadar(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);$('#ovR').classList.remove('show');lockBg()}
+if(typeof module!=='undefined'&&module.exports)module.exports={mercY,mercLat,rdView,rdX,rdY,rdStrips,rdRainIn,rdWetIn,rdPix,rdOutlook,radarHere,RD_BOX,RD_BASE,RD_SPAN};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.5.25';
-const APP_BUILD='2026-12-22'; // replaced by build.py with the build date (UTC)
+const APP_VER='2.7.0';
+const APP_BUILD='2026-12-23'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
   if(v&&/^[\w.\- ()]{1,40}$/.test(v)){sessionStorage.setItem('mm_apk',v);q.delete('apk');
@@ -1633,11 +2015,11 @@ function drawStorm(){
   const get=(d,m)=>d.per.find(p=>p.m.id===m.id);
   const unit=stMode==='rain'?` (${rU()})`:stMode==='wind'?` (${wU()})`:stMode==='thunder'?' (CAPE)':'';
   let h=`<div class="tabs st-tabs">${['all','thunder','rain','wind'].map(k=>`<button class="tab ${stMode===k?'on':''}" data-st="${k}">${t({all:'stAll',thunder:'stThunder',rain:'stRain',wind:'stWind'}[k])}</button>`).join('')}</div>`;
-  h+=`<div class="tbl-wrap"><table class="stg"><tr><th class="l">${unit}</th>${days.map((d,i)=>`<th>${esc(dayShort(d.date,i))}<br><small>${dmy(d.date)}</small></th>`).join('')}</tr>`;
+  h+=`<div class="tbl-wrap"><table class="stg"><tr><th class="l">${unit}</th>${days.map((d,i)=>`<th>${esc(dayShort(d.date,i).replace(/^יום /,''))}<br><small>${dmy(d.date)}</small></th>`).join('')}</tr>`;
   ms.forEach(m=>{
     h+=`<tr><td class="l"><span class="dot" style="background:${m.color}"></span> ${m.short||m.name}</td>${days.map((d,di)=>{
       const x=get(d,m),c=stCell(x),sel=stSel&&stSel[0]===m.id&&stSel[1]===di;
-      return `<td class="sc ${c[0]}${sel?' sel':''}" data-m="${m.id}" data-d="${di}">${c[1]}</td>`}).join('')}</tr>`;
+      return `<td class="sc ${c[0]}${sel?' sel':''}" tabindex="0" data-m="${m.id}" data-d="${di}">${c[1]}</td>`}).join('')}</tr>`;
   });
   h+=`<tr class="cons"><td class="l">${t('stAgree')}</td>${days.map(d=>{const k=ms.filter(m=>stHit(get(d,m))).length;
     const n=stMode==='rain'?d.nRain:stMode==='wind'?d.nWind:stMode==='thunder'?d.nThunder:d.n; // models that have a value for this hazard
@@ -1650,7 +2032,8 @@ function drawStorm(){
   h+=`<div class="legend st-leg st-ico">${[[0,'c_clear'],[1,'c_mostlyClear'],[2,'c_partly'],[3,'c_cloudy'],[51,'c_drizzle']].map(([c,k])=>`<span>${wc(c)[0]} ${t(k)}</span>`).join('')}<span>🌧️ ${t('stRain')}</span><span>🌊 ${t('stHeavy')}</span><span>⛈️ ${t('stThunder')}</span><span>💨 ${t('stWindStrong')}</span></div>`;
   ($('#stInline')||$('#stBody')).innerHTML=h;
   document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stMode=b.dataset.st;drawStorm()});
-  document.querySelectorAll('.stg .sc').forEach(c=>c.onclick=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()});
+  document.querySelectorAll('.stg .sc').forEach(c=>{const f=()=>{stSel=[c.dataset.m,+c.dataset.d];drawStorm()};c.onclick=f;
+    c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f();const n=document.querySelector(`.stg .sc[data-m="${stSel[0]}"][data-d="${stSel[1]}"]`);if(n)n.focus()}}});
 }
 
 // --- Dynamic sky: changes with the time of day and the weather ---
@@ -1711,8 +2094,12 @@ let updAt=0;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||Date.now()-updAt<10*60e3||$('#upd'))return;updAt=Date.now();
   // compare with the same file this page came from (preview.html compares with preview.html, not with the live index.html)
+  // the live page asks only for version.json (a few bytes, written by build.py), not for the whole page again
   const self=location.pathname.split('/').pop()||'index.html';
-  try{const r=await fetch(self+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.text();
+  try{
+    if(self==='index.html'){const r=await fetch('version.json?v='+Date.now(),{cache:'no-store'});
+      if(r.ok){const j=await r.json();if(j&&j.v&&j.v!==APP_VER)showUpd();return}}
+    const r=await fetch(self+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.text();
     const m=x.match(/APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER)showUpd()}catch(e){}
 }
 function showUpd(){
@@ -1786,8 +2173,9 @@ const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 
 // המרות תצוגה (כל החישובים נעשים במטרי)
 const cT=c=>U.imp?c*9/5+32:c;
-const fT=c=>c==null?'·':Math.round(cT(c))+'°';
-const fT1=c=>c==null?'·':r1(cT(c))+'°';
+const neg=s=>s[0]==='-'?'\u2066'+s+'\u2069':s; // keeps the minus on the left of the number inside Hebrew and Arabic lines
+const fT=c=>c==null?'·':neg((Math.round(cT(c))||0)+'°');
+const fT1=c=>c==null?'·':neg((r1(cT(c))||0)+'°');
 const fDiff=d=>r1(U.imp?d*9/5:d)+'°';
 const wU=()=>U.imp?'mph':t('kmh');
 const cW=k=>U.imp?k*0.621371:k;
@@ -1796,6 +2184,7 @@ const rU=()=>U.imp?'in':t('mm');
 const cR=m=>U.imp?m/25.4:m;
 const nR=m=>U.imp?Math.round(m/25.4*100)/100:r1(m);
 const fR=m=>nR(m)+' '+rU();
+const fSea=m=>U.imp?r1(m*3.28084)+' ft':r1(m)+' '+t('mU'); // wave height
 const fDist=k=>U.imp?r1(k*0.621371)+' mi':r1(k)+' '+t('km');
 const tUnit=()=>U.imp?'°F':'°C';
 function fmtH(iso){const h=+iso.slice(11,13),m=iso.slice(14,16);if(!U.imp)return iso.slice(11,16);return (h%12||12)+(m!=='00'?':'+m:'')+(h<12?' AM':' PM')}
@@ -1834,9 +2223,13 @@ async function fetchForecast(p){
    `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,cape,shortwave_radiation,dew_point_2m,snowfall,pressure_msl,cloud_cover`+
    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,weather_code,sunrise,sunset`+
    `&models=${ids}&timezone=auto&forecast_days=7&past_days=1`;
-  const r=await fetch(u);
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  return splitYday(await r.json());
+  // A weak connection must not leave the spinner forever: after 15 seconds the saved forecast is used instead.
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+  try{
+    const r=await fetch(u,{signal:ac.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return splitYday(await r.json());
+  }finally{clearTimeout(tm)}
 }
 
 // מדידה מתחנה (דרך api.php בהוסטינגר).
@@ -1942,6 +2335,11 @@ function rainLine(P){
   return ['🌧️',title,t('rainMeta',{k:kmax,n:nn,s:fR(sum)})];
 }
 
+// When a saved forecast was fetched, e.g. " (22.12, 18:40)". Empty for copies saved before 2.6.0.
+function savedAt(at){
+  if(!at)return '';
+  try{return ' <bdi>('+esc(new Intl.DateTimeFormat(LOC,{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(at)))+')</bdi>'}catch(e){return ''}
+}
 function render(){
   const {data,place,obs}=state;
   let P=process(data,activeIds());
@@ -1987,7 +2385,7 @@ function render(){
   const srcName=x=>x==='IMS'?t('imsName'):'NOAA Aviation Weather Center (METAR)';
   const html=`
   ${dateLine(P)}
-  ${state.cached?`<div class="err" style="margin-bottom:14px">${t('cached')}</div>`:''}
+  ${state.cached?`<div class="err" style="margin-bottom:14px">${t('cached')}${savedAt(state.loadedAt)}</div>`:''}
   <section class="card hero2">
     <div class="place">📍 ${esc(place.name)}</div>
     <div class="bigt" dir="ltr">${Math.round(cT(bigT))}<sup>°</sup></div>
@@ -2024,6 +2422,8 @@ function render(){
 
   ${tiles(P,nowW)}
 
+  ${radarHere(state.place)?`<button class="card opener" id="openR"><span>🌧️ ${t('rdTitle')}<small>${t('rdSub')}</small></span><span class="chev">›</span></button>`:''}
+
   ${airCard()}
 
   <section class="card dmini">
@@ -2047,6 +2447,7 @@ function render(){
     <h2>${t('qaTitle')}</h2>
     <p class="sub">${t('qaSub')}</p>
     ${qa.map(q=>`<div class="qa"><div class="e">${q[0]}</div><div><b>${q[1]} <span class="pill ${q[2]}">${q[3]}</span></b><span class="t">${q[4]}</span></div></div>`).join('')}
+    ${qa.some(q=>q[5]==='sea')?`<p class="qan">${t('seaNote')}<span dir="ltr">Sea: <a href="https://marine.copernicus.eu/" target="_blank" rel="noopener">E.U. Copernicus Marine Service</a>, ECMWF, NOAA, DWD via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></span></p>`:''}
   </section>`:''}
 
   ${state.skill===null?'':`<section class="card" id="skillCard">${state.skill===undefined?`<h2>${t('skillTitle')}</h2><p class="sub">${t('loading')}</p>`:skillHTML(state.skill)}</section>`}
@@ -2061,10 +2462,14 @@ function render(){
     <button class="btn" id="addModel2" style="margin-bottom:10px">${t('mTitle')}</button>
     <div class="models-info">${PA.models.map(m=>`<div class="mi"><b><span class="dot" style="background:${m.color}"></span>${m.flag} ${m.name}</b><span>${mOrg(m)}</span></div>`).join('')}</div>
   </section>`;
+  const openD=[...document.querySelectorAll('#app details.bymodel')].map(x=>x.open),strip=$('#app .strip'),sx=strip?strip.scrollLeft:0;
   $('#app').innerHTML=html;
-  state.P=P;
+  // a quiet refresh keeps what the user opened and where the hour strip was
+  document.querySelectorAll('#app details.bymodel').forEach((x,i)=>{if(openD[i])x.open=true});
+  if(sx&&$('#app .strip'))$('#app .strip').scrollLeft=sx;
+  state.P=P;state.hourKey=H.time[ni];
   $('#openD').onclick=()=>openDays();
-  document.querySelectorAll('.dm').forEach(el=>el.onclick=()=>openDays(+el.dataset.i));$('#openC').onclick=openChart;
+  document.querySelectorAll('.dm:not(.nod)').forEach(el=>asButton(el,()=>openDays(+el.dataset.i)));$('#openC').onclick=openChart;if($('#openR'))$('#openR').onclick=openRadar;
   drawDays();drawChart();
   $('#addModel').onclick=$('#addModel2').onclick=openModels;
   stP=PA;drawStorm();
@@ -2075,7 +2480,7 @@ function daysHTML(P){
   const {days,models}=P,one=models.length===1;
   return `
 <div class="days"${dnStyle(days)}>
-      ${days.map((d,i)=>{const a=agree(d);const c=wc(d.code);const snowy=isSnowDay(d);const pct=d.nRain?Math.round(d.rainN/d.nRain*100):0;return `
+      ${days.map((d,i)=>{if(!d.n)return noDay(d,i,'day');const a=agree(d);const c=wc(d.code);const snowy=isSnowDay(d);const pct=d.nRain?Math.round(d.rainN/d.nRain*100):0;return `
       <div class="day" data-i="${i}">
         <div><div class="dn">${dayLabel(d.date,i)}</div><div class="dd">${dmy(d.date)}</div></div>
         <div class="ico">${c[0]}</div>
@@ -2092,12 +2497,17 @@ function daysHTML(P){
     </div>
 `;
 }
+// A day beyond the range of the chosen models: says so, instead of an empty row with a sun
+function noDay(d,i,cls){
+  return cls==='dm'?`<div class="dm nod"><span class="dmn">${esc(dayShort(d.date,i))}</span><span class="dmi">·</span><span class="nodt">${esc(t('stNoData'))}</span></div>`
+    :`<div class="day nod" data-i="${i}"><div><div class="dn">${dayLabel(d.date,i)}</div><div class="dd">${dmy(d.date)}</div></div><div class="ico">·</div><div class="sum nodt">${esc(t('stNoData'))}</div></div>`;
+}
 // compact week on the main page: one line per day, tap opens the full screen
 function miniDays(P){
   const {days,models}=P,one=models.length===1;
   const anyRain=days.some(d=>d.rainN);
-  const lo=Math.min(...days.map(d=>d.min)),hi=Math.max(...days.map(d=>d.max)),sp=(hi-lo)||1;
-  return `<div class="dmlist">${days.map((d,i)=>{const c=wc(d.code),a=agree(d),snowy=isSnowDay(d);
+  const has=days.filter(d=>d.n),lo=Math.min(...has.map(d=>d.min)),hi=Math.max(...has.map(d=>d.max)),sp=(hi-lo)||1;
+  return `<div class="dmlist">${days.map((d,i)=>{if(!d.n)return noDay(d,i,'dm');const c=wc(d.code),a=agree(d),snowy=isSnowDay(d);
     const pr=one?(d.rainMax>=0.1?(snowy?'❄️':'💧')+' '+fR(d.rainMax):''):(anyRain&&d.nRain?`<span class="${d.rainN?'':'z'}">${snowy?'❄️':'💧'} ${d.rainN}/${d.nRain}</span>`:'');
     return `<div class="dm" data-i="${i}">
       <span class="dmn">${esc(dayShort(d.date,i))}</span>
@@ -2107,9 +2517,11 @@ function miniDays(P){
       <span class="dmt" dir="ltr"><span class="lo">${fT(d.min)}</span><span class="rng"><i style="left:${Math.round((d.min-lo)/sp*100)}%;right:${Math.round((hi-d.max)/sp*100)}%"></i></span><b>${fT(d.max)}</b></span>
     </div>`}).join('')}</div>`;
 }
-function drawDays(){const P=state.P,el=$('#dBody');if(!P||!el)return;el.innerHTML=daysHTML(P);
-  el.querySelectorAll('.day').forEach(d=>d.addEventListener('click',()=>d.classList.toggle('open')))}
-function openDays(open){drawDays();
+function drawDays(){const P=state.P,el=$('#dBody');if(!P||!el)return;
+  const was=[...el.querySelectorAll('.day.open')].map(x=>x.dataset.i);el.innerHTML=daysHTML(P);
+  was.forEach(i=>{const x=el.querySelector(`.day[data-i="${i}"]:not(.nod)`);if(x)x.classList.add('open')});
+  el.querySelectorAll('.day:not(.nod)').forEach(d=>asButton(d,()=>d.setAttribute('aria-expanded',d.classList.toggle('open')?'true':'false'),{'aria-expanded':d.classList.contains('open')?'true':'false'}))}
+function openDays(open){document.querySelectorAll('#dBody .day.open').forEach(x=>x.classList.remove('open'));drawDays();
   if(open!=null){const d=$('#dBody').querySelector(`.day[data-i="${open}"]`);if(d){d.classList.add('open');setTimeout(()=>d.scrollIntoView({block:'nearest'}),50)}}
 $('#ovD').classList.add('show');lockBg()}
 function closeDays(){$('#ovD').classList.remove('show');lockBg()}
@@ -2117,7 +2529,7 @@ state.chartOff=new Set(load('mm_chart_off')||[]);
 function drawChart(){
   const P=state.P,el=$('#cBody');if(!P||!el)return;
   const on=P.models.filter(m=>!state.chartOff.has(m.id)),Q={...P,models:on.length?on:P.models};
-  const bst=bestId();
+  const bst=starId();
   el.innerHTML=`<div class="tabs">${[['temp','tabTemp'],['rain','tabRain'],['gust','tabGust']].map(([k,l])=>`<button class="tab ${state.tab===k?'on':''}" data-t="${k}">${t(l)}</button>`).join('')}</div>
     <p class="sub" style="margin:4px 0 0">${t('chartFilter')}</p>
     <div class="cfilter">${P.models.map(m=>`<button class="cf${state.chartOff.has(m.id)?' off':''}" data-m="${m.id}"><i class="dot" style="background:${m.color}"></i>${m.id===bst?'⭐ ':''}${m.name}</button>`).join('')}
@@ -2132,9 +2544,12 @@ function openChart(){drawChart();$('#ovC').classList.add('show');lockBg()}
 function closeChart(){$('#ovC').classList.remove('show');lockBg()}
 function wireSheets(){
   $('#closeD').onclick=closeDays;$('#ovD').addEventListener('click',e=>{if(e.target.id==='ovD')closeDays()});
+  $('#closeR').onclick=closeRadar;$('#ovR').addEventListener('click',e=>{if(e.target.id==='ovR')closeRadar()});
   $('#closeC').onclick=closeChart;$('#ovC').addEventListener('click',e=>{if(e.target.id==='ovC')closeChart()});
 }
 
+// The ranking is about temperature only, so the star is shown on the temperature tab and not on rain or wind.
+const starId=()=>state.tab==='temp'?bestId():null;
 function seriesRaw(P,m){const k=state.tab==='temp'?'temperature_2m':state.tab==='rain'?'precipitation':'wind_gusts_10m';return pick(P.H,k,m.id)||[]}
 const conv=v=>v==null?null:state.tab==='temp'?cT(v):state.tab==='rain'?cR(v):cW(v);
 
@@ -2156,7 +2571,7 @@ function chart(P,big){
   g+=`<line x1="${x(P.ni)}" x2="${x(P.ni)}" y1="${pt}" y2="${Hh-pb}" stroke="#4f9cf9" stroke-width="1.5"/><text x="${x(P.ni)}" y="${pt+9}" fill="#4f9cf9" font-size="10" text-anchor="middle">${t('now')}</text>`;
   const path=a=>{let d='',on=false;a.forEach((v,i)=>{if(v==null){on=false;return}d+=(on?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);on=true});return d};
   if(state.tab==='rain'){const bw=(W-pl-pr)/N;mean.forEach((v,i)=>{if(v&&v>cR(0.05))g+=`<rect x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" fill="#3b82f655"/>`})}
-  const bst=bestId(),hl=bst&&P.models.length>1&&P.models.some(m=>m.id===bst);
+  const bst=starId(),hl=bst&&P.models.length>1&&P.models.some(m=>m.id===bst);
   P.models.forEach((m,k)=>{if(m.id!==bst||!hl)g+=`<path d="${path(all[k])}" fill="none" stroke="${m.color}" stroke-width="${hl?1.3:1.6}" opacity="${hl?.55:.85}"/>`});
   if(hl){const k=P.models.findIndex(m=>m.id===bst);g+=`<path d="${path(all[k])}" fill="none" stroke="${P.models[k].color}" stroke-width="3.2"/>`}
   if(P.models.length>1)g+=`<path d="${path(mean)}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/>`;
@@ -2176,7 +2591,7 @@ function tiles(P,nowW){
   if(hum!=null)out.push(tile('💧',t('humid'),Math.round(hum)+'%'));
   out.push(tile('💨',t('wind'),fW(nowW),gust!=null?t('gustsUp',{v:fW(gust)}):''));
   if(uv!=null)out.push(tile('🔆',t('uvL'),Math.round(uv),uvW));
-  if(sr&&ss&&!cardOn('date'))out.push(tile('🌅',t('sunL'),`<span dir="ltr" style="font-size:18px;white-space:nowrap">${sr.slice(11,16)} · ${ss.slice(11,16)}</span>`,''));
+  if(sr&&ss&&!cardOn('date'))out.push(tile('🌅',t('sunL'),`<span dir="ltr" style="font-size:18px;white-space:nowrap">${fmtH(sr)} · ${fmtH(ss)}</span>`,''));
   return `<section class="card"><div class="tiles">${out.join('')}</div></section>`;
 }
 // Friendly strip: one card per 4 hours, median of all models
@@ -2205,7 +2620,7 @@ function hourly(P){
     const lbl=tm.endsWith('T00:00')?`<b>${esc(dayShort(tm.slice(0,10),Math.floor(i/24)))}</b> ${fmtH(tm)}`:fmtH(tm);
     rows.push(`<tr><td class="l">${lbl}</td>${raw.map(a=>`<td ${hot(a)}>${fmt(a)}</td>`).join('')}${P.models.length>1?`<td class="cons">${fmt(mean)}</td>`:''}</tr>`);
   }
-  return `<table${P.models.length<=3?' style="min-width:0"':''}><tr><th class="l">${t('hourH')}</th>${P.models.map(m=>`<th${m.id===bestId()?' style="color:#fff"':''}><span class="dot" style="background:${m.color}"></span> ${m.id===bestId()&&P.models.length>1?'⭐ ':''}${m.name}</th>`).join('')}${P.models.length>1?`<th>${t('mean')}</th>`:''}</tr>${rows.join('')}</table>`;
+  return `<table${P.models.length<=3?' style="min-width:0"':''}><tr><th class="l">${t('hourH')}</th>${P.models.map(m=>`<th${m.id===starId()?' style="color:#fff"':''}><span class="dot" style="background:${m.color}"></span> ${m.id===starId()&&P.models.length>1?'⭐ ':''}${m.name}</th>`).join('')}${P.models.length>1?`<th>${t('mean')}</th>`:''}</tr>${rows.join('')}</table>`;
 }
 
 // ===== Which model was most accurate here: day-ahead forecasts vs. what a nearby station measured (last 7 days) =====
@@ -2225,7 +2640,7 @@ async function fetchSkill(p,obs){
   }
   if(!r||!r.ok||!Array.isArray(r.list))return null;
   const list=r.list.filter(x=>MODELS.some(m=>m.id===x.id)&&Number.isFinite(x.mae));
-  return list.length>=3?{list,days:r.days||7,name:r.name||st.name,dist}:null;
+  return list.length>=3?{list,out:MODELS.filter(m=>(Array.isArray(r.left_out)?r.left_out:[]).includes(m.id)),days:r.days||7,name:r.name||st.name,dist}:null;
 }
 function mOrg(m){return t('nat_'+m.id)+' · '+m.org.split(' · ')[0]}
 function skillHTML(s){
@@ -2243,6 +2658,7 @@ function skillHTML(s){
       return `<div class="qa"><div class="e">${i+1}</div><div><b><span class="dot" style="background:${m.color}"></span> ${m.name} · ${t('skillGap',{v:`<span dir="ltr">${fDiff(x.mae)}</span>`})}</b>
       <div class="bar"><i style="width:${Math.max(8,Math.round((1-x.mae/(worst*1.15))*100))}%;background:${m.color}"></i></div>
       ${b?`<span class="t">${b}</span>`:''}</div></div>`}).join('')}
+    ${(s.out||[]).map(m=>`<div class="qa"><div class="e">·</div><div><b><span class="dot" style="background:${m.color}"></span> ${m.name} · ${esc(t('stNoData'))}</b></div></div>`).join('')}
     <p class="sub" style="margin-top:8px;font-size:11.5px">${t('skillNote')}</p></details>`;
 }
 // keep the details open/closed across re-renders
@@ -2303,12 +2719,29 @@ function airCard(){
 async function loadAir(p){
   const d=await fetchAir(p);
   if(state.place!==p)return;
+  if(!d&&state.air)return; // a failed refresh keeps what is shown
   state.air=d;if(d&&state.data)render();
+}
+// Sea conditions: asked only while the card is on, with the same rounded position as the forecast. The answer names the sea point it used:
+// farther than max_km, the sea is not "here" and the card stays hidden.
+async function fetchSea(p){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+  try{
+    const r=await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}&hourly=wave_height,sea_surface_temperature&timezone=auto&forecast_days=3`,{signal:ac.signal});
+    if(!r.ok)return null;const d=await r.json();
+    return d&&d.hourly&&km(p.lat,p.lon,d.latitude,d.longitude)<=RULES.sea.max_km?d:null;
+  }catch(e){return null}finally{clearTimeout(tm)}
+}
+async function loadSea(p){
+  const d=await fetchSea(p);
+  if(state.place!==p||!d)return; // a failed refresh keeps what is shown
+  state.sea=d;if(state.data)render();
 }
 async function loadSkill(p,obs){
   const s=await fetchSkill(p,obs);
-  state.skill=s;
-  if(state.place===p&&state.data)render();
+  if(state.place!==p)return; // the place changed meanwhile: the ranking belongs to the previous one
+  state.skill=s||state.skill||null;
+  if(state.data)render();
 }
 
 // ===== מיקום =====
@@ -2431,35 +2864,80 @@ function showBanner(html){const b=$('#banner');b.innerHTML=html;b.hidden=false}
 function hideBanner(){$('#banner').hidden=true}
 
 async function go(p){
-  state.place=p;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;store('mm_place',p);setLocUI(p);
+  state.place=p;state.data=null;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;state.sea=null;store('mm_place',p);setLocUI(p);
   $('#app').innerHTML=`<div class="loading"><div class="spin"></div>${t('loading')}</div>`;
-  const obsP=fetchObs(p);if(cardOn('air'))loadAir(p);else state.air=null;
+  await loadPlace(p,false);
+}
+// quiet: refresh what is on the screen without a spinner; if it fails, the forecast that is already shown stays.
+let loadSeq=0,loading=false;
+async function loadPlace(p,quiet){
+  const my=++loadSeq,mine=()=>my===loadSeq&&state.place===p; // a slower answer for an earlier place (or load) is ignored
+  loading=true;state.triedAt=Date.now();
+  const obsP=fetchObs(p);if(cardOn('air'))loadAir(p);else state.air=null;if(cardOn('sea'))loadSea(p);else state.sea=null;
   try{
-    state.data=await fetchForecast(p);
-    store('mm_last',{lat:p.lat,lon:p.lon,data:state.data});
+    const d=alignToday(await fetchForecast(p),Date.now());
+    if(!mine())return;
+    if(!d)throw new Error('no data for today');
+    state.data=d;state.cached=false;state.loadedAt=Date.now();
+    store('mm_last',{lat:p.lat,lon:p.lon,at:state.loadedAt,data:d});
   }catch(e){
-    const last=load('mm_last');
-    if(last&&km(last.lat,last.lon,p.lat,p.lon)<2){state.data=last.data;state.cached=true}
-    else{$('#app').innerHTML=`<div class="err"><b>${t('loadErr')}</b><br>${t('checkNet')}</div>`;return}
-  }
+    if(!mine())return;
+    if(!quiet||!state.data){
+      const last=load('mm_last'),d=last&&km(last.lat,last.lon,p.lat,p.lon)<2?alignToday(last.data,Date.now()):null;
+      if(!d){showLoadErr(p);return}
+      state.data=d;state.loadedAt=last.at||0;
+    }else if(!alignToday(state.data,Date.now())){showLoadErr(p);return}
+    state.cached=true;
+  }finally{if(my===loadSeq)loading=false}
   render();
   alertsSync();
   const o=await obsP;
-  if(state.place!==p)return;
-  if(o){state.obs=o;render()}
-  loadSkill(p,o);
+  if(!mine())return;
+  // one failed answer during a quiet refresh does not take the station away: its last reading stays until it is 2 hours old
+  const keep=!o&&quiet&&state.obs?state.obs.cands.map(c=>({...c,age:Math.max(0,Math.round((Date.now()/1000-c.time)/60))})).filter(c=>c.age<=120):[];
+  const ob=o||(keep.length?{...state.obs,cands:keep}:null);
+  if(ob||quiet){state.obs=ob;render()}
+  loadSkill(p,ob);
 }
+function showLoadErr(p){
+  state.data=null;
+  $('#app').innerHTML=`<div class="err"><b>${t('loadErr')}</b><br>${t('checkNet')}<br><button class="btn pri" id="reload" style="margin-top:12px">${t('locRetry')}</button></div>`;
+  $('#reload').onclick=()=>go(p);
+}
+// The page can stay open for hours (or come back from the background): refresh when the data is older than 15 minutes,
+// and redraw when the local hour or day has changed, so "now" and "today" are always the real ones.
+const FRESH_MS=15*60e3;
+function keepFresh(){
+  const p=state.place;if(document.hidden||!p||loading)return;
+  if(!state.data)return;
+  // after a failed try, wait 5 minutes before the next one (coming back online tries at once)
+  if(Date.now()-(state.loadedAt||0)>FRESH_MS&&Date.now()-(state.triedAt||0)>5*60e3){loadPlace(p,true);return}
+  const h=new Date(Date.now()+state.data.utc_offset_seconds*1000).toISOString().slice(0,13);
+  if(state.hourKey&&state.hourKey.slice(0,13)!==h&&alignToday(state.data,Date.now()))render();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(keepFresh,400)}); // after recheckLoc, which may switch place
+setInterval(keepFresh,60e3);
+addEventListener('online',()=>{const p=state.place;if(!p||loading)return;if(!state.data)go(p);else if(state.cached)loadPlace(p,true)});
 
 // ===== חלון בחירת מיקום: בחירה מרשימה ואישור =====
+// A clickable row that also works with a keyboard and a screen reader
+function asButton(el,fn,attrs){
+  el.setAttribute('role','button');el.tabIndex=0;for(const k in attrs||{})el.setAttribute(k,attrs[k]);
+  el.onclick=fn;el.onkeydown=e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fn()}};
+}
 let results=[],selected=null,active=-1,tmr,qid=0;
 function lockBg(){document.documentElement.classList.toggle('lock',!!document.querySelector('.ov.show'));syncBack()}
 // Back button: every open screen gets a history entry, so Android "back" closes the screen instead of leaving the app
-var ovStack=[],ovDepth=0,ovSkip=0;
+var ovStack=[],ovDepth=0,ovSkip=0,ovFrom={};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!ovStack.length)return;const o=document.getElementById(ovStack[ovStack.length-1]),x=o&&o.querySelector('.x');if(x)x.click()});
 if(history.state&&history.state.mmov)history.replaceState(null,'',location.href);
 function syncBack(){
   const open=[...document.querySelectorAll('.ov.show')].map(e=>e.id);
   ovStack=ovStack.filter(id=>open.includes(id));
-  open.forEach(id=>{if(!ovStack.includes(id)){ovStack.push(id);history.pushState({mmov:1},'',location.href);ovDepth++}});
+  open.forEach(id=>{if(!ovStack.includes(id)){ovStack.push(id);history.pushState({mmov:1},'',location.href);ovDepth++;
+    // keyboard and screen reader: focus moves into the screen that opened, and back when it closes
+    const e=document.getElementById(id),x=e.querySelector('.x');ovFrom[id]=document.activeElement;if(x&&!e.contains(document.activeElement))x.focus({preventScroll:true})}});
+  for(const id in ovFrom)if(!open.includes(id)){const f=ovFrom[id];delete ovFrom[id];if(f&&f.isConnected&&f!==document.body)f.focus({preventScroll:true})}
   const extra=ovDepth-ovStack.length;
   if(extra>0){ovDepth-=extra;ovSkip++;history.go(-extra)}
 }
@@ -2530,9 +3008,28 @@ function b64uToU8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.
 function alertsMsg(txt,err){const m=$('#alertsMsg');if(!m)return;m.textContent=txt||'';m.classList.toggle('err',!!err)}
 async function postSub(body){const r=await fetch(SUB_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
 async function currentSub(){if(!pushOK())return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+// Alerts have their own place. It follows the phone's position and small moves, but looking at a far place picked by hand
+// does not silently move the alerts there: the user is asked once per place.
+const ALERT_NEAR_KM=30;
+function alertPlace(){const a=load('mm_alert_place');return a&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)?a:null}
+function setAlertPlace(p){
+  let tz='UTC';try{tz=(state.place===p&&state.data&&state.data.timezone)||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){}
+  const a={name:p.name,lat:q2(p.lat),lon:q2(p.lon),tz};store('mm_alert_place',a);return a;
+}
+function alertPlaceFor(p){ // the place the alerts are for now, given the place on the screen; asks when it is far from it
+  const a=alertPlace();
+  if(!a||p.auto||km(a.lat,a.lon,p.lat,p.lon)<ALERT_NEAR_KM)return setAlertPlace(p);
+  const key=q2(p.lat)+','+q2(p.lon);
+  if(load('mm_alert_no')!==key&&$('#banner').hidden){
+    showBanner(`<div class="txt">${t('alertMoveQ',{p:esc(p.name),o:esc(a.name)})}</div><button class="btn" id="bAN">${t('notNow')}</button><button class="btn pri" id="bAY">${t('yesBtn')}</button>`);
+    $('#bAN').onclick=()=>{store('mm_alert_no',key);hideBanner()};
+    $('#bAY').onclick=()=>{hideBanner();if(state.place===p){setAlertPlace(p);alertsSync(true)}};
+  }
+  return a;
+}
 async function sendSub(sub){
-  const p=state.place;if(!p||!sub)return false;
-  let tz='UTC';try{tz=(state.data&&state.data.timezone)||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){}
+  const p=alertPlace()||(state.place&&setAlertPlace(state.place));if(!p||!sub)return false;
+  const tz=p.tz||'UTC';
   const j=await postSub({action:'subscribe',subscription:sub.toJSON(),lat:q2(p.lat),lon:q2(p.lon),name:p.name,lang:LANG,imperial:U.imp,tz,...notifPrefs()});
   if(j&&j.ok){store('mm_alerts_sync',{sig:syncSig(p),at:Date.now()});return true}
   return false;
@@ -2548,6 +3045,7 @@ async function alertsEnable(){
   if(perm!=='granted'){if(IN_APP)showBlocked();else alertsMsg(t('alertsDenied'),1);return false}
   try{
     const reg=await navigator.serviceWorker.ready;
+    if(state.place&&!load('mm_alerts'))setAlertPlace(state.place); // turned on now: for the place on the screen
     let sub=await reg.pushManager.getSubscription();
     if(!sub){const k=await (await fetch(SUB_API+'?key=1')).json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(k.key)})}
     if(!(await sendSub(sub)))throw new Error('server');
@@ -2583,8 +3081,8 @@ async function alertsPending(){ // on startup: finish a deletion that failed ear
   }catch(e){}
 }
 async function alertsSync(force){ // update location, language and units on the server when they changed, and at most once every 7 days otherwise (keeps the subscription from expiring)
-  if(!load('mm_alerts'))return;
-  const p=state.place;if(!p)return;
+  if(!load('mm_alerts')||!state.place)return;
+  const p=alertPlaceFor(state.place);
   const last=load('mm_alerts_sync');
   if(!force&&last&&last.sig===syncSig(p)&&Date.now()-last.at<7*864e5)return;
   try{const sub=await currentSub();if(!sub)return;
@@ -2626,7 +3124,7 @@ async function sendTest(fresh){
       if(!(await alertsEnable()))return;
       sub=await currentSub();j=sub?await postSub({action:'test',endpoint:sub.endpoint,retry:1}).catch(()=>null):null;
     }
-    if(j&&j.ok){alertsMsg(t(fresh?'aOnSent':'aSent',{p:state.place?state.place.name:''}));askArrived();lockTest()}
+    if(j&&j.ok){alertsMsg(t(fresh?'aOnSent':'aSent',{p:(alertPlace()||state.place||{}).name||''}));askArrived();lockTest()}
     else if(j&&j.error==='too_soon'){alertsMsg(t('aSent'));askArrived();lockTest()} // a test went out less than a minute ago: no error, just wait for it
     else alertsMsg(t('aFail')+(j&&j.status?` (${j.status})`:''),1);
   }catch(e){alertsMsg(t('aFail'),1)}
@@ -2667,7 +3165,7 @@ function alertsUI(){
   const on=!!load('mm_alerts')&&pushOK()&&Notification.permission==='granted';const tg=$('#alertsTgl');if(!tg)return;
   tg.checked=on&&!NP_BLOCKED;$('#alertsTest').hidden=!on||NP_BLOCKED;const f=$('#alertsFix');if(f)f.hidden=true;
   if(NP_BLOCKED&&load('mm_alerts')){showBlocked();return}
-  if(on&&state.place)alertsMsg(t('alertsOn',{p:state.place.name}));else if(!pushOK())alertsMsg(t('alertsUnsupported'),1);else alertsMsg('');
+  if(on&&state.place)alertsMsg(t('alertsOn',{p:(alertPlace()||state.place).name}));else if(!pushOK())alertsMsg(t('alertsUnsupported'),1);else alertsMsg('');
   notifUI();
 }
 
@@ -2716,7 +3214,6 @@ function wire(){
       active=(active+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length;
       opts.forEach((o,i)=>o.classList.toggle('act',i===active));opts[active].scrollIntoView({block:'nearest'})}
     if(e.key==='Enter'){e.preventDefault();if(selected)return confirmSel();if(opts.length){selected=results[active>=0?+opts[active].dataset.i:+opts[0].dataset.i];$('#q').blur();confirmSel()}}
-    if(e.key==='Escape')closePicker();
   });
   // A tap on a place switches at once, with no extra confirm step: on phones the confirm bar could sit under the keyboard.
   const pickNow=i=>{selected=results[i];if(!selected)return;$('#q').blur();confirmSel()};
@@ -2796,10 +3293,12 @@ async function init(){
   try{
     const c=await getPos();
     const name=await reverseName(c.latitude,c.longitude);
+    if(state.place)return; // a place was picked by hand while the phone was still looking
     go({name,lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2),auto:true});
     showBanner(`<div class="txt">${t('detectedQ',{p:esc(name)})}</div><button class="btn" id="bChg">${t('otherPlace')}</button><button class="btn pri" id="bOk">${t('yesBtn')}</button>`);
     $('#bOk').onclick=hideBanner;$('#bChg').onclick=()=>{hideBanner();openPicker()};
   }catch(e){
+    if(state.place)return;
     setLocUI(null);
     $('#app').innerHTML=`<div class="card" style="text-align:center"><div style="font-size:34px">📍</div><b>${t('cantLocate')}</b><p class="sub" style="margin:6px 0 12px">${e&&e.code===1?t('permShort'):t('geoNA')} ${t('pickFromList')}</p><button class="btn pri" id="pick">${t('pickTitle')}</button></div>`;
     $('#pick').onclick=openPicker;

@@ -56,16 +56,16 @@ function vapid_header(string $endpoint, string $privPem, string $pubB64u, string
 }
 
 /** Encrypt a payload for a subscription (aes128gcm). Returns the request body. */
-function webpush_encrypt(string $payload, string $uaPublicB64u, string $authB64u): string {
+function webpush_encrypt(string $payload, string $uaPublicB64u, string $authB64u, $as = null, ?string $salt = null): string { // the last two: tests only (RFC 8291 example)
   $uaPub = b64u_dec($uaPublicB64u); $auth = b64u_dec($authB64u);
   if (strlen($uaPub) !== 65 || $uaPub[0] !== "\x04" || strlen($auth) < 16) throw new InvalidArgumentException('bad subscription keys');
-  $as = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+  $as ??= openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
   $asPub = p256_public_raw($as);
   $shared = openssl_pkey_derive(openssl_pkey_get_public(p256_raw_to_pem($uaPub)), $as, 32);
   if ($shared === false) throw new RuntimeException('ECDH failed');
   $prkKey = hash_hmac('sha256', $shared, $auth, true);
   $ikm = hash_hmac('sha256', "WebPush: info\0" . $uaPub . $asPub . "\x01", $prkKey, true);
-  $salt = random_bytes(16);
+  $salt ??= random_bytes(16);
   $prk = hash_hmac('sha256', $ikm, $salt, true);
   $cek = substr(hash_hmac('sha256', "Content-Encoding: aes128gcm\0\x01", $prk, true), 0, 16);
   $nonce = substr(hash_hmac('sha256', "Content-Encoding: nonce\0\x01", $prk, true), 0, 12);
@@ -89,14 +89,14 @@ function push_endpoint_allowed(string $endpoint): bool {
 }
 
 /** Send one notification. Returns HTTP status (201 = accepted, 404/410 = subscription gone). */
-function webpush_send(array $sub, string $payload, array $vapid, int $ttl = 43200): int {
+function webpush_send(array $sub, string $payload, array $vapid, int $ttl = 43200, string $urgency = 'normal'): int {
   if (!push_endpoint_allowed($sub['endpoint'])) return 400;
   $body = webpush_encrypt($payload, $sub['p256dh'], $sub['auth']);
   $ch = curl_init($sub['endpoint']);
   curl_setopt_array($ch, [
     CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15,
     CURLOPT_HTTPHEADER => [
-      'Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: ' . $ttl, 'Urgency: normal',
+      'Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: ' . $ttl, 'Urgency: ' . $urgency,
       'Authorization: ' . vapid_header($sub['endpoint'], $vapid['private_pem'], $vapid['public_b64u'], $vapid['subject']),
     ],
   ]);

@@ -42,8 +42,9 @@
       <label class="fld"><span data-i18n="language"></span><select id="selLang"></select></label>
       <label class="fld"><span data-i18n="units"></span><select id="selUnits"></select></label>
       <div class="fld alertsBox">
-        <label class="tgl"><input type="checkbox" id="alertsTgl"><span data-i18n="alertsOpt"></span></label>
-        <small data-i18n="alertsOptSub"></small>
+        <h4 class="sth" data-i18n="st_alerts"></h4>
+        <label class="swr main"><span class="swt"><b data-i18n="alertsOpt"></b></span><input type="checkbox" role="switch" class="sw2" id="alertsTgl"></label>
+        <small id="alertsSub" data-i18n="alertsOptSub"></small>
         <div id="alertsMsg" class="amsg"></div>
         <a class="btn" id="alertsFix" data-i18n="aFixBtn" hidden></a>
         <div id="alertsAsk" class="aask" hidden><span data-i18n="aAsk"></span> <button class="btn sm" id="aYes" data-i18n="aYes"></button> <button class="btn sm" id="aNo" data-i18n="aNo"></button></div>
@@ -78,6 +79,14 @@
       <h3><span data-i18n="daysTitle"></span> <button class="x" id="closeD" data-ta="done">×</button></h3>
       <p class="sub" data-i18n="daysSub" style="margin:0"></p>
       <div id="dBody"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovR" role="dialog" aria-modal="true" aria-labelledby="rT">
+    <div class="sheet wide">
+      <h3><span id="rT" data-i18n="rdTitle"></span> <button class="x" id="closeR" data-ta="done">×</button></h3>
+      <p class="sub" data-i18n="rdSub" style="margin:0"></p>
+      <div id="rBody"></div>
     </div>
   </div>
 

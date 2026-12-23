@@ -1,0 +1,63 @@
+// Playwright check of the rain radar (2.6.0), with made-up images and no network: the screen opens, plays, moves by hand, zooms,
+// tells forecast from measurement, says when there is no rain or no radar, and is hidden outside Israel. Run: node tests/radar.pw.js
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'), OUT = process.env.SHOTS || '/tmp';
+const src = fs.readFileSync(path.join(__dirname, 'daylife.pw.js'), 'utf8');
+const M = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'ukmo_seamless', 'meteofrance_seamless'];
+eval(src.slice(src.indexOf('function fixture('), src.indexOf('function air(')));
+const FX = JSON.stringify(fixture(true));
+let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) failed++; };
+(async () => {
+  const srv = http.createServer((q, s) => {
+    let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html';
+    const p = path.join(ROOT, f); if (!p.startsWith(ROOT) || !fs.existsSync(p)) { s.statusCode = 404; return s.end(); }
+    s.setHeader('Content-Type', f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'); s.end(fs.readFileSync(p));
+  }).listen(0);
+  const base = 'http://127.0.0.1:' + srv.address().port, br = await chromium.launch();
+  // Made-up images: a shower west of the place, moving east with time (m = 940 x 940, f = 317 x 639)
+  const mk = await br.newPage(), pics = await mk.evaluate(() => { const o = {}; const one = (n, w, h, x, y, r) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+      if (r) [['#0165ef', 1], ['#00b02c', .7], ['#fefd19', .45], ['#e10a12', .2]].forEach(([k, q]) => { g.fillStyle = k; g.beginPath(); g.ellipse(x, y, r * q, r * q * 1.2, 0, 0, 7); g.fill() }); o[n] = c.toDataURL('image/png').split(',')[1] };
+    for (let i = 0; i <= 12; i++) one('m' + i, 940, 940, 380 - i * 9, 380, 70); for (let i = 1; i <= 6; i++) one('f' + i, 317, 639, 105 + i * 11, 180, 45); one('dry', 940, 940); return o });
+  await mk.close();
+  const frames = dry => { const now = Math.floor(Date.now() / 3e5) * 300, a = []; for (let i = 12; i >= 0; i--) a.push({ t: now - i * 300, k: 'm', f: dry ? 'dry' + i : 'm' + i }); for (let i = 1; i <= 6; i++) a.push({ t: now + i * 600, k: 'f', f: 'f' + i }); return a };
+  const run = async ({ lang = 'he', place = { name: 'פרדס חנה', lat: 32.47, lon: 34.97 }, mode = 'rain', reduce = false, dir = '' }) => {
+    const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: lang === 'he' ? 'he-IL' : 'en-US', reducedMotion: reduce ? 'reduce' : 'no-preference' });
+    const H = { 'access-control-allow-origin': '*' }, calls = [];
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => { const u = r.request().url();
+      if (u.includes('/v1/forecast')) return r.fulfill({ contentType: 'application/json', body: FX, headers: H });
+      if (u.includes('radar=1')) { calls.push('list'); return mode === 'down' ? r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}', headers: H }) : r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, now: Math.floor(Date.now() / 1000), frames: frames(mode === 'dry') }), headers: H }); }
+      if (u.includes('radar_img=')) { const n = u.split('radar_img=')[1]; calls.push(n); return r.fulfill({ contentType: 'image/png', body: Buffer.from(pics[n.startsWith('dry') ? 'dry' : n], 'base64'), headers: H }); }
+      return r.abort(); });
+    await ctx.addInitScript(([l, p]) => { localStorage.setItem('mm_place', JSON.stringify(p)); localStorage.setItem('mm_askloc_done', '1'); localStorage.setItem('mm_lang', JSON.stringify(l)); }, [lang, place]);
+    const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e)));
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::/.test(m.text())) errors.push(m.text()) });
+    await page.goto(base + '/index.html'); await page.waitForSelector('.qa', { timeout: 15000 });
+    return { ctx, page, errors, calls };
+  };
+  let r = await run({});
+  ok(r.calls.length === 0, 'nothing is asked before the radar is opened');
+  await r.page.click('#openR'); await r.page.waitForFunction(() => rd.fr.length === 19 && rd.play, null, { timeout: 8000 });
+  ok(true, 'opens, loads 19 images and plays');
+  await r.page.click('#rdPlay'); ok(await r.page.evaluate(() => !rd.play && document.querySelector('#rdPlay').getAttribute('aria-label') === 'הפעלה'), 'pause');
+  await r.page.evaluate(() => rdShow(rd.now)); await r.page.screenshot({ path: OUT + '/radar_he_now.png' });
+  const now = await r.page.evaluate(() => ({ a: document.querySelector('#rdAgo').innerText, f: document.querySelector('#rdAgo').classList.contains('fc'), n: document.querySelector('#rdNote').hidden }));
+  ok(/^לפני \d+ דקות$/.test(now.a) && !now.f && now.n, 'now: measured, no note (' + now.a + ')');
+  ok(/^גשם צפוי כאן בעוד כ-(5|10) דקות\.$/.test(await r.page.innerText('#rdPt')), 'the line at the top: dry here now, the shower arrives (' + await r.page.innerText('#rdPt') + ')');
+  await r.page.locator('#rdSl').focus(); for (let i = 0; i < 3; i++) await r.page.keyboard.press('ArrowUp');
+  const fc = await r.page.evaluate(() => ({ i: rd.i, a: document.querySelector('#rdAgo').innerText, f: document.querySelector('#rdAgo').classList.contains('fc') }));
+  ok(fc.i === 15 && fc.f && fc.a.startsWith('תחזית לעוד'), 'the slider moves with the keyboard into the forecast (' + fc.a + ')');
+  await r.page.screenshot({ path: OUT + '/radar_he_forecast.png' });
+  await r.page.click('#rdP'); ok(await r.page.evaluate(() => rd.z === 0 && document.querySelector('#rdP').disabled), 'zoom in, up to the closest'); await r.page.screenshot({ path: OUT + '/radar_he_close.png' });
+  const old = await r.page.evaluate(() => { rd.fr.forEach(f => f.t -= 3600); rdNote(); rdPoint(); return [document.querySelector('#rdPt').innerText, document.querySelector('#rdNote').innerText] });
+  ok(old[0] === '' && old[1].startsWith('התמונה האחרונה מתעכבת'), 'an hour without a new image: the line is gone and the delay is said');
+  await r.page.goBack(); ok(await r.page.evaluate(() => !rdOpen()), 'back closes the radar'); await r.page.waitForTimeout(900); ok(await r.page.evaluate(() => !rd.play), 'nothing keeps playing after closing');
+  ok(r.errors.length === 0, 'no errors' + r.errors.join(' | ')); await r.ctx.close();
+  r = await run({ lang: 'en', mode: 'dry', reduce: true }); await r.page.click('#openR'); await r.page.waitForFunction(() => rd.fr.length === 19, null, { timeout: 8000 }); await r.page.waitForTimeout(700);
+  ok(await r.page.evaluate(() => !rd.play && rd.i === rd.now), 'reduced motion: does not play by itself, shows now');
+  ok((await r.page.innerText('#rdNote')) === 'No rain in the area right now.', 'no rain is said in words'); await r.page.screenshot({ path: OUT + '/radar_en_dry.png' }); await r.ctx.close();
+  r = await run({ mode: 'down' }); await r.page.click('#openR'); await r.page.waitForSelector('#rdErr:not([hidden])', { timeout: 8000 });
+  ok(await r.page.evaluate(() => document.querySelector('#rdBox').hidden), 'radar not available: says so, no old map'); await r.page.click('#rdAgain'); await r.page.waitForTimeout(400); ok(r.calls.length === 2, 'try again asks again'); await r.ctx.close();
+  r = await run({ place: { name: 'Paris', lat: 48.85, lon: 2.35 } }); ok(await r.page.evaluate(() => !document.querySelector('#openR')), 'hidden outside Israel'); await r.ctx.close();
+  await br.close(); srv.close(); console.log(failed ? 'SOME FAILED' : 'ALL OK'); process.exit(failed ? 1 : 0);
+})();
