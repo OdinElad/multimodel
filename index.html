@@ -2314,6 +2314,8 @@ function lySlider(){
 const lyDay=iso=>{const d=iso.slice(0,10),a=lyIso(lyNowS()).slice(0,10),b=lyIso(lyNowS()+864e2).slice(0,10);return d===a?t('today'):d===b?t('tomorrow'):wd(d,'long')};
 
 // ----- Switching -----
+// The frame closest to a time (0 = the first one)
+const lyNear=(F,t)=>{let i=0;if(t)F.forEach((f,j)=>{if(Math.abs(f.t-t)<Math.abs(F[i].t-t))i=j});return i};
 const LY_SAVE='mm_layer';
 const lyKeep=['fr','all','i','now','ready','fcin','nofc','sp','d'];
 function lyChips(){
@@ -2323,16 +2325,17 @@ function lyChips(){
 function lyChipIn(){const b=$('#lyBar [aria-pressed=true]'),p=$('#lyBar');if(!b)return;const a=b.getBoundingClientRect(),c=p.getBoundingClientRect();p.scrollBy({left:a.left+a.width/2-c.left-c.width/2,behavior:rdCalm()?'auto':'smooth'})}
 function lySet(id){
   if(id===rd.ly||!LY[id])return;rdPlay(false);rd.run++; // whatever is still loading for the old layer stops
+  if(rd.fr[0]&&rd.fr[0].k==='h')rd.hr=rd.i===rd.now?0:rd.fr[rd.i].t; // the hour that was chosen stays when moving between temperature, wind and waves
   rd.st[rd.ly]=Object.fromEntries(lyKeep.map(k=>[k,rd[k]]));const s=rd.st[id]||{fr:[],all:[],i:0,now:0,ready:false,fcin:false,nofc:false,sp:null,d:null};for(const k of lyKeep)rd[k]=s[k];
   rd.ly=id;rd.fade=null;try{localStorage.setItem(LY_SAVE,JSON.stringify(id))}catch(e){};document.querySelectorAll('#lyBar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ly===id));lyChipIn();lyFrame();
-  if(rd.fr.length)rdNow();else rdPoint(),rdNote();rdDraw();rdGet(true);
+  if(rd.fr.length){if(rd.fr[0].k==='h')rd.i=lyNear(rd.fr,rd.hr);rdNow()}else rdPoint(),rdNote();rdDraw();rdGet(true);
 }
 // The parts of the bottom panel that belong to a layer: the bar, the colour scale and the credits
 function lyFrame(){
   const L=lyNow(),bar=!L.still;$('#rdErr').hidden=true;$('#rdBox').hidden=false;$('.rdc').hidden=!bar;const rtl=document.documentElement.dir==='rtl',to=`to ${rtl?'left':'right'}`;
   if(!rd.fr.length){$('#rdTr').innerHTML='';$('#rdClock').innerHTML='&nbsp;';$('#rdAgo').textContent='';$('#rdBub').classList.remove('fc')}
   let h='';if(L.legend)h=L.legend();else if(L.marks){const S=LY_COL[rd.ly],a=L.marks[0],b=L.marks[L.marks.length-1],p=v=>(v-a)/(b-a)*100;
-    h=`<i style="background:linear-gradient(${to},${S.filter(q=>q[0]<=b).map(q=>`${q[1]} ${p(q[0]).toFixed(1)}%`).join(',')})"></i><div class="lym">${L.marks.map((v,i)=>`<span style="inset-inline-start:${p(v)}%"${i?i===L.marks.length-1?' class="z"':'':' class="a"'}>${esc(String(L.mark(v)))}${i===L.marks.length-1&&L.unit?' '+esc(L.unit()):''}</span>`).join('')}</div>`}
+    h=`<i style="background:linear-gradient(${to},${[...S.filter(q=>q[0]<b).map(q=>`${q[1]} ${p(q[0]).toFixed(1)}%`),`rgb(${lyRgb(S,b).join()}) 100%`].join(',')})"></i><div class="lym">${L.marks.map((v,i)=>`<span style="inset-inline-start:${p(v)}%"${i?i===L.marks.length-1?' class="z"':'':' class="a"'}>${esc(String(L.mark(v)))}${i===L.marks.length-1&&L.unit?' '+esc(L.unit()):''}</span>`).join('')}</div>`}
   else if(rd.ly==='rain')h=`<i style="background:linear-gradient(${to},${RD_PAL.map(q=>`${q[1]} ${q[0]*100}%`).join(',')})"></i><div>${['rdL1','rdL2','rdL3','rdL4'].map(k=>`<span>${esc(t(k))}</span>`).join('')}</div>`;
   $('#rdLeg').innerHTML=h;$('#rdLeg').hidden=!h;$('#rdCr').textContent=t(L.cr||'rdCredit');$('#rdErr p').textContent=t(rd.ly==='rain'?'rdFail':'lyFail');$('#rdStage').setAttribute('aria-label',t('ly_'+rd.ly));
 }
@@ -2343,7 +2346,7 @@ async function lyLoad(first){
   if(run!==rd.run||!rdOpen())return;const cur=rd.fr[rd.i],at=rd.i===rd.now;let F=null;try{F=fill&&fill()}catch(e){}
   if(!F||!F.length&&!L.still){if(rd.fr.length)return rdNow();$('#rdBox').hidden=true;$('#rdErr').hidden=false;rd.ready=true;return rdPoint()}
   rd.fr=rd.all=F;rd.now=L.last?F.length-1:0;rd.ready=true;$('#rdErr').hidden=true;$('#rdBox').hidden=false;
-  let i=rd.now;if(cur&&!at){i=0;F.forEach((f,j)=>{if(Math.abs(f.t-cur.t)<Math.abs(F[i].t-cur.t))i=j})}
+  let i=rd.now;if(cur&&!at)i=lyNear(F,cur.t);else if(!cur&&F[0]&&F[0].k==='h')i=lyNear(F,rd.hr);
   if(F.length){rdSlider();rdShow(i)}rdPoint();rdNote();rdDraw();
 }
 const LY_ICO={
