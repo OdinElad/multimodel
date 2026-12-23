@@ -16,7 +16,8 @@ function lyRgb(S,v){
   if(v<=S[0][0])return lyHex(S[0][1]);const n=S.length-1;if(v>=S[n][0])return lyHex(S[n][1]);
   let i=0;while(v>S[i+1][0])i++;const a=lyHex(S[i][1]),b=lyHex(S[i+1][1]),q=(v-S[i][0])/(S[i+1][0]-S[i][0]);return a.map((x,k)=>Math.round(x+(b[k]-x)*q));
 }
-const lyInk=c=>.299*c[0]+.587*c[1]+.114*c[2]>125?'#0b1424':'#ffffff'; // dark or white text on that colour
+// Dark or white text, whichever is easier to read on that colour
+const lyInk=c=>{const f=x=>(x/=255)<=.03928?x/12.92:((x+.055)/1.055)**2.4;return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])>.195?'#0b1424':'#ffffff'};
 // Mean direction of several winds (degrees they blow from), weighted by their speed. null when they cancel out or there are none.
 function lyDir(D,V){let x=0,y=0,n=0;D.forEach((d,i)=>{if(d==null||V[i]==null)return;n++;x+=Math.sin(d*Math.PI/180)*V[i];y+=Math.cos(d*Math.PI/180)*V[i]});return n&&Math.hypot(x,y)>.05?(Math.atan2(x,y)*180/Math.PI+360)%360:null}
 // How close the models are on the temperature of one hour: the gap between the warmest and the coldest of all of them. null with fewer than 2 models.
