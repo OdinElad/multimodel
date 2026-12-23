@@ -28,7 +28,7 @@ ok(near(F.w + (F.e - F.w) * qf.x / 317, PH.lon, 1e-9) && near(F.n - (F.n - F.s) 
 const blob = []; for (let x = 45; x < 56; x++) for (let y = 45; y < 56; y++) blob.push([x, y]);
 ok(R.rdWetIn(px(100, 100, blob), 100, 100, 50, 50, 3.5) === true && R.rdWetIn(px(100, 100, blob), 100, 100, 70, 50, 3.5) === false && R.rdWetIn(px(100, 100, [[50, 50]]), 100, 100, 50, 50, 3.5) === false && R.rdWetIn(px(100, 100, []), 100, 100, 500, 50, 3.5) === null, 'wet inside the rain, dry next to it, one speck is not rain, outside the image is unknown');
 const fc = s => [...s].map((c, i) => ({ m: 8 + i * 10, wet: c === '1' })), say = (n, s) => JSON.stringify(R.rdOutlook(n, fc(s)));
-ok(say(false, '000000') === '["rdPtNo"]' && say(false, '001110') === '["rdPtIn",30]' && say(true, '111111') === '["rdPtNow"]' && say(true, '110000') === '["rdPtStop",30]', 'no rain, rain in 30 minutes, raining, stops in 30 minutes');
+ok(say(false, '000000') === '["rdPtNo",55]' && say(false, '001110') === '["rdPtIn",30]' && say(true, '111111') === '["rdPtNow"]' && say(true, '110000') === '["rdPtStop",30]', 'no rain, rain in 30 minutes, raining, stops in 30 minutes');
 ok(say(true, '100110') === '["rdPtStop",60]' && say(false, '1000') === '["rdPtIn",10]', 'a break in the rain is not the end of it; rain in the next frame');
 ok(say(false, '00') === 'null' && say(true, '00') === '["rdPtNow"]' && say(null, '000000') === 'null', 'a short forecast promises nothing, and no measurement says nothing');
 ok(R.radarHere({ lat: 32.47, lon: 34.97 }) && !R.radarHere({ lat: 48.85, lon: 2.35 }) && !R.radarHere(null), 'shown in Israel only');

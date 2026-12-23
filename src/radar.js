@@ -76,12 +76,12 @@ function rdWetAt(f,p){
     const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(I,-x0,-y0);return rdWetIn(g.getImageData(0,0,2*s+1,2*s+1).data,2*s+1,2*s+1,q.x-x0,q.y-y0,q.r);
   }catch(e){return null}
 }
-// The answer in one line: raining here now, about when it starts or stops, or no rain in the next hour.
+// The answer in one line: raining here now, about when it starts or stops, or no rain as far as the forecast goes (IMS publishes about 50 minutes ahead).
 // now: wet at the last measurement. next: [{m: minutes from now, wet}] of the forecast. Without a forecast of at least 40 minutes, only "now" is said.
 function rdOutlook(now,next){
   if(now==null)return null;const L=next.filter(x=>x.m>0&&x.wet!=null),far=L.length&&L[L.length-1].m>=40,r5=m=>Math.max(5,Math.round(m/5)*5);
   if(now){if(far&&!L[L.length-1].wet){let i=L.length-1;while(i>0&&!L[i-1].wet)i--;return ['rdPtStop',r5(L[i].m)]}return ['rdPtNow']}
-  const s=L.find(x=>x.wet);return s?['rdPtIn',r5(s.m)]:far?['rdPtNo']:null;
+  const s=L.find(x=>x.wet);return s?['rdPtIn',r5(s.m)]:far?['rdPtNo',Math.floor(L[L.length-1].m/5)*5]:null;
 }
 // Does the last measured image show any rain inside the visible square?
 function rdAnyRain(f,v){
@@ -102,7 +102,7 @@ function rdPoint(){
 }
 function rdImg(f){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),12000);i.onload=()=>{clearTimeout(tm);ok(i)};i.onerror=()=>{clearTimeout(tm);ok(null)};i.src=`${OBS_API}?radar_img=${encodeURIComponent(f)}`})}
 async function rdLoad(first){
-  const run=++rd.run,fail=()=>{if(run!==rd.run||!rdOpen())return;if(first||!rd.fr.length){$('#rdBox').hidden=true;$('#rdErr').hidden=false}};
+  const run=++rd.run,fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length){rdNote();rdPoint()}if(first||!rd.fr.length){$('#rdBox').hidden=true;$('#rdErr').hidden=false}};
   let j=null;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);const r=await fetch(OBS_API+'?radar=1',{signal:ac.signal,cache:'no-store'});clearTimeout(tm);j=r.ok?await r.json():null}catch(e){}
   if(run!==rd.run||!rdOpen())return;
   if(!j||!j.ok||!Array.isArray(j.frames)||!j.frames.some(f=>f.k==='m'))return fail();
@@ -136,7 +136,9 @@ function openRadar(){
   $('#rdPlay').onclick=()=>rdPlay(!rd.play);$('#rdPlay').setAttribute('aria-label',t('rdPlay'));$('#rdSl').oninput=e=>{rdPlay(false);rdShow(+e.target.value)};
   const zoom=d=>{rd.z=Math.max(0,Math.min(RD_SPAN.length-1,rd.z+d));$('#rdP').disabled=rd.z===0;$('#rdM').disabled=rd.z===RD_SPAN.length-1;rdDraw();rdNote()};
   $('#rdP').onclick=()=>zoom(-1);$('#rdM').onclick=()=>zoom(1);$('#rdAgain').onclick=()=>{$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdLoad(true)};
-  rdLoad(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen())return clearInterval(pl);if(!document.hidden&&rd.fr.length)rdLoad(false)},150000);
+  rdLoad(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen())return clearInterval(pl);if(!document.hidden&&rd.fr.length){rdNote();rdPoint();rdLoad(false)}},150000);
 }
+// Back from the background: the minutes in the text are old by now
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rdOpen()&&rd.fr.length){rdTxt();rdNote();rdPoint();rdLoad(false)}});
 function closeRadar(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);$('#ovR').classList.remove('show');lockBg()}
 if(typeof module!=='undefined'&&module.exports)module.exports={mercY,mercLat,rdView,rdX,rdY,rdStrips,rdRainIn,rdWetIn,rdPix,rdOutlook,radarHere,RD_BOX,RD_BASE,RD_SPAN};

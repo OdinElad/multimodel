@@ -147,7 +147,8 @@ function mm_median(array $v): float { return mm_percentile($v, 0.5); }
 
 /** Climate for a place around a date: samples of daily min/max, 2010-2024 (ERA5), +-7 days.
  *  One request per 0.25 degree cell brings all 15 years, and every day of the year is worked out and kept from it (these years never change),
- *  instead of 15 requests per cell every evening (2.7.0). Sent for the centre of the cell, never for one subscriber's own position. */
+ *  instead of 15 requests per cell every evening (2.7.0). Sent for the centre of the cell, never for one subscriber's own position.
+ *  Open-Meteo counts a long period as many calls, so one run asks for one new cell only; the others in that run use the 15 short requests, as before. */
 const MM_CLIM_FROM = '2009-12-25', MM_CLIM_TO = '2025-01-07';
 function mm_climate(float $lat, float $lon, string $date): ?array {
   $cLat = round($lat * 4) / 4 + 0.0; $cLon = round($lon * 4) / 4 + 0.0; // cell centre (ERA5 native resolution is 0.25)
@@ -155,14 +156,38 @@ function mm_climate(float $lat, float $lon, string $date): ?array {
   $f = mm_data_dir() . '/' . sha1($key) . '.json';
   $year = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
   if (!is_array($year) || count($year) !== 366) {
+    static $asked = 0; if ($asked++ > 0) return mm_climate_date($cLat, $cLon, $date);
     $j = mm_http_json('https://archive-api.open-meteo.com/v1/archive?latitude=' . $cLat . '&longitude=' . $cLon .
       '&start_date=' . MM_CLIM_FROM . '&end_date=' . MM_CLIM_TO . '&daily=temperature_2m_max,temperature_2m_min&models=era5&timezone=auto', 60);
     $year = $j ? mm_climate_year((array)($j['daily'] ?? [])) : null;
-    if (!$year) { mm_log("climate too few samples for $key"); return null; }
+    if (!$year) { mm_log("climate: no full history for $key, using the short requests"); return mm_climate_date($cLat, $cLon, $date); }
     $tmp = $f . '.' . getmypid(); if (@file_put_contents($tmp, json_encode($year)) !== false) @rename($tmp, $f);
   }
   $r = $year[$md] ?? null;
   return is_array($r) ? array_combine(['min_p02', 'min_mean', 'max_p98', 'max_mean', 'n'], $r) : null;
+}
+/** One date only: 15 short requests, kept for a few days. */
+function mm_climate_date(float $cLat, float $cLon, string $date): ?array {
+  $key = sprintf('clim2_%.2f_%.2f_%s', $cLat, $cLon, substr($date, 5, 5));
+  $f = mm_data_dir() . '/' . sha1($key) . '.json';
+  if (is_file($f) && time() - filemtime($f) < 8 * 86400) { $j = json_decode((string)file_get_contents($f), true); if ($j) return $j; }
+  $mins = []; $maxs = [];
+  [$y0, $m, $d] = array_map('intval', explode('-', $date));
+  for ($y = 2010; $y <= 2024; $y++) {
+    $dd = ($m === 2 && $d === 29 && !checkdate(2, 29, $y)) ? 28 : $d; // 29 February in a non-leap year: use 28 February
+    $c = mktime(12, 0, 0, $m, $dd, $y);
+    $s = date('Y-m-d', $c - 7 * 86400); $e = date('Y-m-d', $c + 7 * 86400);
+    $j = mm_http_json('https://archive-api.open-meteo.com/v1/archive?latitude=' . $cLat . '&longitude=' . $cLon .
+      "&start_date=$s&end_date=$e&daily=temperature_2m_max,temperature_2m_min&models=era5&timezone=auto");
+    if (!$j) continue;
+    foreach ((array)($j['daily']['temperature_2m_min'] ?? []) as $v) if (is_numeric($v)) $mins[] = (float)$v;
+    foreach ((array)($j['daily']['temperature_2m_max'] ?? []) as $v) if (is_numeric($v)) $maxs[] = (float)$v;
+  }
+  if (count($mins) < 100 || count($maxs) < 100) { mm_log("climate too few samples for $key"); return null; }
+  $r = ['min_p02' => mm_percentile($mins, 0.02), 'min_mean' => array_sum($mins) / count($mins),
+        'max_p98' => mm_percentile($maxs, 0.98), 'max_mean' => array_sum($maxs) / count($maxs), 'n' => count($mins)];
+  @file_put_contents($f, json_encode($r), LOCK_EX);
+  return $r;
 }
 /** Every day of the year from the daily values of all the years: 'MM-DD' => [min_p02, min_mean, max_p98, max_mean, n]. Null when a day has under 100 samples. */
 function mm_climate_year(array $d): ?array {

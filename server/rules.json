@@ -428,9 +428,8 @@
     "dry_dp_c": 8
   },
   "sea": {
-    "_about": "Sea conditions (Open-Meteo Marine API). Shown when the nearest sea point of the model is up to max_km away. Highest wave of the next hours: below calm_m calm, below low_m low, below mod_m moderate, else high (close to the WMO sea state scale).",
+    "_about": "Sea conditions (Open-Meteo Marine API). Shown when the nearest sea point of the model is up to max_km away. Highest wave named in the text: below calm_m calm, below low_m low, below mod_m moderate, else high (close to the WMO sea state scale).",
     "max_km": 30,
-    "hours": 12,
     "today_until_h": 18,
     "calm_m": 0.5,
     "low_m": 1.25,

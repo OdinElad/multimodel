@@ -26,5 +26,7 @@ ok(mm_climate(32.51,35.02,"2026-08-08")!==null,"another day and a neighbour in t
 ok(mm_climate(41.9,12.5,"2026-08-08")===null,"another cell while the archive is down: no climate, no crash");
 rename(getenv("MM_TEST_HTTP_DIR")."/gone",getenv("MM_TEST_HTTP_DIR")."/archive-api.open-meteo.com.json");
 ok(mm_climate(41.9,12.5,"2026-08-08")!==null,"and it is asked again the next time (a failure is not kept)");
+$F=fn($k)=>is_file(mm_data_dir()."/".sha1($k).".json");
+ok($F("climyear1_32.50_35.00")&&!$F("climyear1_42.00_12.50")&&$F("clim2_42.00_12.50_08-08"),"one long request in a run: the second new cell used the short ones");
 ok(mm_climate_year(["time"=>array_slice($D["time"],0,800),"temperature_2m_min"=>array_slice($D["temperature_2m_min"],0,800),"temperature_2m_max"=>array_slice($D["temperature_2m_max"],0,800)])===null,"a cut answer is refused");
 echo $bad?"SOME FAILED\n":"ALL OK\n";exit($bad);'

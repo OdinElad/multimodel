@@ -191,7 +191,9 @@ insight({id:'sea',icon:'🌊',label:'cq_sea',compute(P){
   const R=RULES.sea,S=state.sea,H=S&&S.hourly;if(!H||!H.time)return null;const i=H.time.indexOf(P.H.time[P.ni]);if(i<0)return null;
   const W=H.wave_height||[],w0=W[i],wt=(H.sea_surface_temperature||[])[i],mx=(a,b)=>{const v=W.slice(a,b).filter(x=>x!=null);return v.length?Math.max(...v):null};
   if(w0==null)return wt==null?null:{lvl:'hi',word:fT(wt),text:t('seaTemp',{v:_l(fT(wt))})};
-  const next=mx(i,i+R.hours),day=i-_hr(P,P.ni),td=_hr(P,P.ni)<R.today_until_h?mx(i,day+24):null,tm=mx(day+24+6,day+24+21),l=next<R.calm_m?0:next<R.low_m?1:next<R.mod_m?2:3;
+  const day=i-_hr(P,P.ni),td=_hr(P,P.ni)<R.today_until_h?mx(i,day+24):null,tm=mx(day+24+6,day+24+21);
+  // The word goes with the numbers in the text: today, and from the evening also tomorrow
+  const top=Math.max(w0,td??tm??0),l=top<R.calm_m?0:top<R.low_m?1:top<R.mod_m?2:3;
   const txt=[t('seaNow',{v:_l(fSea(w0))})];
   if(td!=null&&fSea(td)!==fSea(w0))txt.push(t('seaDay',{d:_dlab(0),v:_l(fSea(td))}));
   if(tm!=null)txt.push(t('seaDay',{d:_dlab(1),v:_l(fSea(tm))}));

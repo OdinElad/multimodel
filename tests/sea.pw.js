@@ -7,8 +7,9 @@ const M = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'ukmo_seamless', 'me
 eval(src.slice(src.indexOf('function fixture('), src.indexOf('function air(')));
 const FXO = fixture(true), FX = JSON.stringify(FXO), D0 = FXO.hourly.time[24].slice(0, 10); // the fixture starts yesterday
 let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) failed++; };
-// Three days from today: 0.4 m, rising to 0.9 m at 23:00 tonight, 1.6 m tomorrow at noon
-const sea = (o = {}) => { const time = [], w = [], s = []; for (let d = 0; d < 3; d++) for (let h = 0; h < 24; h++) { time.push(new Date(Date.parse(D0 + 'T00:00:00Z') + (d * 24 + h) * 36e5).toISOString().slice(0, 16)); w.push(o.land || o.noWaves ? null : d === 0 ? (h === 23 ? 0.9 : 0.4) : d === 1 ? (h === 12 ? 1.6 : 0.8) : 0.3); s.push(o.land ? null : 20.4) }
+// Three days from today: 0.4 m, 0.9 m two hours from now (today only), 1.6 m tomorrow at noon
+const NOWH = +new Date(Date.now() + (FXO.utc_offset_seconds || 7200) * 1000).toISOString().slice(11, 13);
+const sea = (o = {}) => { const time = [], w = [], s = []; for (let d = 0; d < 3; d++) for (let h = 0; h < 24; h++) { time.push(new Date(Date.parse(D0 + 'T00:00:00Z') + (d * 24 + h) * 36e5).toISOString().slice(0, 16)); w.push(o.land || o.noWaves ? null : d === 0 ? (h === NOWH + 2 ? 0.9 : 0.4) : d === 1 ? (h === 12 ? 1.6 : 0.8) : 0.3); s.push(o.land ? null : 20.4) }
   return JSON.stringify({ latitude: o.lat || 32.54, longitude: o.lon || 34.87, hourly: { time, wave_height: w, sea_surface_temperature: s } }) };
 (async () => {
   const srv = http.createServer((q, s) => {
@@ -38,12 +39,13 @@ const sea = (o = {}) => { const time = [], w = [], s = []; for (let d = 0; d < 3
   r = await run({});
   ok(r.calls.length === 1 && /latitude=32\.47&longitude=34\.97&/.test(r.calls[0]), 'asked once, with the rounded position');
   const h = await r.page.evaluate(() => +state.P.H.time[state.P.ni].slice(11, 13)); console.log('     hour in the fixture: ' + h + ' | ' + r.card.p + ' | ' + r.card.t);
-  ok(r.card.t.startsWith('גובה הגלים עכשיו 0.4 מ\'.') && r.card.t.includes('מחר עד 1.6 מ\'.') && r.card.t.includes('חום המים 20°.') && r.card.n, 'waves now, tomorrow, water, and the note with the credit');
+  ok(r.card.t.startsWith('גובה הגלים עכשיו 0.4 מ\'.') && r.card.t.includes('מחר עד 1.6 מ\'.') && r.card.t.includes('טמפרטורת המים 20°.') && r.card.n, 'waves now, tomorrow, water, and the note with the credit');
   ok(h < 18 ? r.card.t.includes('היום עד 0.9 מ\'.') : !r.card.t.includes('היום'), 'the rest of today, until 18:00');
+  ok(r.card.p === (h < 18 ? 'גלים נמוכים' : 'גלים בינוניים'), 'the word goes with the highest number in the text (' + r.card.p + ')');
   await r.page.locator('#qaCard').screenshot({ path: OUT + '/sea_he.png' }); ok(r.errors.length === 0, 'no errors' + r.errors.join(' | '));
   const lv = await r.page.evaluate(() => [0.3, 0.8, 2, 3].map(v => { state.sea.hourly.wave_height.fill(v); return insights(state.P).find(x => x.id === 'sea') }).map(x => x.lvl + ' ' + x.word + (x.text.match(/עד/g) || []).length)); ok(lv.join() === ['hi רגוע1', 'lt גלים נמוכים1', 'md גלים בינוניים1', 'lo גלים גבוהים1'].join(), 'four levels, and today is not repeated when it is the same (' + lv.join(', ') + ')'); await r.ctx.close();
   r = await run({ lang: 'en', units: 'imperial' }); ok(/^Waves are 1\.3 ft now\./.test(r.card.t) && r.card.t.includes('Water 69°.'), 'feet and Fahrenheit (' + r.card.t + ')'); await r.page.locator('#qaCard').screenshot({ path: OUT + '/sea_en.png' }); await r.ctx.close();
-  r = await run({ body: sea({ noWaves: true }) }); ok(r.card && r.card.p === '20°' && r.card.t === 'חום המים 20°.', 'Red Sea: water temperature only'); await r.ctx.close();
+  r = await run({ body: sea({ noWaves: true }) }); ok(r.card && r.card.p === '20°' && r.card.t === 'טמפרטורת המים 20°.', 'Red Sea: water temperature only'); await r.ctx.close();
   for (const [n, b] of [['inland, no values', sea({ land: true })], ['the sea point is 60 km away', sea({ lon: 34.33 })], ['the service is down', null]]) { r = await run({ body: b }); ok(!r.card && r.errors.length === 0 && !(await r.page.$('.qan')), n + ': no card, no note, no error'); await r.ctx.close(); }
   await br.close(); srv.close(); console.log(failed ? 'SOME FAILED' : 'ALL OK'); process.exit(failed ? 1 : 0);
 })();
