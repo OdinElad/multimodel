@@ -18,6 +18,10 @@ function http_get(string $u, array $h = [], int $t = 8): array {
     $m[] = ['time' => '2026-01-01 00:00:00', 'file' => '/etc/passwd']; $m[] = ['time' => '2026-01-01 00:00:00', 'file' => 'https://evil.example/IMSRadar4GIS_202601010000_0.png'];
     for ($i = 0; $i <= 6; $i++) { $d = (new DateTime('@' . ($b + $i * 600)))->setTimezone($tz); $f[] = ['time' => $d->format('Y-m-d H:i:s'), 'file' => '/sites/default/files/ims_data/map_images/model_maps/inca/INCA_RAIN-HYBRID_202601010000_' . $d->format('YmdHi') . '.png']; }
     return [200, json_encode(['data' => ['products' => ['IMSRadar' => $m, 'forecast' => $f]]]), '']; }
+  if (str_ends_with($u, '/he/regions')) { $o = []; for ($i = 1; $i <= 40; $i++) { $c = []; for ($k = 0; $k <= 200; $k++) $c[] = [31 + $i / 100 + min($k, 100) / 1000, 35 + max(0, $k - 100) / 1000]; $o[] = ['rid' => sprintf('r_%d', $i), 'name' => "R$i", 'lat' => 31, 'lon' => 35, 'polygons' => json_encode($i % 2 ? $c : [$c])]; } return [200, json_encode(['data' => $o]), '']; }
+  if (str_ends_with($u, '/he/warnings')) { if (getenv('ODD')) return [200, '{"data":{"other":1}}', '']; $z = fn($h) => (new DateTime(sprintf("%+d hours", $h), new DateTimeZone('Asia/Jerusalem')))->format('Y-m-d H:i:s'); $w = fn($id, $ty, $s, $a, $b, $g) => ['wid' => $id, 'warning_type_id' => $ty, 'severity_id' => $s, 'groups' => $g, 'regions' => ['1', 2], 'valid_from' => $z($a), 'valid_to' => $z($b), 'full_he' => "טקסט\n $id", 'full_en' => "<b>text</b> $id"];
+    return [200, json_encode(['data' => ['warnings_metadata' => ['warning_severity' => ['2' => ['severity_name' => 'אזהרה צהובה'], '4' => ['severity_name' => 'התרעה מוקדמת כתומה'], '6' => ['severity_name' => 'אזהרה אדומה'], '9' => ['severity_name' => 'ירוק']]],
+      'full_warnings_data' => ['x' => ['2026' => [$w(1, 5, 2, -1, 5, ['18']), $w(2, '11', '6', 1, 9, [18, 3]), $w(3, 2, 4, -2, 3, ['18']), $w(4, 2, 4, -9, -1, ['18']), $w(5, 2, 4, -1, 3, ['7']), $w(6, 99, 4, -1, 3, ['18']), $w(7, 2, 9, -1, 3, ['18'])]], 'y' => [$w(1, 5, 2, -1, 5, ['18'])]]]]), '']; }
   if (str_contains($u, 'IMSRadar4GIS_')) return [200, PNG, ''];
   if (str_contains($u, 'INCA_')) return [200, '<html>error</html>', ''];
   if (str_contains($u, 'metar?format=json&bbox')) return [200, json_encode([['lat' => 48.7, 'lon' => 2.4, 'temp' => 9, 'obsTime' => time() - 600, 'name' => 'Orly', 'icaoId' => 'LFPO', 'elev' => 89, 'raw' => 'x']]), ''];
@@ -57,6 +61,17 @@ touch -d '30 minutes ago' "$ROOT/multimodel-cache/$K.json"
 check "radar: source down for long, not available" "$(DOWN=1 ask 'radar=1' | j '$j["error"]')" no_radar
 check "radar: interruption is logged" "$(grep -c RADAR "$ROOT/multimodel-cache/monitor.log" | awk '{print ($1>0)?"y":"n"}')" y
 
+W1=$(ask 'warn=1'); ask 'warn=1' >/dev/null
+check "warnings: in force or ahead, for the public, known types; the strongest first, each once" "$(echo "$W1" | j 'implode(",",array_map(fn($w)=>$w["y"]."/".$w["l"],$j["warn"]))')" "11/3,2/2,5/1"
+check "warnings: times, regions and plain text" "$(echo "$W1" | j '(abs($j["warn"][1]["b"]-time()-10800)<60?"y":"n").implode("",$j["warn"][1]["r"]).$j["warn"][1]["he"]."|".$j["warn"][1]["en"]')" "y12טקסט 3|text 3"
+check "warnings: one request for everyone in 5 minutes" "$(grep -c '/he/warnings' "$CALLS")" 1
+R1=$(ask 'warn_regions=1'); ask 'warn_regions=1' >/dev/null
+check "warning regions: all of them, borders thinned to their corners, one request" "$(echo "$R1" | j 'count($j["r"])."/".count($j["r"]["1"][0])."/".count($j["r"]["2"][0])')/$(grep -c '/he/regions' "$CALLS")" "40/6/6/1"
+KW=$(php -r 'echo sha1("warn_list");'); touch -d '1 hour ago' "$ROOT/multimodel-cache/$KW.json"
+check "warnings: source down, the last list serves, with its own time" "$(DOWN=1 ask 'warn=1' | j 'count($j["warn"])."/".(($j["now"]-$j["t"])>3500?"old":"new")')" "3/old"
+rm -f "$ROOT/multimodel-cache/$(php -r 'echo sha1("warn_list_fail");').json"; touch -d '4 hours ago' "$ROOT/multimodel-cache/$KW.json"
+check "warnings: an answer in another form is not 'no warnings'" "$(ODD=1 ask 'warn=1' | j '$j["error"]')" no_warnings
+
 : > "$CALLS"; A=$(ask 'lat=48.85&lon=2.35'); B=$(ask 'lat=48.80&lon=2.40')
 check "METAR: two people in one square, one request" "$(grep -c 'metar?' "$CALLS")$(echo "$A$B" | grep -o '"icao":"LFPO"' | wc -l | tr -d ' ')" "14"
 
@@ -74,5 +89,5 @@ cat > ttl.php <<'T'
 echo implode(",", [mm_ttl($s, 1800, $d("12:00")), mm_ttl($s, 1800, $d("21:45")), mm_ttl($s, 7200, $d("20:00")), mm_ttl($s, 7200, $d("21:30")), mm_ttl(["qf" => 5, "qt" => 5], 7200, $d("21:30")), mm_ttl(["qf" => 20, "qt" => 7], 7200, $d("20:00")), mm_ttl(["qf" => 0, "qt" => 6], 7200, $d("23:00")), mm_fmt_temp(-3, false) === "\u{2066}-3°C\u{2069}" ? "iso" : "no"]);
 T
 check "late delivery stops at the start of the quiet hours" "$($P ttl.php)" "1800,900,7200,1800,7200,7200,3600,iso"
-check "no php warnings" "$(echo "$L$A$V" | grep -ci 'warning\|fatal\|deprecated')" 0
+check "no php warnings" "$(echo "$L$A$V$W1$R1" | grep -ci 'warning\|fatal\|deprecated')" 0
 exit $fail

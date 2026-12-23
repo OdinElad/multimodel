@@ -20,7 +20,7 @@ const lyInk=c=>.299*c[0]+.587*c[1]+.114*c[2]>125?'#0b1424':'#ffffff'; // dark or
 // Mean direction of several winds (degrees they blow from), weighted by their speed. null when they cancel out or there are none.
 function lyDir(D,V){let x=0,y=0,n=0;D.forEach((d,i)=>{if(d==null||V[i]==null)return;n++;x+=Math.sin(d*Math.PI/180)*V[i];y+=Math.cos(d*Math.PI/180)*V[i]});return n&&Math.hypot(x,y)>.05?(Math.atan2(x,y)*180/Math.PI+360)%360:null}
 // How close the models are on the temperature of one hour: the gap between the warmest and the coldest of all of them. null with fewer than 2 models.
-function lyAgree(vals){const v=vals.filter(x=>x!=null&&Number.isFinite(x));if(v.length<2)return null;const a=Math.min(...v),b=Math.max(...v),d=b-a;return {a,b,k:d<=2?'hi':d<=4?'md':'lo'}}
+function lyAgree(vals){const v=vals.filter(x=>x!=null&&Number.isFinite(x));if(v.length<2)return null;const a=Math.min(...v),b=Math.max(...v),d=b-a;return {a,b,k:d<=2.5?'hi':d<=5?'md':'lo'}}
 
 // ----- A smooth field of colour between the points -----
 // Weights of the nearest points for every cell of a grid over the map, worked out once for a list of points: near a point its own value wins,
@@ -32,7 +32,7 @@ function lyGrid(P,near,far){
     const lo=B.w+(x+.5)*(B.e-B.w)/W,D=P.map((p,i)=>[((p[0]-la)*111.2)**2+((p[1]-lo)*111.2*cs)**2,i]).sort((a,b)=>a[0]-b[0]),c=y*W+x;let s=0;
     for(let k=0;k<K;k++){const w=1/(D[k][0]+150);idx[c*K+k]=D[k][1];wt[c*K+k]=w;s+=w}for(let k=0;k<K;k++)wt[c*K+k]/=s;
     al[c]=Math.max(0,Math.min(1,(far-Math.sqrt(D[0][0]))/(far-near)))}}
-  return {W,H,K,idx,wt,al};
+  return {W,H,K,idx,wt,al,yn,ys};
 }
 // The field of one hour as pixels. val(i): the value at point i, or null when it is missing.
 function lyField(G,val,S,out,n){
@@ -40,10 +40,13 @@ function lyField(G,val,S,out,n){
   for(let c=0;c<G.W*G.H;c++){let s=0,w=0;if(G.al[c]>0)for(let k=0;k<G.K;k++){const v=V[G.idx[c*G.K+k]];if(v!=null){s+=v*G.wt[c*G.K+k];w+=G.wt[c*G.K+k]}}
     if(!w){out[c*4+3]=0;continue}const q=lyRgb(S,s/w);out[c*4]=q[0];out[c*4+1]=q[1];out[c*4+2]=q[2];out[c*4+3]=Math.round(G.al[c]*255)}
 }
+// The Sea of Galilee and the Dead Sea have no wave data: the colour of the sea stops at the coast
+function lyNoLakes(G){const B=RD_BOX.map;for(let y=0;y<G.H;y++){const la=mercLat(G.yn-(y+.5)*(G.yn-G.ys)/G.H);if(la>33.15||la<30)continue;for(let x=0;x<G.W;x++)if(B.w+(x+.5)*(B.e-B.w)/G.W>35.2)G.al[y*G.W+x]=0}}
 const lyGrids={};let lyPad=null;
 // Paints the field on a canvas in the map's place, on land only or on water only
 function lyWash(g,id,P,val,al,water){
-  if(!rdMap.land)return;const G=lyGrids[id]||(lyGrids[id]=lyGrid(P,water?35:28,water?110:70)),[W,H]=rdSize(),v=rd.v,B=RD_BOX.map;
+  if(!rdMap.land)return;let G=lyGrids[id];if(!G){G=lyGrids[id]=lyGrid(P,water?35:28,water?110:70);if(water)lyNoLakes(G)}
+  const [W,H]=rdSize(),v=rd.v,B=RD_BOX.map;
   const c=lyPad||(lyPad=document.createElement('canvas'));c.width=G.W;c.height=G.H;const d=new ImageData(G.W,G.H);lyField(G,val,LY_COL[id],d.data,P.length);c.getContext('2d').putImageData(d,0,0);
   const x=rdX(v,B.w,W),y=rdY(v,B.n,H),w=(B.e-B.w)*v.k,h=rdY(v,B.s,H)-y;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.globalAlpha=al;g.drawImage(c,x,y,w,h);g.globalAlpha=1;
   g.globalCompositeOperation=water?'destination-out':'destination-in';g.drawImage(rdMap.land,x,y,w,h);g.globalCompositeOperation='source-over';
@@ -88,7 +91,7 @@ const LY={
     val:i=>{const v=lyN((rd.d[i]||[[]])[0],lyJ());return v.length?med(v):null},
     wash(g){lyWash(g,'wind',RD_CITY,this.val,.34)},
     pill(i){const v=this.val(i),j=lyJ();if(v==null)return null;const d=rd.d[i];return {txt:String(Math.round(cW(v))),col:lyRgb(LY_COL.wind,v),line:true,dir:lyDir(d[2].map(a=>a[j]),d[0].map(a=>a[j]))}},
-    say(){const i=lyMe(),v=this.val(i);if(v==null)return '';const g=lyN(rd.d[i][1],lyJ());return g.length?t('lyW',{v:fW(v),g:fW(med(g))}):t('lyW1',{v:fW(v)})},
+    say(){const i=lyMe(),v=this.val(i);if(v==null)return '';const g=lyN(rd.d[i][1],lyJ());return g.length?t('lyW',{v:fW(v),g:String(Math.round(cW(med(g))))}):t('lyW1',{v:fW(v)})},
     marks:[0,20,40,60,80],mark:v=>Math.round(cW(v)),unit:()=>wU(),cr:'lyCr'},
   agree:{kind:'temp',num:true,async load(){const m=await lyFetch('temp');
       return ()=>{rd.d=m.P.map(h=>lySer(h,'temperature_2m',MODELS.map(x=>x.id)));return lyHours(m.T,lyNowS(),j=>rd.d.some(a=>lyN(a,j).length>1))}},
@@ -101,9 +104,27 @@ const LY={
     val:i=>{const v=((rd.d[i]||{}).wave_height||[])[lyJ()];return v==null?null:v},
     wash(g){lyWash(g,'sea',LY_SEA,this.val,.42,true)},
     pts:()=>LY_SEA.map((p,i)=>[p[0],p[1],p[2]<0?0:RD_CITY[p[2]][2],i,p[2]]).filter(p=>p[4]>=0),
-    pill(i){const v=this.val(i);if(v==null)return null;const d=((rd.d[i]||{}).wave_direction||[])[lyJ()];return {txt:fSea(v),col:lyRgb(LY_COL.sea,v),dir:d==null?null:d}},
+    pill(i){const v=this.val(i);if(v==null)return null;const d=((rd.d[i]||{}).wave_direction||[])[lyJ()];return {txt:String(U.imp?r1(v*3.28084):r1(v)),col:lyRgb(LY_COL.sea,v),dir:d==null?null:d}},
     say(){let b=-1,bd=1e9;LY_SEA.forEach((p,i)=>{if(p[2]<0||this.val(i)==null)return;const d=km(rd.p.lat,rd.p.lon,p[0],p[1]);if(d<bd){bd=d;b=i}});return b<0?'':t('lyS',{c:lyName(RD_CITY[LY_SEA[b][2]]),v:fSea(this.val(b))})},
-    note:()=>t('seaNote'),marks:[0,1,2,3,4,5],mark:v=>U.imp?Math.round(v*3.28084):v,unit:()=>U.imp?'ft':t('mU'),cr:'lyCrS'}
+    note:()=>t('seaNote'),marks:[0,1,2,3,4,5],mark:v=>U.imp?Math.round(v*3.28084):v,unit:()=>U.imp?'ft':t('mU'),cr:'lyCrS'},
+  // Official warnings: no time bar, a list instead. rd.d = {w: warnings, t: when the list was read, id: region of the person's place}
+  warn:{still:true,async load(){const m=await lyWarnings(true);return ()=>{rd.d={w:m.w,t:m.t,id:lyRegion(rd.p.lat,rd.p.lon)};lyFrame();return []}},
+    wash(g){lyRegions(g)},
+    mine:()=>rd.d&&rd.d.id?rd.d.w.filter(x=>x.r.includes(rd.d.id)):[],
+    say(){if(!rd.d)return '';const w=this.mine()[0];return w?t('lyWHere',{l:t('lyW'+w.l+'n'),x:t('wt'+w.y),t:lyWhen(w)}):t(rd.d.w.length?'lyWNo':'lyWNone')},
+    wet(){return !!this.mine().length},
+    note:()=>rd.d?t('lyWAt',{t:lyClock(rd.d.t)}):'',cr:'lyCrW',
+    legend:()=>rd.d&&rd.d.w.length?`<div class="lyw">${rd.d.w.map(w=>`<details><summary><i class="w${w.l}"></i><b>${esc(t('wt'+w.y))}</b><span>${esc(lyWhen(w))}</span></summary><p dir="auto">${esc(LANG==='he'?w.he||w.en:w.en||w.he)}</p></details>`).join('')}</div>`:''},
+  // Clouds from the satellite: the infrared picture, so it works at night. Grey is turned into white with see-through where the sky is clear.
+  sat:{img:true,last:true,async load(first,live,put){const end=await lySatTime('ir105_hrfi'),T=[];for(let i=0;i<10;i++)T.push(end-i*1200);await lyShots('s','ir105_hrfi',T,620,'image/jpeg',f=>{f.c=lyCloud(f.img);f.img=true},live,put);return ()=>lyHave(T,'s')},
+    say:()=>t('lySat'),note:()=>lyLate(60)||t('lySatNote'),cr:'lyCrE',legend:()=>`<i class="lysat"></i><div class="lym"><span class="a">${esc(t('lySat0'))}</span><span class="z">${esc(t('lySat1'))}</span></div>`},
+  // Lightning from the satellite: every picture holds the flashes of 5 minutes, and a frame shows those of the last half hour, the newest brightest
+  lit:{img:true,last:true,async load(first,live,put){const end=await lySatTime('li_afa'),T=[];for(let i=0;i<18;i++)T.push(end-i*300);await lyShots('z','li_afa',T,413,'image/png',f=>{f.m=lyFlash(f.img);f.img=true},live,null);
+      return ()=>{const L=lyHave(T,'z');if(!L.length||L[L.length-1].t!==end)throw new Error('newest picture missing');L.forEach(f=>{if(!f.c)f.c=lyBolts(L.filter(q=>q.t<=f.t&&q.t>f.t-1800),f.t)});return L.filter(f=>f.t>end-3600)}},
+    near(){const f=rd.fr[rd.now];if(!f)return null;let b=1e9;for(const q of lyMem.lit||[])if(q.t<=f.t&&q.t>f.t-1800)for(const p of q.m.p){const d=km(rd.p.lat,rd.p.lon,p[0],p[1]);if(d<b)b=d}return b},
+    say(){const d=this.near();return d==null?'':d<10?t('lyLitIn'):d<=100?t('lyLitAt',{k:fDist(Math.round(d/5)*5)}):t('lyLitNo',{k:U.imp?'60 mi':'100 '+t('km')})},
+    wet(){const d=this.near();return d!=null&&d<=100},note:()=>(lyLate(40)?lyLate(40)+' ':'')+t('lyLitNote'),cr:'lyCrE',
+    legend:()=>`<i class="lylit"></i><div class="lym"><span class="a">${esc(t('rdNow'))}</span><span class="z">${esc(t('rdAgo',{m:30}))}</span></div>`}
 };
 const lyNowS=()=>Date.now()/1000;
 const LY_AG={hi:['#5eead4','confHi'],md:['#fbbf24','confMd'],lo:['#f472b6','confLo']};
@@ -111,6 +132,66 @@ const LY_AG={hi:['#5eead4','confHi'],md:['#fbbf24','confMd'],lo:['#f472b6','conf
 const LY_SH={hi:'M7 0A7 7 0 1 1-7 0A7 7 0 1 1 7 0Z',md:'M-6-4Q-6-6-4-6H4Q6-6 6-4V4Q6 6 4 6H-4Q-6 6-6 4Z',lo:'M0-8L8 0L0 8L-8 0Z'},LY_IN={hi:'M-3.2 .2L-.9 2.6L3.3-2.3',md:'M-3.4 .8Q-1.7-1.9 0 0T3.4-.8',lo:'M0-3.6V.6M0 3.3V3.4'};
 const lyName=q=>q[Math.max(3,3+['he','en','ar','ru'].indexOf(LANG))+(['he','en','ar','ru'].includes(LANG)?0:1)];
 const lyNow=()=>LY[rd.ly]||LY.rain;
+
+// ----- Official warnings -----
+const LY_WCOL=[,'#facc15','#fb8c2a','#f43f5e'];
+let lyReg=null,lyRegP=null; // the regions, as a path and as rings: they hardly ever change
+const lyJson=async q=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);try{const r=await fetch(OBS_API+q,{signal:ac.signal});const j=r.ok?await r.json():null;if(!j||!j.ok)throw new Error('warnings');return j}finally{clearTimeout(tm)}};
+async function lyWarnings(regions){
+  const m=lyMem.warn,[w,r]=await Promise.all([m&&Date.now()-m.at<12e4?m:lyJson('?warn=1').then(j=>lyMem.warn={at:Date.now(),t:+j.t||0,w:(Array.isArray(j.warn)?j.warn:[]).filter(x=>x&&LY_WCOL[x.l]&&Array.isArray(x.r)&&S['wt'+x.y])}),lyReg||lyRegP||(lyRegP=lyJson('?warn_regions=1').then(j=>{
+    lyReg={};for(const id in j.r)lyReg[id]={R:j.r[id].map(f=>{const o=[];for(let i=0;i<f.length;i+=2)o.push([f[i]/j.q,f[i+1]/j.q]);return o})};return lyReg}).finally(()=>{lyRegP=null}))]);
+  return {...w,w:w.w.filter(x=>!x.b||x.b>lyNowS())};
+}
+const lyInRing=(la,lo,R)=>{let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const [yi,xi]=R[i],[yj,xj]=R[j];if(yi>la!==yj>la&&lo<(xj-xi)*(la-yi)/(yj-yi)+xi)c=!c}return c};
+// The region of a place: the one that holds it, or the nearest one within 12 km (a place on the coast can fall just outside). Sea regions are left out, as in the notifications.
+function lyRegion(la,lo){
+  let best=null,bd=144;const cs=Math.cos(la*Math.PI/180);for(const id in lyReg){if(['54','55','56'].includes(id))continue;for(const R of lyReg[id].R){if(lyInRing(la,lo,R))return id;for(const p of R){const d=((p[0]-la)*111.2)**2+((p[1]-lo)*111.2*cs)**2;if(d<bd){bd=d;best=id}}}}return best;
+}
+function lyRegions(g){
+  if(!lyReg||!rd.d)return;const [W,H]=rdSize(),top={};for(const w of rd.d.w)for(const id of w.r)top[id]=Math.max(top[id]||0,w.l);
+  const path=r=>r.path||(r.path=(()=>{const p=new Path2D();for(const R of r.R){R.forEach((q,i)=>i?p.lineTo(q[1],-mercY(q[0])):p.moveTo(q[1],-mercY(q[0])));p.closePath()}return p})());
+  for(const id in lyReg)rdLine(g,path(lyReg[id]),W,H,'rgba(190,214,240,.2)',1);
+  for(const l of [1,2,3])for(const id in lyReg){if(top[id]!==l)continue;const p=path(lyReg[id]),c=LY_WCOL[l],[r,q,b]=lyHex(c);rdLine(g,p,W,H,`rgba(${r},${q},${b},${[,.26,.34,.42][l]})`,0,true);if(l>1)lyHatch(g,p,W,H,c,l);rdLine(g,p,W,H,c,l===3?2.6:2)}
+}
+// Orange has thin lines and red has thick ones, so the levels are told apart without colour
+function lyHatch(g,p,W,H,c,l){const v=rd.v,q=g.q,k=v.k,s=(l===3?8:13);g.save();g.setTransform(q*k,0,0,q*k,q*(W/2-v.x*k),q*(H/2+v.y*k));g.clip(p);g.setTransform(q,0,0,q,0,0);g.strokeStyle=c;g.globalAlpha=l===3?.5:.32;g.lineWidth=l===3?2.4:1.2;g.beginPath();for(let x=-H;x<W;x+=s){g.moveTo(x,H);g.lineTo(x+H,0)}g.stroke();g.restore()}
+const lyClock=s=>fmtH(lyIso(s)),lyWhen=w=>{const f=s=>{const i=lyIso(s);return i.slice(0,10)===lyIso(lyNowS()).slice(0,10)?fmtH(i):lyDay(i)+' '+fmtH(i)};return w.a>lyNowS()?w.b?t('lyWFrom',{a:f(w.a),b:f(w.b)}):f(w.a):w.b?t('lyWTo',{t:f(w.b)}):''};
+// When the map opens: a mark on the button when there is a warning for the person's place
+async function lyPeek(){try{await lyWarnings();const id=lyRegion(rd.p.lat,rd.p.lon),l=Math.max(0,...lyMem.warn.w.filter(w=>w.r.includes(id)&&(!w.b||w.b>lyNowS())).map(w=>w.l)),b=$('#lyBar [data-ly=warn]');if(b&&l){b.classList.add('al');b.style.setProperty('--al',LY_WCOL[l]);b.setAttribute('aria-label',t('ly_warn')+', '+t('lyW'+l+'n'))}}catch(e){}}
+
+// ----- Pictures from the satellite -----
+// EUMETSAT's open map service (EUMETView), asked by the browser for the whole map, always the same area: nothing about the place of the person is sent.
+const LY_EUM='https://view.eumetsat.int/geoserver/';
+async function lySatTime(layer){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+  try{const r=await fetch(`${LY_EUM}mtg_fd/${layer}/wms?service=WMS&version=1.3.0&request=GetCapabilities`,{signal:ac.signal}),x=r.ok?await r.text():'',m=x.match(/<Dimension[^>]*name="time"[^>]*default="([^"]+)"/),s=m?Date.parse(m[1])/1000:NaN;if(!Number.isFinite(s))throw new Error('time');return s}finally{clearTimeout(tm)}
+}
+const lyHave=(T,k)=>(lyMem[k==='s'?'sat':'lit']||[]).filter(f=>f.img&&T.includes(f.t));
+// Loads the pictures of these times that are not here yet, the newest first and four at a time. make(f) turns a picture into what the map draws.
+async function lyShots(k,layer,T,w,fmt,make,live,put){
+  const id=k==='s'?'sat':'lit',B=RD_BOX.map,R=111319.4908,h=Math.round(w*(mercY(B.n)-mercY(B.s))/(B.e-B.w)),bb=[B.w,mercY(B.s),B.e,mercY(B.n)].map(x=>Math.round(x*R)).join(','),L=lyMem[id]=(lyMem[id]||[]).filter(f=>T.includes(f.t));
+  const todo=T.filter(t=>!L.some(f=>f.t===t));
+  const one=t=>new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),15000);i.onload=()=>{clearTimeout(tm);ok(i)};i.onerror=()=>{clearTimeout(tm);ok(null)};
+    i.src=`${LY_EUM}wms?service=WMS&version=1.3.0&request=GetMap&layers=mtg_fd:${layer}&styles=&crs=EPSG:3857&bbox=${bb}&width=${w}&height=${h}&format=${fmt}&transparent=${fmt==='image/png'}&time=${new Date(t*1000).toISOString().slice(0,19)}Z`});
+  await Promise.all([0,1,2,3].map(async()=>{let t;while(live()&&(t=todo.shift())!==undefined){const i=await one(t);if(!i||!live())continue;const f={k,t,img:i};try{make(f)}catch(e){continue}L.push(f);L.sort((a,b)=>a.t-b.t);if(put)put(()=>lyHave(T,k))}}));
+}
+const lyCorner=o=>({o,x0:RD_BOX.map.w,x1:RD_BOX.map.e,y0:mercY(RD_BOX.map.n),y1:mercY(RD_BOX.map.s)});
+// Infrared grey to cloud: warm ground (dark) is see-through, cold high cloud (bright) is white
+function lyCloudPx(d){for(let i=0;i<d.length;i+=4){const v=d[i],q=Math.max(0,Math.min(1,(v-72)/88)),a=q*q*(3-2*q);d[i]=200+55*a;d[i+1]=214+41*a;d[i+2]=234+21*a;d[i+3]=Math.round(a*242)}}
+function lyCloud(I){const w=I.naturalWidth,h=I.naturalHeight,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(I,0,0);const d=g.getImageData(0,0,w,h);lyCloudPx(d.data);g.putImageData(d,0,0);return lyCorner(o)}
+// The flashes of one picture: a mask to paint, and where they are (a point for every lit pixel, 2,000 at most)
+function lyFlash(I){
+  const w=I.naturalWidth,h=I.naturalHeight,B=RD_BOX.map,yn=mercY(B.n),ys=mercY(B.s),d=rdRead(I,0,0,w,h),p=[];
+  for(let y=0,i=3;y<h;y++)for(let x=0;x<w;x++,i+=4)if(d[i]>60&&p.length<2000)p.push([mercLat(yn-(yn-ys)*(y+.5)/h),B.w+(B.e-B.w)*(x+.5)/w,x,y]);
+  return {w,h,p};
+}
+const LY_AGE=[[600,'#fffbd6',1],[1200,'#fde047',.85],[1801,'#fb8c2a',.6]];
+function lyBolts(L,now){
+  if(!L.some(f=>f.m.p.length))return null;const o=document.createElement('canvas');o.width=L[0].m.w;o.height=L[0].m.h;const g=o.getContext('2d');
+  for(const f of [...L].sort((a,b)=>a.t-b.t)){const [,c,a]=LY_AGE.find(q=>now-f.t<q[0])||LY_AGE[2];g.fillStyle=g.shadowColor=c;g.shadowBlur=7;g.globalAlpha=a;for(const p of f.m.p)g.fillRect(p[2]-.5,p[3]-.5,2,2)}
+  return lyCorner(o);
+}
+const lyLate=m=>{const f=rd.fr[rd.now];return f&&(lyNowS()-f.t)/60>m?t('rdLate',{t:lyClock(f.t)}):''};
 
 // ----- Towns with a number -----
 // The number sits on the town itself and the name under it. The first that fits wins, so big towns come before small ones.
@@ -182,12 +263,15 @@ function lyFrame(){
 // Loads the layer that is open. The rain has its own way (radar.js).
 function rdGet(first){return rd.ly==='rain'?rdLoad(first):lyLoad(first)}
 async function lyLoad(first){
-  const run=++rd.run,L=lyNow();let fill=null;try{fill=await L.load(first,()=>run===rd.run&&rdOpen())}catch(e){}
-  if(run!==rd.run||!rdOpen())return;const cur=rd.fr[rd.i],at=rd.i===rd.now;let F=null;try{F=fill&&fill()}catch(e){}
-  if(!F||!F.length&&!L.still){if(rd.fr.length)return rdNow();$('#rdBox').hidden=true;$('#rdErr').hidden=false;rd.ready=true;return rdPoint()}
-  rd.fr=rd.all=F;rd.now=L.last?F.length-1:0;rd.ready=true;$('#rdErr').hidden=true;$('#rdBox').hidden=false;
-  let i=rd.now;if(cur&&!at)i=lyNear(F,cur.t);else if(!cur&&F[0]&&F[0].k==='h')i=lyNear(F,rd.hr);
-  if(F.length){rdSlider();rdShow(i)}rdPoint();rdNote();rdDraw();
+  const run=++rd.run,L=lyNow(),live=()=>run===rd.run&&rdOpen();let shown=false;
+  // Puts what there is so far on the bar and the map. The person stays on the hour or the picture they chose.
+  const put=fill=>{if(!live())return true;let F=null;try{F=fill()}catch(e){}if(!F||!F.length&&!L.still)return false;
+    const cur=rd.fr[rd.i],at=rd.i===rd.now;rd.fr=rd.all=F;rd.now=L.last?F.length-1:0;rd.ready=true;$('#rdErr').hidden=true;$('#rdBox').hidden=false;
+    let i=rd.now;if(cur&&!at)i=lyNear(F,cur.t);else if(!cur&&F[0]&&F[0].k==='h')i=lyNear(F,rd.hr);
+    if(F.length){rdSlider();rdShow(i)}rdPoint();rdNote();rdDraw();return shown=true};
+  let fill=null;try{fill=await L.load(first,live,put)}catch(e){}
+  if(!live()||fill&&put(fill)||shown)return;
+  if(rd.fr.length||L.still&&rd.d)return rdNow();$('#rdBox').hidden=true;$('#rdErr').hidden=false;rd.ready=true;rdPoint();rdNote();
 }
 const LY_ICO={
   rain:'<path d="M7 14.5a4 4 0 1 1 .6-7.9A5.2 5.2 0 0 1 17.5 8a3.4 3.4 0 0 1-.4 6.5"/><path d="M8.5 17.5l-1 2.5M12.5 15.5l-1.6 4M16 17.5l-1 2.5"/>',
@@ -199,4 +283,4 @@ const LY_ICO={
   sat:'<path d="M7 18a4 4 0 1 1 .6-7.9A5.2 5.2 0 0 1 17.5 11.5a3.4 3.4 0 0 1-.4 6.5z"/><path d="M12 5.5A4 4 0 0 1 19 7.5a2.8 2.8 0 0 1 1.8 3"/>',
   lit:'<path d="M13.5 3L6 13.5h5L10 21l8-11h-5.2z"/>'};
 const lyIco=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LY_ICO[k]}</svg>`;
-if(typeof module!=='undefined'&&module.exports)module.exports={LY_COL,LY_SEA,LY_IDS,lyRgb,lyInk,lyDir,lyAgree,lyGrid,lyField};
+if(typeof module!=='undefined'&&module.exports)module.exports={lyInRing,lyCloudPx,LY_COL,LY_SEA,LY_IDS,lyRgb,lyInk,lyDir,lyAgree,lyGrid,lyField};

@@ -17,7 +17,7 @@ const RD_COL=['#0165ef','#00c3c9','#00a09b','#008c4d','#00b02c','#01d31c','#12f2
 // Our colours for the same scale: [place on the scale 0 to 1, colour, alpha]. Blue to amber to magenta, so it can be read without telling red from green.
 const RD_PAL=[[0,'#3a7bbd',.42],[.1,'#4aa7e3',.6],[.23,'#64d4e6',.74],[.38,'#f2cf6b',.82],[.5,'#f29932',.86],[.64,'#e3563b',.9],[.77,'#c2277b',.93],[.9,'#e272ed',.96],[1,'#fcefff',.98]];
 // Where each kind of image lies: m (measured) is a web-mercator image, f (forecast) is a plain latitude and longitude grid, map is our base map (mercator)
-const RD_BOX={m:{s:29.387,n:34.627,w:31.976,e:37.653},f:{s:28.78,n:33.99,w:33.46,e:36.5},map:{s:27.9,n:34.8,w:31.8,e:38.5}};
+const RD_BOX={m:{s:29.387,n:34.627,w:31.976,e:37.653},f:{s:28.78,n:33.99,w:33.46,e:36.5},map:{s:27.9,n:34.8,w:31.8,e:38.5}};RD_BOX.s=RD_BOX.z=RD_BOX.map; // s, z: the pictures of the clouds and of the lightning cover the whole map
 const RD_K=190,RD_KMAX=720; // pixels to one degree of longitude: when the radar opens, and the closest
 const RD_LATE_MIN=30; // a normal image is up to about 15 minutes old
 const mercY=lat=>180/Math.PI*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
@@ -118,7 +118,7 @@ function rdBase(){
 }
 // The rain, and where there are no data at all (outside the images) the map is a little darker
 function rdRain(){
-  if(rd.ly!=='rain'){const g=rdCtx('#rdRain',2),L=lyNow();if(L.wash&&(rd.fr.length||L.still))L.wash(g);return}
+  if(rd.ly!=='rain'){const g=rdCtx('#rdRain',2),L=lyNow();if(L.wash&&(rd.fr.length||L.still))L.wash(g);if(!L.img)return}
   const g=rdCtx('#rdRain',2),[W,H]=rdSize(),v=rd.v,f=rd.fr[rd.i],from=rd.fade;if(!f)return;g.imageSmoothingQuality='high';
   const B=RD_BOX[f.k],bx=rdX(v,B.w,W),by=rdY(v,B.n,H),bw=(B.e-B.w)*v.k,bh=rdY(v,B.s,H)-by;
   g.beginPath();g.rect(0,0,W,H);g.rect(bx,by,bw,bh);g.fillStyle='rgba(4,9,18,.4)';g.fill('evenodd');
@@ -172,7 +172,7 @@ function rdHands(el){
 // ----- The time bar: even minutes along the bar, measured up to now, forecast after it -----
 const rdHour=t=>{const off=(state.data&&state.data.utc_offset_seconds)||7200;return fmtH(new Date((t+off)*1000).toISOString().slice(0,16))};
 // The span of the bar and where "now" stands on it: after the last measured image and before the first forecast. {a, b: seconds, now}
-function rdSpan(all,now){const m=all.filter(f=>f.k==='m').map(f=>f.t),f=all.filter(x=>x.k==='f').map(x=>x.t),last=Math.max(...m);return {a:Math.min(...m),b:Math.max(last,...f),now:f.length?Math.max(last,Math.min(now,Math.min(...f))):last}}
+function rdSpan(all,now){const m=all.filter(f=>f.k!=='f').map(f=>f.t),f=all.filter(x=>x.k==='f').map(x=>x.t),last=Math.max(...m);return {a:Math.min(...m),b:Math.max(last,...f),now:f.length?Math.max(last,Math.min(now,Math.min(...f))):last}}
 const rdPos=(s,t)=>s.b>s.a?(t-s.a)/(s.b-s.a)*100:0;
 function rdSlider(){
   const s=$('#rdSl'),n=rd.fr.length-1;s.max=Math.max(1,n);s.disabled=n<1;$('#rdTr').dir=document.documentElement.dir;if(rd.fr[0]&&rd.fr[0].k==='h')return lySlider();
@@ -250,10 +250,10 @@ function rdPoint(){
   e.textContent=wait?t('rdWait'):o?t(o[0],{m:o[1]}):f&&(now-f.t)/60>RD_LATE_MIN?'':t('rdNoFc');e.classList.toggle('wet',!wait&&!!o&&o[0]!=='rdPtNo');rdStay();
 }
 // Closed: the images, the painted rain and the canvases are let go (up to about 100 MB on a wide rain day)
-function rdFree(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);cancelAnimationFrame(rd.raf);cancelAnimationFrame(rd.gl);rd.fr=[];rd.all=[];rd.st={};rd.d=null;rdPad=null;rdMap.img=null;$('#rBody').innerHTML=''}
+function rdFree(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);cancelAnimationFrame(rd.raf);cancelAnimationFrame(rd.gl);rd.fr=[];rd.all=[];rd.st={};rd.d=null;delete lyMem.sat;delete lyMem.lit;rdPad=null;rdMap.img=null;$('#rBody').innerHTML=''}
 function rdImg(f){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),12000);i.onload=()=>{clearTimeout(tm);f.img=i;rdLayer(f);ok(f.img)};i.onerror=()=>{clearTimeout(tm);ok(null)};i.src=`${OBS_API}?radar_img=${encodeURIComponent(f.f)}`})}
 // Everything on the screen that depends on what time it is
-const rdNow=()=>{rdSlider();rdTxt();rdPoint();rdNote()};
+const rdNow=()=>{if(rd.fr.length){rdSlider();rdTxt()}rdPoint();rdNote()};
 async function rdLoad(first){
   const run=++rd.run,bad=()=>{$('#rdBox').hidden=true;$('#rdErr').hidden=false},fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length)rdNow();if(first||!rd.fr.length)bad()};
   let j=null;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);const r=await fetch(OBS_API+'?radar=1',{signal:ac.signal,cache:'no-store'});clearTimeout(tm);j=r.ok?await r.json():null}catch(e){}
@@ -292,7 +292,7 @@ function openRadar(){
       <div class="rdtl" id="rdTl"><input type="range" id="rdSl" min="0" max="1" step="1" value="0" aria-label="${esc(t('rdTime'))}"><div class="rdbub" id="rdBub" aria-hidden="true"><b id="rdClock">&nbsp;</b> <span id="rdAgo"></span></div><div class="rdtr" id="rdTr" aria-hidden="true"></div></div></div>
       <div class="rdl" id="rdLeg"></div></div>
     <p class="rda"><span id="rdCr"></span><br><span>${esc(t('rdMapCr'))}: <span dir="ltr">USGS, NOAA, GSHHG, Natural Earth</span></span></p></div></div>`;
-  $('#ovR').classList.add('show');lockBg();rdMapLoad();lyFrame();lyChips();if(rd.ly!=='rain')rdPoint();
+  $('#ovR').classList.add('show');lockBg();rdMapLoad();lyFrame();lyChips();if(rd.ly!=='rain')rdPoint();setTimeout(()=>{if(rdOpen())lyPeek()},1200);
   {const [W,H]=rdSize();rd.v=rdHome(rd.p,RD_K,W,H,...rdPads())}rdDraw();rdHands($('#rdStage'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(rdOpen())rdSoon()});
   $('#rdPlay').onclick=()=>rdPlay(!rd.play);rdPlay(false);$('#rdSl').oninput=e=>{rdPlay(false);rdShow(+e.target.value)};
   const tl=$('#rdTl');let dn=false;tl.onpointerdown=e=>{if(!rd.fr.length)return;dn=true;tl.classList.add('drag');try{tl.setPointerCapture(e.pointerId)}catch(x){}rdPlay(false);rdSeek(e);$('#rdSl').focus({preventScroll:true});e.preventDefault()};tl.onpointermove=e=>{if(dn)rdSeek(e)};tl.onpointerup=tl.onpointercancel=()=>{dn=false;tl.classList.remove('drag')};
