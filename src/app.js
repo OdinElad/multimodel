@@ -286,7 +286,7 @@ function render(){
 
   ${tiles(P,nowW)}
 
-  ${radarHere(state.place)?`<button class="card opener" id="openR"><span>🌧️ ${t('rdTitle')}<small>${t('rdSub')}</small></span><span class="chev">›</span></button>`:''}
+  ${radarHere(state.place)?`<button class="card opener" id="openR"><span>🗺️ ${t('lyMap')}<small>${t('lyMapSub')}</small></span><span class="chev">›</span></button>`:''}
 
   ${airCard()}
 
