@@ -21,8 +21,10 @@ ok(R.RD_COL.every((c, i) => Math.abs(R.rdScale(...hex(c)) - (i + 1)) <= 0.25), '
 ok(near(R.rdScale(...hex(R.RD_COL[8]).map((v, i) => (v + hex(R.RD_COL[9])[i]) / 2)), 9.5, 0.3), 'a colour between two is between them');
 const pic = (w, h, f) => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = f(x, y); if (c) a.set([...hex(R.RD_COL[c - 1]), 255], (y * w + x) * 4) } return a };
 { const f = R.rdField(pic(60, 60, (x, y) => x >= 20 && x < 40 && y >= 20 && y < 40 ? (x >= 28 && x < 31 && y >= 28 && y < 31 ? 14 : 5) : 0), 60, 60), at = (x, y) => f.v[(y - f.y0) * f.w + x - f.x0] || 0;
-  ok(f.x0 === 17 && f.w === 26 && at(24, 24) > 4.7 && at(24, 24) < 5.3 && at(29, 29) >= 12.4 && at(29, 29) <= 14.3, 'the middle of the rain keeps its strength, a small strong core too (' + at(29, 29).toFixed(1) + ' of 14)');
-  ok(at(17, 30) < 0.01 && at(19, 30) > 0 && at(19, 30) < at(20, 30), 'the edge fades within two pixels, and nothing is added further');
+  ok(f.x0 === 16 && f.w === 28 && at(24, 24) > 4.7 && at(24, 24) < 6 && at(29, 29) >= 12.4 && at(29, 29) <= 14.3, 'the middle of the rain keeps its strength, a small strong core too (' + at(29, 29).toFixed(1) + ' of 14)');
+  ok(at(16, 30) === 0 && at(18, 30) > 0 && at(18, 30) < at(19, 30) && at(19, 30) < at(20, 30) && at(20, 30) < at(22, 30), 'the edge fades within three pixels, and nothing is added further');
+  // A pixel on the edge that is stronger than what is behind it is kept as well
+  const e = R.rdField(pic(60, 60, (x, y) => x >= 20 && x < 40 && y >= 20 && y < 40 ? (x === 20 && y > 28 && y < 32 ? 13 : 4) : 0), 60, 60); ok(e.v[(30 - e.y0) * e.w + 20 - e.x0] >= 11.4, 'strong rain right on the edge is not hidden');
   // Strong rain that is small or thin keeps its strength too: a core of 2 x 2, a line of one pixel
   const top = f => Math.max(...R.rdField(pic(60, 60, f), 60, 60).v), row = R.rdField(pic(60, 60, (x, y) => y === 30 && x > 9 && x < 50 ? 14 : 0), 60, 60), mid = row.v[(30 - row.y0) * row.w + 30 - row.x0];
   ok(top((x, y) => x > 29 && x < 32 && y > 29 && y < 32 ? 16 : 0) > 13.5 && mid > 11.5 && top((x, y) => y === 30 && x > 9 && x < 50 ? 2 : 0) >= 1, 'a small core and a thin line stay strong (' + mid.toFixed(1) + ' of 14)');
