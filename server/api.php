@@ -511,6 +511,70 @@ function radar_image(string $f): ?string {
   return @rename($tmp, $p) ? $p : null;
 }
 
+// ---------- official warnings on the map (Israel, 2.9.0) ----------
+// Source: the warnings data of the Israel Meteorological Service, the same that alerts_lib.php reads for the notifications. The IMS terms allow
+// copying with a visible credit and the disclaimer (both are on the map screen). One request in 5 minutes for everyone; nothing about the user.
+// Shown: warnings for the general public (group 18), weather types only, yellow, orange and red, that have not ended yet.
+const WARN_TYPES = ['2', '5', '6', '7', '8', '9', '10', '11', '33', '53', '54']; // as MM_IMS_TYPES in alerts_lib.php
+/** Level of a warning: 1 yellow, 2 orange, 3 red, 0 none, null = cannot tell. The name that the source itself gives to the number decides; the numbers known for orange and red are the backup. */
+function warn_level(string $id, array $meta): ?int {
+  $e = $meta['warning_severity'][$id] ?? null; $n = '';
+  foreach (is_array($e) ? $e : ['name' => $e] as $k => $v) if (is_string($v) && str_contains((string)$k, 'name')) $n .= ' ' . mb_strtolower($v);
+  foreach ([3 => 'red|אדומה|אדום', 2 => 'orange|כתומה|כתום', 1 => 'yellow|צהובה|צהוב', 0 => 'green|ירוקה|ירוק|none|no'] as $l => $w) if (preg_match('/(?<!\p{L})(' . $w . ')(?!\p{L})/u', $n)) return $l;
+  return ['4' => 2, '5' => 2, '6' => 3, '7' => 3][$id] ?? null;
+}
+/** null = the answer is not in the expected form (never shown as "no warnings"). */
+function warn_parse(array $j, int $now): ?array {
+  $d = $j['data'] ?? null; if (!is_array($d) || !isset($d['full_warnings_data']) || !is_array($d['full_warnings_data'])) return null;
+  $all = []; $walk = function ($n) use (&$walk, &$all) { if (!is_array($n)) return;
+    if (isset($n['wid'], $n['warning_type_id'], $n['severity_id'])) { $all[(string)$n['wid']] = $n; return; } foreach ($n as $v) $walk($v); };
+  $walk($d['full_warnings_data']); $tz = new DateTimeZone('Asia/Jerusalem'); $out = [];
+  $ts = function ($v) use ($tz): int { try { return $v ? (new DateTime((string)$v, $tz))->getTimestamp() : 0; } catch (Throwable $e) { return 0; } };
+  foreach ($all as $w) {
+    if (!in_array('18', array_map('strval', (array)($w['groups'] ?? [])), true) || !in_array((string)$w['warning_type_id'], WARN_TYPES, true)) continue;
+    $l = warn_level((string)$w['severity_id'], (array)($d['warnings_metadata'] ?? [])); $b = $ts($w['valid_to'] ?? ''); if ($b && $b <= $now) continue;
+    if ($l === null) { log_issue('WARN', 'unknown severity ' . mb_substr((string)$w['severity_id'], 0, 10)); return null; } // a warning is never left out in silence
+    if (!$l) continue;
+    $txt = fn($k) => mb_substr(trim((string)preg_replace('/\s+/u', ' ', strip_tags((string)($w[$k] ?? '')))), 0, 600);
+    $out[] = ['y' => (string)$w['warning_type_id'], 'l' => $l, 'a' => $ts($w['valid_from'] ?? ''), 'b' => $b, 'r' => array_values(array_map('strval', (array)($w['regions'] ?? []))), 'he' => $txt('full_he'), 'en' => $txt('full_en')];
+  }
+  usort($out, fn($x, $y) => [$y['l'], $x['a']] <=> [$x['l'], $y['a']]);
+  return $out;
+}
+/** Points that can be left out of a border without moving it by more than $e degrees (Douglas and Peucker). */
+function thin(array $p, float $e): array {
+  $n = count($p); if ($n < 3) return $p; $keep = [0 => 1, $n - 1 => 1]; $st = [[0, $n - 1]];
+  while ($st) { [$a, $b] = array_pop($st); $m = 0; $at = 0; [$y0, $x0] = $p[$a]; [$y1, $x1] = $p[$b]; $L = hypot($y1 - $y0, $x1 - $x0);
+    for ($i = $a + 1; $i < $b; $i++) { $d = $L > 0 ? abs(($y1 - $y0) * ($x0 - $p[$i][1]) - ($y0 - $p[$i][0]) * ($x1 - $x0)) / $L : hypot($p[$i][0] - $y0, $p[$i][1] - $x0); if ($d > $m) { $m = $d; $at = $i; } }
+    if ($m > $e) { $keep[$at] = 1; $st[] = [$a, $at]; $st[] = [$at, $b]; } }
+  ksort($keep); return array_map(fn($i) => $p[$i], array_keys($keep));
+}
+/** The warning regions: {id: [[lat, lon, lat, lon ...] in thousandths of a degree, one list per ring]} */
+function warn_regions_parse(array $j): array {
+  $out = [];
+  foreach ((array)($j['data'] ?? []) as $r) {
+    if (!isset($r['rid'], $r['polygons'])) continue; $q = is_array($r['polygons']) ? $r['polygons'] : json_decode((string)$r['polygons'], true); if (!is_array($q) || !$q) continue;
+    if (is_numeric($q[0][0] ?? null)) $q = [$q]; $R = [];
+    foreach ($q as $ring) { if (!is_array($ring) || count($ring) < 3) continue; $f = []; foreach (thin(array_map(fn($x) => [(float)$x[0], (float)$x[1]], $ring), .003) as $x) { $f[] = (int)round($x[0] * 1000); $f[] = (int)round($x[1] * 1000); } $R[] = $f; }
+    if ($R) $out[substr((string)$r['rid'], 2)] = $R;
+  }
+  return $out;
+}
+/** From the cache (fresh for $ttl seconds), or from IMS; after a failure the last answer serves for up to $old seconds. null = not available. */
+function ims_cached(string $path, string $key, int $ttl, int $old, callable $parse): ?array {
+  $c = cache_get($key, $ttl); if ($c !== null) return $c;
+  // While someone else is asking the source, the last answer serves; only without one does this request wait
+  $lock = @fopen($GLOBALS['CACHE'] . "/$key.lock", 'c'); if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) { $c = cache_get($key, $old); if ($c !== null) return $c; flock($lock, LOCK_EX); }
+  $c = cache_get($key, $ttl); if ($c !== null) return $c;
+  if (cache_get($key . '_fail', 60) === null) {
+    [$code, $body, $err] = http_get(RADAR_BASE . '/he/' . $path, ['Accept: application/json'], 12);
+    $v = $code === 200 ? $parse((array)json_decode($body, true)) : null;
+    if ($v !== null) { cache_put($key, $v); return ['v' => $v]; }
+    log_issue('WARN', "$path failed: HTTP $code $err"); cache_put($key . '_fail', 1);
+  }
+  return cache_get($key, $old);
+}
+
 // ---------- main ----------
 // Without the private cache the 10 minute cache (which protects the IMS and NOAA rate limits) cannot work: refuse.
 if (!$CACHE_OK) out(['ok' => false, 'error' => 'storage'], 503);
@@ -523,6 +587,17 @@ if (isset($_GET['radar_img'])) {
   if (!$p) out(['ok' => false, 'error' => 'not_found'], 404);
   if (PHP_SAPI !== 'cli') { header('Content-Type: image/png'); header('Cache-Control: public, max-age=86400, immutable'); header('Content-Length: ' . filesize($p)); }
   readfile($p); exit;
+}
+if (isset($_GET['warn'])) { // t = when the list was read: the screen says it when the source stops answering
+  $f = $CACHE . '/' . sha1('warn_list') . '.json'; $c = ims_cached('warnings', 'warn_list', 300, 3 * 3600, fn($j) => warn_parse($j, time())); clearstatcache();
+  if ($c === null) out(['ok' => false, 'error' => 'no_warnings'], 503);
+  out(['ok' => true, 'now' => time(), 't' => (int)@filemtime($f), 'warn' => array_values(array_filter((array)$c['v'], fn($w) => !$w['b'] || $w['b'] > time()))]);
+}
+if (isset($_GET['warn_regions'])) {
+  $c = ims_cached('regions', 'warn_regions', 7 * 86400, 60 * 86400, fn($j) => count($r = warn_regions_parse($j)) >= 20 ? $r : null);
+  if ($c === null) out(['ok' => false, 'error' => 'no_regions'], 503);
+  if (PHP_SAPI !== 'cli') header('Cache-Control: public, max-age=86400');
+  out(['ok' => true, 'q' => 1000, 'r' => $c['v']]);
 }
 if (isset($_GET['verify'])) {
   [$src, $id] = array_pad(explode(':', strtoupper(substr((string)$_GET['verify'], 0, 16)), 2), 2, '');

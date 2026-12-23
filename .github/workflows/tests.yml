@@ -25,7 +25,7 @@ jobs:
           git show HEAD:index.html | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}//g' > /tmp/committed.html
           cmp /tmp/new.html /tmp/committed.html
       - name: Unit tests
-        run: for t in calc geo radar; do node tests/$t.test.js; done
+        run: for t in calc geo radar layers; do node tests/$t.test.js; done
       - name: Server tests
         run: |
           php -v | head -1

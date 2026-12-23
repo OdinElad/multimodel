@@ -412,10 +412,19 @@ table.stg th{font-size:12px;color:var(--txt)}
 @keyframes rdpulse{0%{transform:scale(.6);opacity:.9}80%,100%{transform:scale(1.6);opacity:0}}
 .rdme span{position:absolute;top:13px;left:0;transform:translateX(-50%);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;line-height:1.3;padding:3px 9px;border-radius:999px;background:rgba(13,24,43,.92);border:1px solid rgba(56,189,248,.65);box-shadow:0 2px 8px rgba(4,9,20,.55);color:#fff}
 .rdme span:empty{display:none}
+.rdme em{display:none}.rdme.num i{display:none}.rdme.num span{top:18px}
+.rdme.num em{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;height:29px;min-width:40px;justify-content:center;padding:0 9px;border-radius:15px;border:2px solid #fff;font-style:normal;font-size:16px;line-height:1;box-shadow:0 0 0 1px rgba(7,14,26,.8),0 0 14px rgba(56,189,248,.6)}.rdme em b{font-weight:800}.rdme em svg{width:15px;height:15px;flex:none}
 .rdtop{position:absolute;z-index:1;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;max-width:520px;margin:0 auto;border-radius:20px;padding:6px 14px 10px;padding-inline-end:8px}
-.rdh{display:flex;align-items:center;gap:8px;min-height:44px}.rdh b{font-size:16px;font-weight:700}
-.rdmode{font-size:11.5px;font-weight:600;line-height:1.2;padding:3px 9px;border-radius:999px;border:1px solid rgba(56,189,248,.5);background:rgba(14,165,233,.16);color:#a5e1fd}.rdmode:empty{display:none}
-.rdmode.fc{border:1px dashed var(--rdf);background:rgba(242,153,50,.16);color:#fcd38d}
+.lyh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+.rdh{display:flex;align-items:center;gap:6px;min-height:44px;margin-inline-start:-8px}
+.lybar{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:22px;-webkit-mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent);padding:0 8px}.lybar::-webkit-scrollbar{display:none}
+.lybar button{flex:none;height:44px;padding:0;border:0;background:none;color:#cbd8ea;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;display:flex;align-items:center;position:relative}
+.lybar button{gap:6px;padding:0 12px 0 11px;isolation:isolate}[dir=rtl] .lybar button{padding:0 11px 0 12px}
+.lybar button::before{content:"";position:absolute;inset:4px 0;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(148,179,214,.18);z-index:-1}
+.lybar svg{width:19px;height:19px;flex:none;color:#9fb4d0}
+.lybar button[aria-pressed=true]{color:#fff;font-weight:700}.lybar button[aria-pressed=true]::before{background:rgba(56,189,248,.24);border:1.5px solid var(--rda)}.lybar button[aria-pressed=true] svg{color:#7dd3fc}
+.lybar button:focus-visible{outline:0}.lybar button:focus-visible::before{outline:3px solid #fff;outline-offset:-1px}
+.lybar .al::after{content:"";position:absolute;top:5px;inset-inline-end:3px;width:9px;height:9px;border-radius:50%;background:var(--al,#f97316);border:2px solid #0b1424}
 .rdtop .x{margin-inline-start:auto;flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(148,179,214,.2);color:#f3f6fb;display:grid;place-items:center}
 .rdtop .x svg,.rdz svg{width:20px;height:20px}
 .rdpt{margin:0;font-size:15.5px;font-weight:600;line-height:1.35;display:flex;gap:9px;align-items:baseline}.rdpt:empty{display:none}
@@ -448,14 +457,27 @@ table.stg th{font-size:12px;color:var(--txt)}
 .rdtr em{width:2px;height:22px;border-radius:2px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.65)}
 .rdtr s{top:24px;text-decoration:none;font-size:11px;line-height:1;color:#bccbe0;white-space:nowrap}.rdtr s.n{color:#fff;font-weight:700}
 .rdtr .k{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--rda);box-shadow:0 2px 8px rgba(0,0,0,.55)}.rdtr .k.fc{border-color:var(--rdf)}
+.rdtr>.dy{background:repeating-linear-gradient(to right,rgba(242,169,68,.5) 0 5px,rgba(242,169,68,.22) 5px 8px);border-radius:6px}.rdtr>.nt{height:6px;background:#1c2a44}
+.rdtr>.onf.dy{height:6px;background:var(--rdf)!important;opacity:.95;inset-inline-start:0}
+.rdtr u.d{width:1.5px;height:14px;background:rgba(219,234,254,.65)}
+.rdc[hidden],.rdl[hidden]{display:none}
 .rdtl.drag .k{width:26px;height:26px}
-.rdl{margin-top:8px}.rdl i{display:block;height:6px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.rdl{margin-top:8px}.rdl>i{display:block;height:6px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .rdl div{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:11.5px;font-weight:500;line-height:1.3;margin-top:3px;color:#cfdbec}
 .rda{margin:7px 0 0;padding-top:6px;border-top:1px solid rgba(148,179,214,.14);font-size:10.5px;line-height:1.4;color:#a8b9d0;text-align:center}
 .rdp:focus-visible,.rdz button:focus-visible,.rdtop .x:focus-visible{outline:3px solid #fff;outline-offset:2px}.rdz div button:focus-visible{outline-offset:-3px}
 #rdSl:focus-visible~.rdtr .k{box-shadow:0 0 0 4px rgba(255,255,255,.55)}
 #rdBox[hidden],#rdErr[hidden],.rdn[hidden]{display:none}#rdBox[hidden]+.rda{border-top:0;margin-top:0;padding-top:0}
-@media (max-height:560px){.rdl{display:none}}
+.rdl .lym{display:block;position:relative;height:15px;font-variant-numeric:tabular-nums}.lym span{position:absolute;transform:translateX(-50%);white-space:nowrap}[dir=rtl] .lym span{transform:translateX(50%)}.lym .a,.lym .z{transform:none!important}.lym .a{inset-inline-start:0}.lym .z{inset-inline-start:auto!important;inset-inline-end:0}
+.rdl .lyag{display:flex;flex-wrap:wrap;justify-content:space-around;gap:4px 12px;margin:2px 0;font-size:12px}.lyag span{display:flex;align-items:center;gap:6px}.lyag svg{width:16px;height:16px;flex:none}
+.rdl .lysat{background:linear-gradient(to left,#fff,rgba(214,226,242,.55),rgba(214,226,242,.08))}[dir=ltr] .rdl .lysat{background:linear-gradient(to right,rgba(214,226,242,.08),rgba(214,226,242,.55),#fff)}[dir=rtl] .rdl .lysat{background:linear-gradient(to left,rgba(214,226,242,.08),rgba(214,226,242,.55),#fff)}
+.rdl .lylit{background:linear-gradient(to right,#fffbd6 0 33%,#fde047 33% 66%,#fb8c2a 66%)}[dir=rtl] .rdl .lylit{background:linear-gradient(to left,#fffbd6 0 33%,#fde047 33% 66%,#fb8c2a 66%)}
+.rdl .lyw{display:block;text-align:start;max-height:min(30vh,190px);overflow-y:auto;margin:0;font-size:14px}.lyw details+details{border-top:1px solid rgba(148,179,214,.16)}
+.lyw summary{list-style:none;display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}.lyw summary::-webkit-details-marker{display:none}.lyw summary span{margin-inline-start:auto;color:#bccbe0;font-size:12.5px;text-align:end}
+.lyw summary::after{content:"";flex:none;width:7px;height:7px;border-inline-end:2px solid #9fb4d0;border-bottom:2px solid #9fb4d0;transform:rotate(45deg);margin:0 3px 4px}[dir=rtl] .lyw summary::after{transform:rotate(-45deg)}
+.rdl .lyw i{flex:none;width:16px;height:16px;border-radius:5px;box-shadow:none}.rdl .w1{background:#facc15}.rdl .w2{background:repeating-linear-gradient(135deg,#fb8c2a 0 4px,#c2620f 4px 6px)}.rdl .w3{background:repeating-linear-gradient(135deg,#f43f5e 0 3px,#9f1239 3px 6px)}
+.lyw p{margin:0 0 10px;font-size:13.5px;line-height:1.5;font-weight:400;color:#dbe5f3;user-select:text;-webkit-user-select:text}
+@media (max-height:560px){.rdl:not(.keep){display:none}}
 @media (max-height:560px) and (min-width:600px){.rdfoot{flex-direction:row;align-items:flex-end;max-width:640px}.rdz{order:2;flex-direction:row}.rdpan{flex:1;min-width:0}}
 @media (prefers-reduced-motion:reduce){.rdme i::after{animation:none;opacity:.6}}
 .brand small{text-wrap:balance}
@@ -546,7 +568,7 @@ table.stg th{font-size:12px;color:var(--txt)}
 
   <div class="ov rdfull" id="ovR" role="dialog" aria-modal="true" aria-labelledby="rT">
     <div class="rdg rdtop" id="rdHead">
-      <div class="rdh"><b id="rT" data-i18n="rdTitle"></b><span class="rdmode" id="rdMode"></span><button class="x" id="closeR" data-ta="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+      <h2 class="lyh" id="rT" data-i18n="lyMap"></h2><div class="rdh"><div class="lybar" id="lyBar" role="group" data-ta="lyBar"></div><button class="x" id="closeR" data-ta="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
       <div id="rdMsg"></div>
     </div>
     <div id="rBody"></div>
@@ -1265,6 +1287,65 @@ rdPtNow:["יורד כאן גשם עכשיו.","It is raining here now.","تمط�
 rdPtIn:["גשם צפוי כאן בעוד כ-{m} דקות.","Rain is expected here in about {m} min.","يُتوقع المطر هنا بعد نحو {m} د.","Дождь здесь ожидается примерно через {m} мин.","此处预计约 {m} 分钟后下雨。","ここでは約{m}分後に雨が降る見込みです。","Pluie attendue ici dans environ {m} min.","Regen hier in etwa {m} Min. erwartet.","Se espera lluvia aquí en unos {m} min.","Pioggia prevista qui tra circa {m} min.","Prevê-se chuva aqui daqui a cerca de {m} min.","Regen hier verwacht over ongeveer {m} min.","Deszcz spodziewany tu za około {m} min.","Дощ тут очікується приблизно через {m} хв."],
 rdPtStop:["הגשם כאן צפוי להיפסק בעוד כ-{m} דקות.","The rain here should stop in about {m} min.","يُتوقع أن يتوقف المطر هنا بعد نحو {m} د.","Дождь здесь должен закончиться примерно через {m} мин.","此处的雨预计约 {m} 分钟后停止。","ここの雨は約{m}分後にやむ見込みです。","La pluie devrait cesser ici dans environ {m} min.","Der Regen hier hört voraussichtlich in etwa {m} Min. auf.","La lluvia aquí debería parar en unos {m} min.","Qui la pioggia dovrebbe cessare tra circa {m} min.","A chuva aqui deve parar daqui a cerca de {m} min.","De regen stopt hier naar verwachting over ongeveer {m} min.","Deszcz powinien tu ustać za około {m} min.","Дощ тут має припинитися приблизно через {m} хв."],
 rdPtNo:["לא צפוי גשם כאן ב-{m} הדקות הקרובות.","No rain is expected here in the next {m} min.","لا يُتوقع مطر هنا خلال {m} د القادمة.","В ближайшие {m} мин дождя здесь не ожидается.","未来 {m} 分钟此处预计无雨。","ここでは今後{m}分間、雨の予想はありません。","Pas de pluie attendue ici dans les {m} prochaines minutes.","In den nächsten {m} Min. wird hier kein Regen erwartet.","No se espera lluvia aquí en los próximos {m} min.","Nessuna pioggia prevista qui nei prossimi {m} min.","Não se prevê chuva aqui nos próximos {m} min.","De komende {m} min wordt hier geen regen verwacht.","W ciągu najbliższych {m} min nie przewiduje się tu deszczu.","У найближчі {m} хв дощу тут не очікується."],
+// Map layers (2.9.0)
+lyMap:["מפת מזג האוויר", "Weather map", "خريطة الطقس", "Карта погоды", "天气地图", "天気マップ", "Carte météo", "Wetterkarte", "Mapa del tiempo", "Mappa meteo", "Mapa do tempo", "Weerkaart", "Mapa pogody", "Карта погоди"],
+lyMapSub:["גשם, טמפרטורה, רוח, גלים ואזהרות", "Rain, temperature, wind, waves and warnings", "المطر والحرارة والرياح والأمواج والتحذيرات", "Дождь, температура, ветер, волны и предупреждения", "降雨、气温、风、海浪和预警", "雨、気温、風、波、警報", "Pluie, température, vent, vagues et alertes", "Regen, Temperatur, Wind, Wellen und Warnungen", "Lluvia, temperatura, viento, olas y avisos", "Pioggia, temperatura, vento, onde e allerte", "Chuva, temperatura, vento, ondas e avisos", "Regen, temperatuur, wind, golven en waarschuwingen", "Deszcz, temperatura, wiatr, fale i ostrzeżenia", "Дощ, температура, вітер, хвилі та попередження"],
+lyBar:["שכבות המפה", "Map layers", "طبقات الخريطة", "Слои карты", "地图图层", "地図のレイヤー", "Couches de la carte", "Kartenebenen", "Capas del mapa", "Livelli della mappa", "Camadas do mapa", "Kaartlagen", "Warstwy mapy", "Шари карти"],
+ly_rain:["גשם", "Rain", "المطر", "Дождь", "降雨", "雨", "Pluie", "Regen", "Lluvia", "Pioggia", "Chuva", "Regen", "Deszcz", "Дощ"],
+ly_temp:["טמפרטורה", "Temperature", "الحرارة", "Температура", "气温", "気温", "Température", "Temperatur", "Temperatura", "Temperatura", "Temperatura", "Temperatuur", "Temperatura", "Температура"],
+ly_wind:["רוח", "Wind", "الرياح", "Ветер", "风", "風", "Vent", "Wind", "Viento", "Vento", "Vento", "Wind", "Wiatr", "Вітер"],
+ly_agree:["הסכמה בין המודלים", "Model agreement", "توافق النماذج", "Согласие моделей", "模型一致性", "モデルの一致度", "Accord des modèles", "Modelle im Vergleich", "Acuerdo de modelos", "Accordo dei modelli", "Acordo dos modelos", "Modellen vergeleken", "Zgodność modeli", "Згода моделей"],
+ly_sea:["גלים", "Waves", "الأمواج", "Волны", "海浪", "波", "Vagues", "Wellen", "Olas", "Onde", "Ondas", "Golven", "Fale", "Хвилі"],
+ly_warn:["אזהרות", "Warnings", "التحذيرات", "Предупреждения", "预警", "警報", "Alertes", "Warnungen", "Avisos", "Allerte", "Avisos", "Waarschuwingen", "Ostrzeżenia", "Попередження"],
+ly_sat:["עננים", "Clouds", "الغيوم", "Облака", "云", "雲", "Nuages", "Wolken", "Nubes", "Nuvole", "Nuvens", "Wolken", "Chmury", "Хмари"],
+ly_lit:["ברקים", "Lightning", "البرق", "Молнии", "闪电", "雷", "Éclairs", "Blitze", "Rayos", "Fulmini", "Raios", "Bliksem", "Pioruny", "Блискавки"],
+lyT:["כאן {v}. המודלים: {a} עד {b}.", "Here: {v}. Models: {a} to {b}.", "هنا {v}. النماذج: من {a} إلى {b}.", "Здесь {v}. Модели: от {a} до {b}.", "此处 {v}。各模型：{a} 至 {b}。", "ここは{v}。モデル：{a}〜{b}。", "Ici : {v}. Modèles : {a} à {b}.", "Hier: {v}. Modelle: {a} bis {b}.", "Aquí: {v}. Modelos: de {a} a {b}.", "Qui: {v}. Modelli: da {a} a {b}.", "Aqui: {v}. Modelos: {a} a {b}.", "Hier: {v}. Modellen: {a} tot {b}.", "Tutaj: {v}. Modele: od {a} do {b}.", "Тут {v}. Моделі: від {a} до {b}."],
+lyT1:["כאן {v}.", "Here: {v}.", "هنا {v}.", "Здесь {v}.", "此处 {v}。", "ここは{v}。", "Ici : {v}.", "Hier: {v}.", "Aquí: {v}.", "Qui: {v}.", "Aqui: {v}.", "Hier: {v}.", "Tutaj: {v}.", "Тут {v}."],
+lyW:["הרוח כאן {v}, משבים עד {g}.", "Wind here: {v}, gusts up to {g}.", "الرياح هنا {v}، وهبّات حتى {g}.", "Ветер здесь {v}, порывы до {g}.", "此处风速 {v}，阵风可达 {g}。", "ここの風は{v}、突風は最大{g}。", "Vent ici : {v}, rafales jusqu'à {g}.", "Wind hier: {v}, Böen bis {g}.", "Viento aquí: {v}, rachas de hasta {g}.", "Vento qui: {v}, raffiche fino a {g}.", "Vento aqui: {v}, rajadas até {g}.", "Wind hier: {v}, windstoten tot {g}.", "Wiatr tutaj: {v}, porywy do {g}.", "Вітер тут {v}, пориви до {g}."],
+lyW1:["הרוח כאן {v}.", "Wind here: {v}.", "الرياح هنا {v}.", "Ветер здесь {v}.", "此处风速 {v}。", "ここの風は{v}。", "Vent ici : {v}.", "Wind hier: {v}.", "Viento aquí: {v}.", "Vento qui: {v}.", "Vento aqui: {v}.", "Wind hier: {v}.", "Wiatr tutaj: {v}.", "Вітер тут {v}."],
+lyANote:["המספר ליד כל עיר הוא הפער בין המודל החם למודל הקר.", "The number at each town is the gap between the warmest and the coldest model.", "الرقم عند كل مدينة هو الفارق بين أدفأ نموذج وأبرد نموذج.", "Число у города: разница между самой тёплой и самой холодной моделью.", "每个城市旁的数字是最暖与最冷模型之间的差值。", "各都市の数字は、最も高いモデルと最も低いモデルの差です。", "Le chiffre de chaque ville est l'écart entre le modèle le plus chaud et le plus froid.", "Die Zahl bei jeder Stadt ist der Abstand zwischen dem wärmsten und dem kältesten Modell.", "El número de cada ciudad es la diferencia entre el modelo más cálido y el más frío.", "Il numero di ogni città è lo scarto tra il modello più caldo e il più freddo.", "O número em cada cidade é a diferença entre o modelo mais quente e o mais frio.", "Het getal bij elke stad is het verschil tussen het warmste en het koudste model.", "Liczba przy mieście to różnica między najcieplejszym a najzimniejszym modelem.", "Число біля міста: різниця між найтеплішою та найхолоднішою моделлю."],
+lyS:["הגלים ליד {c}: {v}.", "Waves near {c}: {v}.", "الأمواج قرب {c}: {v}.", "Волны, {c}: {v}.", "{c}附近浪高：{v}。", "{c}付近の波：{v}。", "Vagues près de {c} : {v}.", "Wellen bei {c}: {v}.", "Olas cerca de {c}: {v}.", "Onde vicino a {c}: {v}.", "Ondas perto de {c}: {v}.", "Golven bij {c}: {v}.", "Fale, {c}: {v}.", "Хвилі, {c}: {v}."],
+lyLoad:["טוען...", "Loading...", "جارٍ التحميل...", "Загрузка...", "正在加载...", "読み込み中...", "Chargement...", "Wird geladen...", "Cargando...", "Caricamento...", "A carregar...", "Laden...", "Wczytywanie...", "Завантаження..."],
+lyFail:["השכבה הזו לא זמינה כרגע.", "This layer is not available right now.", "هذه الطبقة غير متاحة حاليًا.", "Этот слой сейчас недоступен.", "此图层暂时不可用。", "このレイヤーは現在利用できません。", "Cette couche n'est pas disponible pour l'instant.", "Diese Ebene ist gerade nicht verfügbar.", "Esta capa no está disponible ahora mismo.", "Questo livello non è disponibile al momento.", "Esta camada não está disponível de momento.", "Deze laag is nu niet beschikbaar.", "Ta warstwa jest teraz niedostępna.", "Цей шар зараз недоступний."],
+lyCr:["תחזית: חציון של כמה מודלים, דרך Open-Meteo.com (CC BY 4.0)", "Forecast: median of several models, from Open-Meteo.com (CC BY 4.0)", "التوقع: وسيط عدة نماذج، عبر Open-Meteo.com ‏(CC BY 4.0)", "Прогноз: медиана нескольких моделей, Open-Meteo.com (CC BY 4.0)", "预报：多个模型的中位数，来自 Open-Meteo.com（CC BY 4.0）", "予報：複数モデルの中央値、Open-Meteo.com（CC BY 4.0）", "Prévision : médiane de plusieurs modèles, Open-Meteo.com (CC BY 4.0)", "Vorhersage: Median mehrerer Modelle, Open-Meteo.com (CC BY 4.0)", "Previsión: mediana de varios modelos, Open-Meteo.com (CC BY 4.0)", "Previsione: mediana di più modelli, Open-Meteo.com (CC BY 4.0)", "Previsão: mediana de vários modelos, Open-Meteo.com (CC BY 4.0)", "Verwachting: mediaan van meerdere modellen, Open-Meteo.com (CC BY 4.0)", "Prognoza: mediana kilku modeli, Open-Meteo.com (CC BY 4.0)", "Прогноз: медіана кількох моделей, Open-Meteo.com (CC BY 4.0)"],
+lyCrA:["תחזית: כל חמשת המודלים, דרך Open-Meteo.com (CC BY 4.0)", "Forecast: all five models, from Open-Meteo.com (CC BY 4.0)", "التوقع: النماذج الخمسة كلها، عبر Open-Meteo.com ‏(CC BY 4.0)", "Прогноз: все пять моделей, Open-Meteo.com (CC BY 4.0)", "预报：全部五个模型，来自 Open-Meteo.com（CC BY 4.0）", "予報：5つのモデルすべて、Open-Meteo.com（CC BY 4.0）", "Prévision : les cinq modèles, Open-Meteo.com (CC BY 4.0)", "Vorhersage: alle fünf Modelle, Open-Meteo.com (CC BY 4.0)", "Previsión: los cinco modelos, Open-Meteo.com (CC BY 4.0)", "Previsione: tutti e cinque i modelli, Open-Meteo.com (CC BY 4.0)", "Previsão: os cinco modelos, Open-Meteo.com (CC BY 4.0)", "Verwachting: alle vijf modellen, Open-Meteo.com (CC BY 4.0)", "Prognoza: wszystkie pięć modeli, Open-Meteo.com (CC BY 4.0)", "Прогноз: усі п'ять моделей, Open-Meteo.com (CC BY 4.0)"],
+lyCrS:["גלים: Open-Meteo.com (CC BY 4.0)", "Waves: Open-Meteo.com (CC BY 4.0)", "الأمواج: Open-Meteo.com ‏(CC BY 4.0)", "Волны: Open-Meteo.com (CC BY 4.0)", "海浪：Open-Meteo.com（CC BY 4.0）", "波：Open-Meteo.com（CC BY 4.0）", "Vagues : Open-Meteo.com (CC BY 4.0)", "Wellen: Open-Meteo.com (CC BY 4.0)", "Olas: Open-Meteo.com (CC BY 4.0)", "Onde: Open-Meteo.com (CC BY 4.0)", "Ondas: Open-Meteo.com (CC BY 4.0)", "Golven: Open-Meteo.com (CC BY 4.0)", "Fale: Open-Meteo.com (CC BY 4.0)", "Хвилі: Open-Meteo.com (CC BY 4.0)"],
+lyWHere:["{l} כאן: {x}, {t}.", "{l} here: {x}, {t}.", "{l} هنا: {x}، {t}.", "{l} здесь: {x}, {t}.", "此处{l}：{x}，{t}。", "ここに{l}：{x}、{t}。", "{l} ici : {x}, {t}.", "{l} hier: {x}, {t}.", "{l} aquí: {x}, {t}.", "{l} qui: {x}, {t}.", "{l} aqui: {x}, {t}.", "{l} hier: {x}, {t}.", "{l} tutaj: {x}, {t}.", "{l} тут: {x}, {t}."],
+lyW1n:["אזהרה צהובה", "Yellow warning", "تحذير أصفر", "Жёлтое предупреждение", "黄色预警", "黄色警報", "Alerte jaune", "Gelbe Warnung", "Aviso amarillo", "Allerta gialla", "Aviso amarelo", "Code geel", "Ostrzeżenie żółte", "Жовте попередження"],
+lyW2n:["אזהרה כתומה", "Orange warning", "تحذير برتقالي", "Оранжевое предупреждение", "橙色预警", "オレンジ警報", "Alerte orange", "Orange Warnung", "Aviso naranja", "Allerta arancione", "Aviso laranja", "Code oranje", "Ostrzeżenie pomarańczowe", "Помаранчеве попередження"],
+lyW3n:["אזהרה אדומה", "Red warning", "تحذير أحمر", "Красное предупреждение", "红色预警", "赤色警報", "Alerte rouge", "Rote Warnung", "Aviso rojo", "Allerta rossa", "Aviso vermelho", "Code rood", "Ostrzeżenie czerwone", "Червоне попередження"],
+lyWNo:["אין כרגע אזהרות למקום הזה, רק לאזורים אחרים.", "No warnings for this place now, only for other areas.", "لا تحذيرات لهذا المكان الآن، فقط لمناطق أخرى.", "Для этого места предупреждений сейчас нет, только для других районов.", "此处目前没有预警，仅其他地区有。", "この場所への警報は現在なく、他の地域のみです。", "Pas d'alerte ici pour l'instant, seulement ailleurs.", "Derzeit keine Warnung für diesen Ort, nur für andere Gebiete.", "Ahora no hay avisos para este lugar, solo para otras zonas.", "Nessuna allerta per questo luogo ora, solo per altre zone.", "Sem avisos para este local agora, só para outras zonas.", "Nu geen waarschuwing voor deze plek, alleen voor andere gebieden.", "Brak ostrzeżeń dla tego miejsca, są tylko dla innych obszarów.", "Для цього місця попереджень зараз немає, лише для інших районів."],
+lyWNone:["אין כרגע אזהרות מזג אוויר בישראל.", "No weather warnings in Israel right now.", "لا تحذيرات جوية في إسرائيل حاليًا.", "Сейчас в Израиле нет погодных предупреждений.", "以色列目前没有天气预警。", "現在、イスラエルに気象警報はありません。", "Aucune alerte météo en Israël pour l'instant.", "Derzeit keine Wetterwarnungen in Israel.", "Ahora no hay avisos meteorológicos en Israel.", "Nessuna allerta meteo in Israele al momento.", "Sem avisos meteorológicos em Israel neste momento.", "Nu geen weerwaarschuwingen in Israël.", "Obecnie brak ostrzeżeń pogodowych w Izraelu.", "Зараз в Ізраїлі немає погодних попереджень."],
+lyWAt:["הרשימה נבדקה ב-{t}.", "List checked at {t}.", "جرى فحص القائمة الساعة {t}.", "Список проверен в {t}.", "列表检查时间：{t}。", "一覧の確認時刻：{t}。", "Liste vérifiée à {t}.", "Liste geprüft um {t}.", "Lista comprobada a las {t}.", "Elenco controllato alle {t}.", "Lista verificada às {t}.", "Lijst gecontroleerd om {t}.", "Lista sprawdzona o {t}.", "Список перевірено о {t}."],
+lyWTo:["עד {t}", "until {t}", "حتى {t}", "до {t}", "至 {t}", "{t}まで", "jusqu'à {t}", "bis {t}", "hasta {t}", "fino a {t}", "até {t}", "tot {t}", "do {t}", "до {t}"],
+lyWFrom:["{a} עד {b}", "from {a} until {b}", "من {a} حتى {b}", "с {a} до {b}", "{a} 至 {b}", "{a}から{b}まで", "de {a} à {b}", "von {a} bis {b}", "de {a} a {b}", "da {a} a {b}", "de {a} a {b}", "van {a} tot {b}", "od {a} do {b}", "з {a} до {b}"],
+lyCrW:["מקור: השירות המטאורולוגי, שאינו אחראי למידע ואינו צד לפרסומו.", "Source: Israel Meteorological Service, which is not responsible for this information and is not a party to its publication.", "المصدر: خدمة الأرصاد الجوية الإسرائيلية، وهي ليست مسؤولة عن هذه المعلومات وليست طرفًا في نشرها.", "Источник: Метеослужба Израиля, которая не отвечает за эти данные и не является стороной их публикации.", "来源：以色列气象局，其不对该信息负责，也不是发布方。", "出典：イスラエル気象局（本情報に責任を負わず、公開の当事者ではありません）。", "Source : Service météorologique israélien, qui n'est pas responsable de ces informations et n'est pas partie à leur publication.", "Quelle: Israelischer Wetterdienst, der für diese Angaben nicht verantwortlich und nicht an ihrer Veröffentlichung beteiligt ist.", "Fuente: Servicio Meteorológico de Israel, que no es responsable de esta información ni parte en su publicación.", "Fonte: Servizio meteorologico israeliano, che non è responsabile di queste informazioni e non è parte della loro pubblicazione.", "Fonte: Serviço Meteorológico de Israel, que não é responsável por esta informação nem parte na sua publicação.", "Bron: Israëlische weerdienst, die niet verantwoordelijk is voor deze informatie en geen partij is bij de publicatie ervan.", "Źródło: Izraelska Służba Meteorologiczna, która nie odpowiada za te informacje i nie jest stroną ich publikacji.", "Джерело: Метеослужба Ізраїлю, яка не відповідає за ці дані й не є стороною їх публікації."],
+wt2:["רוחות חזקות", "strong winds", "رياح قوية", "сильный ветер", "大风", "強風", "vents forts", "starker Wind", "viento fuerte", "vento forte", "vento forte", "harde wind", "silny wiatr", "сильний вітер"],
+wt5:["שיטפונות בזק", "flash floods", "سيول مفاجئة", "внезапные паводки", "山洪暴发", "鉄砲水", "crues soudaines", "Sturzfluten", "crecidas repentinas", "piene improvvise", "cheias repentinas", "plotselinge overstromingen", "gwałtowne powodzie", "раптові паводки"],
+wt6:["שלג", "snow", "ثلوج", "снег", "降雪", "雪", "neige", "Schnee", "nieve", "neve", "neve", "sneeuw", "śnieg", "сніг"],
+wt7:["הצפות", "flooding", "فيضانات", "подтопления", "积水内涝", "浸水", "inondations", "Überflutungen", "inundaciones", "allagamenti", "inundações", "wateroverlast", "podtopienia", "підтоплення"],
+wt8:["עומס חום", "heat stress", "إجهاد حراري", "тепловая нагрузка", "湿热", "暑熱", "stress thermique", "Hitzebelastung", "estrés por calor", "stress da calore", "stress térmico", "hittestress", "obciążenie cieplne", "теплове навантаження"],
+wt9:["קרה", "frost", "صقيع", "заморозки", "霜冻", "霜", "gel", "Frost", "heladas", "gelo", "geada", "vorst", "przymrozki", "заморозки"],
+wt10:["סכנת שריפות", "fire danger", "خطر حرائق", "опасность пожаров", "火险", "火災の危険", "risque d'incendie", "Brandgefahr", "riesgo de incendios", "pericolo di incendi", "perigo de incêndio", "brandgevaar", "zagrożenie pożarowe", "небезпека пожеж"],
+wt11:["סופות רעמים", "thunderstorms", "عواصف رعدية", "грозы", "雷暴", "雷雨", "orages", "Gewitter", "tormentas", "temporali", "trovoadas", "onweer", "burze", "грози"],
+wt33:["גל חום", "heat wave", "موجة حر", "волна жары", "热浪", "熱波", "vague de chaleur", "Hitzewelle", "ola de calor", "ondata di calore", "onda de calor", "hittegolf", "fala upałów", "хвиля спеки"],
+wt53:["גשם משמעותי", "significant rain", "أمطار غزيرة", "значительные дожди", "强降雨", "まとまった雨", "fortes pluies", "ergiebiger Regen", "lluvia significativa", "piogge significative", "chuva significativa", "veel regen", "znaczne opady deszczu", "значні дощі"],
+wt54:["טמפרטורות קיצוניות", "extreme temperatures", "درجات حرارة قصوى", "экстремальные температуры", "极端气温", "極端な気温", "températures extrêmes", "extreme Temperaturen", "temperaturas extremas", "temperature estreme", "temperaturas extremas", "extreme temperaturen", "ekstremalne temperatury", "екстремальні температури"],
+lySat:["העננים כפי שהלוויין רואה אותם, גם בלילה.", "The clouds as the satellite sees them, at night too.", "الغيوم كما يراها القمر الصناعي، ليلًا أيضًا.", "Облака, какими их видит спутник, в том числе ночью.", "卫星看到的云层，夜间也可见。", "衛星から見た雲、夜も見えます。", "Les nuages vus par le satellite, même la nuit.", "Die Wolken, wie der Satellit sie sieht, auch nachts.", "Las nubes vistas por el satélite, también de noche.", "Le nuvole viste dal satellite, anche di notte.", "As nuvens vistas pelo satélite, também à noite.", "De wolken zoals de satelliet ze ziet, ook 's nachts.", "Chmury widziane przez satelitę, także w nocy.", "Хмари, якими їх бачить супутник, також уночі."],
+lySatNote:["עננים נמוכים וערפל כמעט לא נראים בצילום הזה.", "Low clouds and fog hardly show in this picture.", "الغيوم المنخفضة والضباب لا تكاد تظهر في هذه الصورة.", "Низкие облака и туман на этом снимке почти не видны.", "低云和雾在此图像中几乎不可见。", "低い雲や霧はこの画像にはほとんど写りません。", "Les nuages bas et le brouillard se voient à peine sur cette image.", "Tiefe Wolken und Nebel sind auf diesem Bild kaum zu sehen.", "Las nubes bajas y la niebla apenas se ven en esta imagen.", "Nuvole basse e nebbia si vedono appena in questa immagine.", "Nuvens baixas e nevoeiro quase não se veem nesta imagem.", "Lage wolken en mist zijn op dit beeld nauwelijks te zien.", "Niskie chmury i mgła są na tym zdjęciu prawie niewidoczne.", "Низькі хмари й туман на цьому знімку майже не видно."],
+lySat0:["דקים או נמוכים", "Thin or low", "رقيقة أو منخفضة", "Тонкие или низкие", "薄云或低云", "薄い・低い", "Fins ou bas", "Dünn oder tief", "Finas o bajas", "Sottili o basse", "Finas ou baixas", "Dun of laag", "Cienkie lub niskie", "Тонкі або низькі"],
+lySat1:["עבים וגבוהים", "Thick and high", "كثيفة ومرتفعة", "Плотные и высокие", "厚而高的云", "厚く高い", "Épais et hauts", "Dicht und hoch", "Densas y altas", "Spesse e alte", "Espessas e altas", "Dik en hoog", "Gęste i wysokie", "Щільні й високі"],
+lyLitIn:["ברקים נראו ממש באזור בחצי השעה האחרונה.", "Lightning was seen right around here in the last half hour.", "رُصد برق في المنطقة نفسها خلال نصف الساعة الأخيرة.", "За последние полчаса молнии были совсем рядом.", "过去半小时内附近有闪电。", "この30分間にすぐ近くで雷が観測されました。", "Des éclairs ont été vus tout près d'ici dans la dernière demi-heure.", "In der letzten halben Stunde gab es Blitze ganz in der Nähe.", "En la última media hora se vieron rayos muy cerca de aquí.", "Nell'ultima mezz'ora sono stati visti fulmini proprio in zona.", "Na última meia hora foram vistos raios mesmo aqui perto.", "In het laatste halfuur was er bliksem vlak in de buurt.", "W ostatniej półgodzinie widziano pioruny tuż obok.", "За останні пів години блискавки були зовсім поруч."],
+lyLitAt:["הברק הקרוב בחצי השעה האחרונה: כ-{k} מכאן.", "Closest lightning in the last half hour: about {k} away.", "أقرب برق خلال نصف الساعة الأخيرة: على بعد نحو {k}.", "Ближайшая молния за последние полчаса: примерно в {k} отсюда.", "过去半小时内最近的闪电：距此约 {k}。", "この30分間で最も近い雷：約{k}先。", "Éclair le plus proche depuis une demi-heure : à environ {k}.", "Nächster Blitz der letzten halben Stunde: etwa {k} entfernt.", "Rayo más cercano en la última media hora: a unos {k}.", "Fulmine più vicino nell'ultima mezz'ora: a circa {k}.", "Raio mais próximo na última meia hora: a cerca de {k}.", "Dichtstbijzijnde bliksem in het laatste halfuur: ongeveer {k} hiervandaan.", "Najbliższy piorun w ostatniej półgodzinie: około {k} stąd.", "Найближча блискавка за останні пів години: приблизно за {k} звідси."],
+lyLitNo:["לא נראו ברקים עד {k} מכאן בחצי השעה האחרונה.", "No lightning seen within {k} in the last half hour.", "لم يُرصد برق ضمن {k} خلال نصف الساعة الأخيرة.", "За последние полчаса молний в пределах {k} не видно.", "过去半小时内 {k} 范围内未见闪电。", "この30分間、{k}以内に雷は観測されていません。", "Aucun éclair vu à moins de {k} depuis une demi-heure.", "In der letzten halben Stunde keine Blitze im Umkreis von {k}.", "No se han visto rayos a menos de {k} en la última media hora.", "Nessun fulmine visto entro {k} nell'ultima mezz'ora.", "Nenhum raio visto a menos de {k} na última meia hora.", "Geen bliksem gezien binnen {k} in het laatste halfuur.", "Brak piorunów w promieniu {k} w ostatniej półgodzinie.", "За останні пів години блискавок у межах {k} не видно."],
+lyLitNote:["התמונה מגיעה באיחור של 10 דקות ויותר. אם שומעים רעם, נכנסים פנימה.", "The picture is at least 10 minutes behind. If you hear thunder, go inside.", "تصل الصورة متأخرة 10 دقائق أو أكثر. إذا سمعت الرعد فادخل إلى مكان مغلق.", "Снимок запаздывает минимум на 10 минут. Если слышен гром, зайдите в помещение.", "图像至少延迟 10 分钟。听到雷声请进入室内。", "画像は10分以上遅れます。雷鳴が聞こえたら屋内へ。", "L'image a au moins 10 minutes de retard. Si vous entendez le tonnerre, mettez-vous à l'abri.", "Das Bild ist mindestens 10 Minuten alt. Wenn es donnert, gehen Sie nach drinnen.", "La imagen llega con 10 minutos de retraso o más. Si oyes truenos, entra a un edificio.", "L'immagine arriva con almeno 10 minuti di ritardo. Se senti i tuoni, entra al chiuso.", "A imagem chega com pelo menos 10 minutos de atraso. Se ouvir trovões, abrigue-se.", "Het beeld loopt minstens 10 minuten achter. Hoor je donder, ga dan naar binnen.", "Obraz jest opóźniony o co najmniej 10 minut. Gdy słychać grzmoty, wejdź do budynku.", "Знімок запізнюється щонайменше на 10 хвилин. Якщо чути грім, зайдіть у приміщення."],
+lyCrE:["תמונות לוויין: EUMETSAT Meteosat, בעיבוד שלנו", "Satellite: contains modified EUMETSAT Meteosat data", "القمر الصناعي: بيانات EUMETSAT Meteosat بعد المعالجة", "Спутник: изменённые данные EUMETSAT Meteosat", "卫星：经处理的 EUMETSAT Meteosat 数据", "衛星：EUMETSAT Meteosat のデータを加工", "Satellite : données EUMETSAT Meteosat modifiées", "Satellit: bearbeitete Daten von EUMETSAT Meteosat", "Satélite: datos modificados de EUMETSAT Meteosat", "Satellite: dati EUMETSAT Meteosat modificati", "Satélite: dados EUMETSAT Meteosat modificados", "Satelliet: bewerkte gegevens van EUMETSAT Meteosat", "Satelita: przetworzone dane EUMETSAT Meteosat", "Супутник: змінені дані EUMETSAT Meteosat"],
+lyOld:["לא הצלחתי לעדכן, התחזית מ{t}.", "Could not update, this forecast is from {t}.", "تعذّر التحديث، هذا التوقع من {t}.", "Не удалось обновить, прогноз получен: {t}.", "无法更新，此预报获取于{t}。", "更新できません。この予報は{t}のものです。", "Mise à jour impossible, prévision reçue {t}.", "Aktualisierung nicht möglich, Vorhersage von {t}.", "No se pudo actualizar, previsión de {t}.", "Aggiornamento non riuscito, previsione di {t}.", "Não foi possível atualizar, previsão de {t}.", "Bijwerken lukte niet, verwachting van {t}.", "Nie udało się zaktualizować, prognoza: {t}.", "Не вдалося оновити, прогноз отримано: {t}."],
+lyGhi:["פער קטן", "Small gap", "فارق صغير", "Малый разброс", "差距小", "差は小さい", "Petit écart", "Kleiner Abstand", "Diferencia pequeña", "Scarto piccolo", "Diferença pequena", "Klein verschil", "Mała różnica", "Мала розбіжність"],
+lyGmd:["פער בינוני", "Medium gap", "فارق متوسط", "Средний разброс", "差距中等", "差は中くらい", "Écart moyen", "Mittlerer Abstand", "Diferencia media", "Scarto medio", "Diferença média", "Matig verschil", "Średnia różnica", "Середня розбіжність"],
+lyGlo:["פער גדול", "Large gap", "فارق كبير", "Большой разброс", "差距大", "差は大きい", "Grand écart", "Großer Abstand", "Diferencia grande", "Scarto grande", "Diferença grande", "Groot verschil", "Duża różnica", "Велика розбіжність"],
+lyA:["{s} בין המודלים כאן: {a} עד {b}.", "{s} between the models here: {a} to {b}.", "{s} بين النماذج هنا: من {a} إلى {b}.", "{s} моделей здесь: от {a} до {b}.", "此处各模型{s}：{a} 至 {b}。", "ここではモデルの{s}：{a}〜{b}。", "{s} entre les modèles ici : {a} à {b}.", "{s} der Modelle hier: {a} bis {b}.", "{s} entre los modelos aquí: de {a} a {b}.", "{s} tra i modelli qui: da {a} a {b}.", "{s} entre os modelos aqui: {a} a {b}.", "{s} tussen de modellen hier: {a} tot {b}.", "{s} między modelami tutaj: od {a} do {b}.", "{s} моделей тут: від {a} до {b}."],
+lyWOut:["האזהרות הרשמיות כאן הן לישראל בלבד.", "The official warnings here cover Israel only.", "التحذيرات الرسمية هنا تخص إسرائيل فقط.", "Официальные предупреждения здесь только по Израилю.", "此处的官方预警仅涵盖以色列。", "ここの公式警報はイスラエルのみが対象です。", "Les alertes officielles ne couvrent ici qu'Israël.", "Die amtlichen Warnungen hier gelten nur für Israel.", "Los avisos oficiales aquí son solo para Israel.", "Le allerte ufficiali qui riguardano solo Israele.", "Os avisos oficiais aqui são só para Israel.", "De officiële waarschuwingen hier gelden alleen voor Israël.", "Oficjalne ostrzeżenia dotyczą tu tylko Izraela.", "Офіційні попередження тут лише для Ізраїлю."],
 };
 for(const k in S3){if(S3[k].length!==L.length)console.warn('i18n length',k);S[k]=S3[k]}
 const CITIES=[
@@ -1831,7 +1912,7 @@ const RD_COL=['#0165ef','#00c3c9','#00a09b','#008c4d','#00b02c','#01d31c','#12f2
 // Our colours for the same scale: [place on the scale 0 to 1, colour, alpha]. Blue to amber to magenta, so it can be read without telling red from green.
 const RD_PAL=[[0,'#3a7bbd',.42],[.1,'#4aa7e3',.6],[.23,'#64d4e6',.74],[.38,'#f2cf6b',.82],[.5,'#f29932',.86],[.64,'#e3563b',.9],[.77,'#c2277b',.93],[.9,'#e272ed',.96],[1,'#fcefff',.98]];
 // Where each kind of image lies: m (measured) is a web-mercator image, f (forecast) is a plain latitude and longitude grid, map is our base map (mercator)
-const RD_BOX={m:{s:29.387,n:34.627,w:31.976,e:37.653},f:{s:28.78,n:33.99,w:33.46,e:36.5},map:{s:27.9,n:34.8,w:31.8,e:38.5}};
+const RD_BOX={m:{s:29.387,n:34.627,w:31.976,e:37.653},f:{s:28.78,n:33.99,w:33.46,e:36.5},map:{s:27.9,n:34.8,w:31.8,e:38.5}};RD_BOX.s=RD_BOX.z=RD_BOX.map; // s, z: the pictures of the clouds and of the lightning cover the whole map
 const RD_K=190,RD_KMAX=720; // pixels to one degree of longitude: when the radar opens, and the closest
 const RD_LATE_MIN=30; // a normal image is up to about 15 minutes old
 const mercY=lat=>180/Math.PI*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
@@ -1911,6 +1992,7 @@ const rdMap={}; // {img, coast, lakes, major, minor, urban}: loaded when the rad
 function rdMapLoad(){
   const m=rdMap;
   if(!m.img&&!m.im){const im=m.im=new Image();im.onload=()=>{m.img=im;m.im=null;if(rdOpen())rdDraw()};im.onerror=()=>{m.im=null};im.src='map/base.webp'}
+  if(!m.land&&!m.ln){const im=m.ln=new Image();im.onload=()=>{m.land=im;m.ln=null;if(rdOpen()&&rd.ly!=='rain')rdDraw()};im.onerror=()=>{m.ln=null};im.src='map/land.webp'} // where there is land: the colours of the layers are cut by it
   if(!m.coast&&!m.js){m.js=true;fetch('map/lines.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
     for(const k of ['coast','lakes','major','minor','urban']){const p=new Path2D();for(const r of j[k]){let x=0,y=0;for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];const Y=-mercY(y/j.q);i?p.lineTo(x/j.q,Y):p.moveTo(x/j.q,Y)}if(k==='lakes'||k==='urban')p.closePath()}m[k]=p}
     if(rdOpen())rdDraw();
@@ -1919,7 +2001,7 @@ function rdMapLoad(){
 const rdSize=()=>{const e=$('#rdStage');return [e.clientWidth||360,e.clientHeight||640]};
 function rdCtx(id,max){const c=$(id),[W,H]=rdSize(),q=Math.min(max,devicePixelRatio||1),w=Math.round(W*q),h=Math.round(H*q);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.setTransform(q,0,0,q,0,0);g.q=q;return g}
 // Lines are kept in mercator degrees: the canvas is stretched to the view, and the width of a line is given in pixels
-function rdLine(g,p,W,H,col,px,fill){if(!p)return;const v=rd.v,q=g.q;g.save();g.setTransform(q*v.k,0,0,q*v.k,q*(W/2-v.x*v.k),q*(H/2+v.y*v.k));g.lineJoin=g.lineCap='round';if(fill){g.fillStyle=col;g.fill(p)}else{g.strokeStyle=col;g.lineWidth=px/v.k;g.stroke(p)}g.restore()}
+function rdLine(g,p,W,H,col,px,fill,dash){if(!p)return;const v=rd.v,q=g.q;g.save();g.setTransform(q*v.k,0,0,q*v.k,q*(W/2-v.x*v.k),q*(H/2+v.y*v.k));g.lineJoin=g.lineCap='round';if(fill){g.fillStyle=col;g.fill(p)}else{g.strokeStyle=col;g.lineWidth=px/v.k;if(dash)g.setLineDash(dash.map(x=>x/v.k));g.stroke(p)}g.restore()}
 function rdBase(){
   const g=rdCtx('#rdMap',2.5),[W,H]=rdSize(),v=rd.v,m=rdMap,B=RD_BOX.map,z=Math.min(1.5,Math.max(.8,v.k/260));
   g.fillStyle='#0f1c30';g.fillRect(0,0,W,H);
@@ -1931,17 +2013,19 @@ function rdBase(){
 }
 // The rain, and where there are no data at all (outside the images) the map is a little darker
 function rdRain(){
+  if(rd.ly!=='rain'){const g=rdCtx('#rdRain',2),L=lyNow();if(L.wash&&(rd.fr.length||L.still))L.wash(g);if(!L.img)return}
   const g=rdCtx('#rdRain',2),[W,H]=rdSize(),v=rd.v,f=rd.fr[rd.i],from=rd.fade;if(!f)return;g.imageSmoothingQuality='high';
   const B=RD_BOX[f.k],bx=rdX(v,B.w,W),by=rdY(v,B.n,H),bw=(B.e-B.w)*v.k,bh=rdY(v,B.s,H)-by;
   g.beginPath();g.rect(0,0,W,H);g.rect(bx,by,bw,bh);g.fillStyle='rgba(4,9,18,.4)';g.fill('evenodd');
-  const one=(F,al)=>{const c=F&&F.c;if(!c||al<=0)return;g.globalAlpha=al;const x=(c.x0-v.x)*v.k+W/2,y=(v.y-c.y0)*v.k+H/2;g.drawImage(c.o,x,y,(c.x1-c.x0)*v.k,(c.y0-c.y1)*v.k)};
+  const one=(F,al)=>{if(F&&F.c===undefined&&F.k!=='s'&&F.k!=='z'&&F.img)rdLayer(F);const c=F&&F.c;if(!c||al<=0)return;g.globalAlpha=al;const x=(c.x0-v.x)*v.k+W/2,y=(v.y-c.y0)*v.k+H/2;g.drawImage(c.o,x,y,(c.x1-c.x0)*v.k,(c.y0-c.y1)*v.k)};
   const q=from?Math.min(1,(performance.now()-from.t)/280):1;if(q<1)one(from.f,Math.pow(1-q,.72));one(f,Math.pow(q,.72));g.globalAlpha=1;
   if(q<1)rd.raf=requestAnimationFrame(rdRain);else rd.fade=null;
 }
 function rdTop(){
   const g=rdCtx('#rdTop',2.5),[W,H]=rdSize(),v=rd.v;rdLine(g,rdMap.coast,W,H,'rgba(190,214,240,.28)',1);
   const me=$('#rdMe'),px=rdX(v,rd.p.lon,W),py=rdY(v,rd.p.lat,H);me.style.transform=`translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
-  const mw=me.lastElementChild.offsetWidth/2+3,used=[[px-mw,py-12,px+mw,py+38],...['#rdHead','.rdpan'].map(q=>{const b=$(q).getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]})],hit=b=>used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]);
+  const mw=me.lastElementChild.offsetWidth/2+3,used=[[px-mw,py-14,px+mw,py+42],...['#rdHead','.rdpan'].map(q=>{const b=$(q).getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]})],hit=b=>used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]);
+  lyMine();if(lyNow().num&&rd.fr.length)return lyTowns(g,W,H,used,hit,px,py);
   const L=Math.max(3,3+['he','en','ar','ru'].indexOf(LANG))+(['he','en','ar','ru'].includes(LANG)?0:1);
   const S=[0,[13,600,'#f1f5fb',2.2],[11.5,500,'#dce5f2',1.8],[10.5,400,'#c2cfe0',1.4]];
   g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';g.direction=LANG==='he'||LANG==='ar'?'rtl':'ltr';
@@ -1953,7 +2037,7 @@ function rdTop(){
 }
 // Where the radar image ends above or below, it is said in words next to the edge
 function rdEdge(g,W,H){
-  const f=rd.fr[rd.i];if(!f)return;const B=RD_BOX[f.k],[a,b]=rdPads(),x0=Math.max(0,rdX(rd.v,B.w,W)),x1=Math.min(W,rdX(rd.v,B.e,W));g.font='500 11px Heebo,system-ui,sans-serif';g.fillStyle='rgba(188,203,224,.85)';
+  const f=rd.fr[rd.i];if(!f||rd.ly!=='rain')return;const B=RD_BOX[f.k],[a,b]=rdPads(),x0=Math.max(0,rdX(rd.v,B.w,W)),x1=Math.min(W,rdX(rd.v,B.e,W));g.font='500 11px Heebo,system-ui,sans-serif';g.fillStyle='rgba(188,203,224,.85)';
   for(const [y,d] of [[rdY(rd.v,B.n,H),-8],[rdY(rd.v,B.s,H),17]])if(y+d>a+14&&y+d<H-b-8)g.fillText(t('rdOut'),(x0+x1)/2,y+d);
 }
 function rdDraw(){
@@ -1983,20 +2067,20 @@ function rdHands(el){
 // ----- The time bar: even minutes along the bar, measured up to now, forecast after it -----
 const rdHour=t=>{const off=(state.data&&state.data.utc_offset_seconds)||7200;return fmtH(new Date((t+off)*1000).toISOString().slice(0,16))};
 // The span of the bar and where "now" stands on it: after the last measured image and before the first forecast. {a, b: seconds, now}
-function rdSpan(all,now){const m=all.filter(f=>f.k==='m').map(f=>f.t),f=all.filter(x=>x.k==='f').map(x=>x.t),last=Math.max(...m);return {a:Math.min(...m),b:Math.max(last,...f),now:f.length?Math.max(last,Math.min(now,Math.min(...f))):last}}
+function rdSpan(all,now){const m=all.filter(f=>f.k!=='f').map(f=>f.t),f=all.filter(x=>x.k==='f').map(x=>x.t),last=Math.max(...m);return {a:Math.min(...m),b:Math.max(last,...f),now:f.length?Math.max(last,Math.min(now,Math.min(...f))):last}}
 const rdPos=(s,t)=>s.b>s.a?(t-s.a)/(s.b-s.a)*100:0;
 function rdSlider(){
-  const s=$('#rdSl'),n=rd.fr.length-1;s.max=Math.max(1,n);s.disabled=n<1;
+  const s=$('#rdSl'),n=rd.fr.length-1;s.max=Math.max(1,n);s.disabled=n<1;$('#rdTr').dir=document.documentElement.dir;if(rd.fr[0]&&rd.fr[0].k==='h')return lySlider();
   const S=rd.sp=rdSpan(rd.all,Date.now()/1000+rd.skew),p=rdPos(S,S.now),I='inset-inline-start:',fc=rd.all.some(f=>f.k==='f');let h=`<i class="m" style="width:${p}%"></i>`+(fc?`<i class="f" style="${I}${p}%"></i>`:'')+`<i class="on" id="rdOn"></i><i class="onf" id="rdOnf" style="${I}${p}%"></i>`;
   for(const f of rd.all)h+=`<u class="${f.k}${f.t%1800?'':' h'}" style="${I}${rdPos(S,f.t)}%"></u>`;
   for(let t=Math.ceil(S.a/1800)*1800;t<=S.b;t+=1800){const q=rdPos(S,t);if(q>2&&q<98&&Math.abs(q-Math.max(6,Math.min(94,p)))>(U.imp?17:13))h+=`<s style="${I}${q}%">${esc(rdHour(t))}</s>`}
-  $('#rdTr').innerHTML=h+`<em style="${I}${p}%"></em><s class="n" style="${I}${Math.max(6,Math.min(94,p))}%">${esc(t('rdNow'))}</s><b class="k" id="rdKn"></b>`;$('#rdTr').dir=document.documentElement.dir;
+  $('#rdTr').innerHTML=h+`<em style="${I}${p}%"></em><s class="n" style="${I}${Math.max(6,Math.min(94,p))}%">${esc(rd.ly==='rain'?t('rdNow'):rdHour(S.now))}</s><b class="k" id="rdKn"></b>`;
 }
 function rdTxt(){
-  const f=rd.fr[rd.i];if(!f)return;const m=Math.round((f.t-(Date.now()/1000+rd.skew))/60),fc=f.k==='f',a=$('#rdAgo'),S=rd.sp,p=rdPos(S,f.t),pn=rdPos(S,S.now);
-  $('#rdClock').textContent=rdHour(f.t);a.textContent=fc?t('rdIn',{m:Math.max(1,m)}):t('rdAgo',{m:Math.max(0,-m)});a.classList.toggle('fc',fc);
-  $('#rdMode').textContent=t(fc?'rdFc':'rdMeas');for(const e of ['#rdMode','#rdBub','#rdKn'])$(e).classList.toggle('fc',fc);
-  $('#rdKn').style.insetInlineStart=p+'%';$('#rdOn').style.width=Math.min(p,pn)+'%';$('#rdOnf').style.width=Math.max(0,p-pn)+'%';
+  const f=rd.fr[rd.i];if(!f)return;const m=Math.round((f.t-(Date.now()/1000+rd.skew))/60),fc=f.k==='f'||f.k==='h',a=$('#rdAgo'),S=rd.sp,p=rdPos(S,f.t),pn=rdPos(S,S.now);
+  $('#rdClock').textContent=f.k==='h'?fmtH(f.iso):rdHour(f.t);a.textContent=f.k==='h'?rd.i?lyDay(f.iso):t('rdNow'):fc?t('rdIn',{m:Math.max(1,m)}):t('rdAgo',{m:Math.max(0,-m)});a.classList.toggle('fc',fc);
+  for(const e of ['#rdBub','#rdKn'])$(e).classList.toggle('fc',fc);
+  $('#rdKn').style.insetInlineStart=p+'%';$('#rdOn').style.width=Math.min(p,pn)+'%';$('#rdOnf').style.width=Math.max(0,p-pn)+'%';if(f.k==='h'){const d=f.iso.slice(0,10);document.querySelectorAll('#rdTr [data-d]').forEach(e=>e.classList.toggle('n',e.dataset.d===d))}
   const b=$('#rdBub'),W=$('#rdTr').clientWidth,w=b.offsetWidth;b.style.insetInlineStart=Math.max(0,Math.min(W-w,W*p/100-w/2))+'px';
   const s=$('#rdSl');s.value=rd.i;s.setAttribute('aria-valuetext',$('#rdClock').textContent+', '+a.textContent);
 }
@@ -2006,7 +2090,7 @@ function rdSeek(e){
 }
 function rdShow(i,soft){
   const old=rd.fr[rd.i];rd.i=Math.max(0,Math.min(rd.fr.length-1,i));rd.fade=soft&&!rdCalm()&&old&&old!==rd.fr[rd.i]?{f:old,t:performance.now()}:null;
-  if(rd.v&&rdOpen()){cancelAnimationFrame(rd.raf);rdRain();if(!old||old.k!==rd.fr[rd.i].k)rdTop()}rdTxt();
+  if(rd.v&&rdOpen()){cancelAnimationFrame(rd.raf);rdRain();if(!old||old.k!==rd.fr[rd.i].k||rd.ly!=='rain')rdTop()}rdTxt();if(rd.ly!=='rain')rdPoint();
 }
 const RD_ICO={play:'<path d="M8.5 5.6c0-1 1.1-1.6 1.9-1.1l9.5 6.4c.8.5.8 1.7 0 2.2l-9.5 6.4c-.8.5-1.9-.1-1.9-1.1V5.6z" fill="currentColor" stroke="none"/>',pause:'<path d="M8.5 6.5v11M15.5 6.5v11" stroke-width="4"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',loc:'<circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2.5v3.1M12 18.4v3.1M2.5 12h3.1M18.4 12h3.1"/>'};
 const rdIco=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">${RD_ICO[k]}</svg>`;
@@ -2014,7 +2098,7 @@ function rdPlay(on){
   clearTimeout(rd.tm);rd.play=on&&rd.fr.length>1;const b=$('#rdPlay');b.innerHTML=rdIco(rd.play?'pause':'play');b.setAttribute('aria-label',t(rd.play?'rdPause':'rdPlay'));
   if(!rd.play)return;const calm=rdCalm();
   const step=()=>{if(!rdOpen())return rdFree();if(!rd.play)return rdPlay(false);if(!document.hidden)rdShow(rd.i>=rd.fr.length-1?0:rd.i+1,true);
-    rd.tm=setTimeout(step,rd.i===rd.fr.length-1?1500:calm?800:rd.i===rd.now?900:rd.fr[rd.i].k==='f'?650:430)};
+    rd.tm=setTimeout(step,rd.i===rd.fr.length-1?1500:rd.fr[rd.i].k==='h'?(calm?800:330):calm?800:rd.i===rd.now?900:rd.fr[rd.i].k==='f'?650:430)};
   rd.tm=setTimeout(step,500);
 }
 // Is there rain in these pixels? A dry radar image still has up to about 20 lone specks (echoes, seen on 22.12.2026), so rain is a solid spot, or many pixels.
@@ -2048,24 +2132,25 @@ function rdAnyRain(f,v,W,H){
 }
 function rdNote(){
   if(!rdOpen())return;
-  const n=$('#rdNote'),f=rd.fr[rd.now];if(!f){n.hidden=true;return}
+  const n=$('#rdNote'),f=rd.fr[rd.now];if(rd.ly!=='rain'){const L=lyNow();n.textContent=L.note&&rd.ready&&(f||L.still)?L.note():'';n.hidden=!n.textContent;return rdStay()}if(!f){n.hidden=true;return}
   const late=(Date.now()/1000+rd.skew-f.t)/60>RD_LATE_MIN;
   n.textContent=late?t('rdLate',{t:rdHour(f.t)}):rdAnyRain(f,rd.v,...rdSize())===false?t('rdDry'):'';if(rd.nofc)n.textContent=(n.textContent+' '+t('rdNoFc')).trim();n.hidden=!n.textContent;rdStay();
 }
 function rdPoint(){
   const e=$('#rdPt'),f=rd.fr[rd.now],now=Date.now()/1000+rd.skew;let o=null;
+  if(rd.ly!=='rain'){const L=lyNow();e.textContent=!rd.ready?t('lyLoad'):f||L.still?L.say():'';e.classList.toggle('wet',!!(rd.ready&&L.wet&&L.wet()));return rdStay()}
   if(f&&(now-f.t)/60<=RD_LATE_MIN)o=rdOutlook(rdWetAt(f,rd.p),rd.fr.filter(x=>x.k==='f').map(x=>({m:(x.t-now)/60,wet:rdWetAt(x,rd.p)})));
   // Never an empty line: while the forecast is on its way it says so, and when there is none it says that
   const wait=!rd.ready&&!rd.fcin,none=!wait&&!rd.fr.some(x=>x.k==='f');rd.nofc=none&&!!o;
   e.textContent=wait?t('rdWait'):o?t(o[0],{m:o[1]}):f&&(now-f.t)/60>RD_LATE_MIN?'':t('rdNoFc');e.classList.toggle('wet',!wait&&!!o&&o[0]!=='rdPtNo');rdStay();
 }
 // Closed: the images, the painted rain and the canvases are let go (up to about 100 MB on a wide rain day)
-function rdFree(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);cancelAnimationFrame(rd.raf);cancelAnimationFrame(rd.gl);rd.fr=[];rd.all=[];rdPad=null;rdMap.img=null;$('#rBody').innerHTML=''}
+function rdFree(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);cancelAnimationFrame(rd.raf);cancelAnimationFrame(rd.gl);rd.fr=[];rd.all=[];rd.st={};rd.d=null;delete lyMem.sat;delete lyMem.lit;rdPad=null;rdMap.img=null;$('#rBody').innerHTML=''}
 function rdImg(f){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),12000);i.onload=()=>{clearTimeout(tm);f.img=i;rdLayer(f);ok(f.img)};i.onerror=()=>{clearTimeout(tm);ok(null)};i.src=`${OBS_API}?radar_img=${encodeURIComponent(f.f)}`})}
 // Everything on the screen that depends on what time it is
-const rdNow=()=>{rdSlider();rdTxt();rdPoint();rdNote()};
+const rdNow=()=>{if(rd.fr.length){rdSlider();rdTxt()}rdPoint();rdNote()};
 async function rdLoad(first){
-  const run=++rd.run,bad=()=>{$('#rdBox').hidden=true;$('#rdErr').hidden=false;$('#rdMode').textContent=''},fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length)rdNow();if(first||!rd.fr.length)bad()};
+  const run=++rd.run,bad=()=>{$('#rdBox').hidden=true;$('#rdErr').hidden=false},fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length)rdNow();if(first||!rd.fr.length)bad()};
   let j=null;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);const r=await fetch(OBS_API+'?radar=1',{signal:ac.signal,cache:'no-store'});clearTimeout(tm);j=r.ok?await r.json():null}catch(e){}
   if(run!==rd.run||!rdOpen())return;
   if(!j||!j.ok||!Array.isArray(j.frames)||!j.frames.some(f=>f.k==='m'))return fail();
@@ -2092,31 +2177,338 @@ async function rdLoad(first){
 }
 function openRadar(){
   if(!radarHere(state.place))return;clearInterval(rd.poll);clearTimeout(rd.tm); // left running when Android's back button closed the screen
-  rd={fr:[],all:[],i:0,now:0,play:false,home:true,ready:false,fcin:false,nofc:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
-  const L=['rdL1','rdL2','rdL3','rdL4'].map(k=>`<span>${esc(t(k))}</span>`).join(''),b=(id,k,ic)=>`<button id="${id}" aria-label="${esc(t(k))}">${rdIco(ic)}</button>`;
-  $('#rdMode').textContent='';$('#rdMode').classList.remove('fc');
+  rd={fr:[],all:[],i:0,now:0,play:false,home:true,ready:false,fcin:false,nofc:false,tm:0,poll:0,run:rd.run,skew:0,st:{},ly:'rain',p:{lat:state.place.lat,lon:state.place.lon}};
+  {const k=load(LY_SAVE);if(LY[k])rd.ly=k}
+  const b=(id,k,ic)=>`<button id="${id}" aria-label="${esc(t(k))}">${rdIco(ic)}</button>`;
   $('#rdMsg').innerHTML=`<div id="rdErr" hidden><p>${esc(t('rdFail'))}</p><button class="btn" id="rdAgain">${esc(t('locRetry'))}</button></div><p class="rdpt" id="rdPt" role="status"></p><p class="rdn" id="rdNote" role="status" hidden></p>`;
-  $('#rBody').innerHTML=`<div id="rdStage" tabindex="0" role="img" aria-label="${esc(t('rdTitle'))}"><canvas id="rdMap"></canvas><canvas id="rdRain"></canvas><canvas id="rdTop"></canvas><div id="rdMe" class="rdme"><i></i><span dir="auto">${esc(state.place.name||'')}</span></div></div>
+  $('#rBody').innerHTML=`<div id="rdStage" tabindex="0" role="img" ><canvas id="rdMap"></canvas><canvas id="rdRain"></canvas><canvas id="rdTop"></canvas><div id="rdMe" class="rdme"><i></i><em id="rdMeV"></em><span dir="auto">${esc(state.place.name||'')}</span></div></div>
     <div class="rdfoot"><div class="rdz"><div class="rdg" role="group" aria-label="${esc(t('rdZoom'))}">${b('rdP','rdZin','plus')}${b('rdM','rdZout','minus')}</div>${b('rdLoc','rdLoc','loc').replace('<button','<button class="rdg"')}</div>
     <div class="rdg rdpan"><div id="rdBox"><div class="rdc"><button id="rdPlay" class="rdp"></button>
       <div class="rdtl" id="rdTl"><input type="range" id="rdSl" min="0" max="1" step="1" value="0" aria-label="${esc(t('rdTime'))}"><div class="rdbub" id="rdBub" aria-hidden="true"><b id="rdClock">&nbsp;</b> <span id="rdAgo"></span></div><div class="rdtr" id="rdTr" aria-hidden="true"></div></div></div>
-      <div class="rdl"><i style="background:linear-gradient(to ${document.documentElement.dir==='rtl'?'left':'right'},${RD_PAL.map(q=>`${q[1]} ${q[0]*100}%`).join(',')})"></i><div>${L}</div></div></div>
-    <p class="rda">${esc(t('rdCredit'))}<br><span>${esc(t('rdMapCr'))}: <span dir="ltr">USGS, NOAA, GSHHG, Natural Earth</span></span></p></div></div>`;
-  $('#ovR').classList.add('show');lockBg();rdMapLoad();
+      <div class="rdl" id="rdLeg"></div></div>
+    <p class="rda"><span id="rdCr"></span><br><span>${esc(t('rdMapCr'))}: <span dir="ltr">USGS, NOAA, GSHHG, Natural Earth</span></span></p></div></div>`;
+  $('#ovR').classList.add('show');lockBg();rdMapLoad();lyFrame();lyChips();if(rd.ly!=='rain')rdPoint();setTimeout(()=>{if(rdOpen())lyPeek()},1200);
   {const [W,H]=rdSize();rd.v=rdHome(rd.p,RD_K,W,H,...rdPads())}rdDraw();rdHands($('#rdStage'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(rdOpen())rdSoon()});
   $('#rdPlay').onclick=()=>rdPlay(!rd.play);rdPlay(false);$('#rdSl').oninput=e=>{rdPlay(false);rdShow(+e.target.value)};
   const tl=$('#rdTl');let dn=false;tl.onpointerdown=e=>{if(!rd.fr.length)return;dn=true;tl.classList.add('drag');try{tl.setPointerCapture(e.pointerId)}catch(x){}rdPlay(false);rdSeek(e);$('#rdSl').focus({preventScroll:true});e.preventDefault()};tl.onpointermove=e=>{if(dn)rdSeek(e)};tl.onpointerup=tl.onpointercancel=()=>{dn=false;tl.classList.remove('drag')};
   for(const [q,z] of [['#rdP',1.7],['#rdM',1/1.7]])$(q).onclick=e=>{if(e.currentTarget.getAttribute('aria-disabled')!=='true')rdZoom(z)};$('#rdLoc').onclick=()=>{rd.home=true;const [W,H]=rdSize();rdGo(rdHome(rd.p,Math.max(RD_K,rd.v.k),W,H,...rdPads()))};
-  $('#rdAgain').onclick=()=>{$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();rdLoad(true)};
-  rdLoad(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen()){clearInterval(pl);if(pl===rd.poll)rdFree();return}if(!document.hidden&&rd.ready)rdLoad(false);else if(rd.ready)rdNow()},150000);
+  $('#rdAgain').onclick=()=>{$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();rdGet(true)};
+  rdGet(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen()){clearInterval(pl);if(pl===rd.poll)rdFree();return}if(!document.hidden&&rd.ready)rdGet(false);else if(rd.ready)rdNow()},150000);
 }
 // Back from the background: the minutes in the text are old by now
-if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(document.hidden||!rdOpen()||!rd.fr.length)return;rdNow();if(rd.ready)rdLoad(false)});
+if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(document.hidden||!rdOpen()||!rd.fr.length&&!lyNow().still)return;rdNow();if(rd.ready)rdGet(false)});
   addEventListener('resize',()=>{if(!rdOpen()||!rd.v)return;const [W,H]=rdSize();rd.v=rdFit(rd.v,W,H);rdSoon();if(rd.fr.length)rdTxt();rdStay()})}
 function closeRadar(){$('#ovR').classList.remove('show');lockBg();rdFree()}
 if(typeof module!=='undefined'&&module.exports)module.exports={mercY,mercLat,rdFit,rdHome,rdZoomAt,rdMinK,rdX,rdY,rdScale,rdField,rdPaint,rdMerc,rdSpan,rdPos,rdRainIn,rdWetIn,rdPix,rdOutlook,radarHere,RD_BOX,RD_CITY,RD_COL,RD_PAL,RD_K,RD_KMAX};
+// ===== Map layers (2.9.0, asked by Elad on 23.12.2026) =====
+// The full-screen map shows one layer at a time: rain (radar.js), temperature, wind, agreement between the models, waves, official warnings,
+// satellite clouds and lightning. Numbers beside the towns come straight from Open-Meteo, asked by the browser for a fixed list of towns.
+const LY_IDS=['rain','temp','wind','agree','sea','warn','sat','lit'];
+const LY_DAYS=5,LY_TTL=36e5; // days on the time bar; one answer is used for an hour (it also counts against the free limit of the person's address)
+// Colour scales: [value, colour]. Temperature in °C, wind in km/h, waves in metres. Chosen to be told apart without red against green.
+const LY_COL={
+  temp:[[-5,'#5b3fb8'],[0,'#2563eb'],[8,'#0ea5e9'],[14,'#2dd4d4'],[20,'#a7e8b4'],[25,'#fde047'],[31,'#fb923c'],[37,'#e5364b'],[45,'#a21caf']],
+  wind:[[0,'#64748b'],[12,'#38bdf8'],[28,'#5eead4'],[45,'#fde047'],[65,'#fb923c'],[90,'#e11d74']],
+  sea:[[0,'#38bdf8'],[.5,'#5eead4'],[1.25,'#fde047'],[2.5,'#fb923c'],[4,'#e11d74'],[6,'#a21caf']]};
+// Points of the sea: [lat, lon, index of the town in RD_CITY whose name it carries, or -1 for a point that only feeds the colours]
+const LY_SEA=[[33.01,35.05,10],[32.84,34.94,0],[32.45,34.83,15],[32.33,34.8,12],[32.08,34.72,1],[31.82,34.58,13],[31.66,34.5,14],[29.4,34.88,4],[33.27,35.1,22],[33.57,35.3,23],[33.91,35.42,6],[31.5,34.36,20],[31.25,33.8,24],[32.8,34.2,-1],[31.9,33.6,-1],[33.6,34.5,-1],[32.6,33.2,-1]];
+const lyHex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+// The colour of a value on a scale, as [r, g, b]. Beyond the ends the last colour stays.
+function lyRgb(S,v){
+  if(v<=S[0][0])return lyHex(S[0][1]);const n=S.length-1;if(v>=S[n][0])return lyHex(S[n][1]);
+  let i=0;while(v>S[i+1][0])i++;const a=lyHex(S[i][1]),b=lyHex(S[i+1][1]),q=(v-S[i][0])/(S[i+1][0]-S[i][0]);return a.map((x,k)=>Math.round(x+(b[k]-x)*q));
+}
+// Dark or white text, whichever is easier to read on that colour
+const lyInk=c=>{const f=x=>(x/=255)<=.03928?x/12.92:((x+.055)/1.055)**2.4;return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])>.195?'#0b1424':'#ffffff'};
+// Mean direction of several winds (degrees they blow from), weighted by their speed. null when they cancel out or there are none.
+function lyDir(D,V){let x=0,y=0,n=0;D.forEach((d,i)=>{if(d==null||V[i]==null)return;n++;x+=Math.sin(d*Math.PI/180)*V[i];y+=Math.cos(d*Math.PI/180)*V[i]});return n&&Math.hypot(x,y)>.05?(Math.atan2(x,y)*180/Math.PI+360)%360:null}
+// How close the models are on the temperature of one hour: the gap between the warmest and the coldest of all of them. null with fewer than 2 models.
+function lyAgree(vals){const v=vals.filter(x=>x!=null&&Number.isFinite(x));if(v.length<2)return null;const a=Math.min(...v),b=Math.max(...v),d=b-a;return {a,b,k:d<=2.5?'hi':d<=5?'md':'lo'}}
+
+// ----- A smooth field of colour between the points -----
+// Weights of the nearest points for every cell of a grid over the map, worked out once for a list of points: near a point its own value wins,
+// and further than `far` km from any point the colour fades out, because nothing is known there.
+const LY_CELL=.1; // degrees
+function lyGrid(P,near,far){
+  const B=RD_BOX.map,W=Math.round((B.e-B.w)/LY_CELL),yn=mercY(B.n),ys=mercY(B.s),H=Math.round((yn-ys)/LY_CELL),K=Math.min(6,P.length),idx=new Uint8Array(W*H*K),wt=new Float32Array(W*H*K),al=new Float32Array(W*H);
+  for(let y=0;y<H;y++){const la=mercLat(yn-(y+.5)*(yn-ys)/H),cs=Math.cos(la*Math.PI/180);for(let x=0;x<W;x++){
+    const lo=B.w+(x+.5)*(B.e-B.w)/W,D=P.map((p,i)=>[((p[0]-la)*111.2)**2+((p[1]-lo)*111.2*cs)**2,i]).sort((a,b)=>a[0]-b[0]),c=y*W+x;let s=0;
+    for(let k=0;k<K;k++){const w=1/(D[k][0]+150);idx[c*K+k]=D[k][1];wt[c*K+k]=w;s+=w}for(let k=0;k<K;k++)wt[c*K+k]/=s;
+    al[c]=Math.max(0,Math.min(1,(far-Math.sqrt(D[0][0]))/(far-near)))}}
+  return {W,H,K,idx,wt,al,yn,ys};
+}
+// The field of one hour as pixels. val(i): the value at point i, or null when it is missing.
+function lyField(G,val,S,out,n){
+  const V=[];for(let i=0;i<n;i++)V.push(val(i));
+  for(let c=0;c<G.W*G.H;c++){let s=0,w=0;if(G.al[c]>0)for(let k=0;k<G.K;k++){const v=V[G.idx[c*G.K+k]];if(v!=null){s+=v*G.wt[c*G.K+k];w+=G.wt[c*G.K+k]}}
+    if(!w){out[c*4+3]=0;continue}const q=lyRgb(S,s/w);out[c*4]=q[0];out[c*4+1]=q[1];out[c*4+2]=q[2];out[c*4+3]=Math.round(G.al[c]*255)}
+}
+// The Sea of Galilee and the Dead Sea have no wave data: the colour of the sea stops at the coast
+function lyNoLakes(G){const B=RD_BOX.map;for(let y=0;y<G.H;y++){const la=mercLat(G.yn-(y+.5)*(G.yn-G.ys)/G.H);if(la>33.15||la<30)continue;for(let x=0;x<G.W;x++)if(B.w+(x+.5)*(B.e-B.w)/G.W>35.2)G.al[y*G.W+x]=0}}
+const lyGrids={};let lyPad=null;
+// Paints the field on a canvas in the map's place, on land only or on water only
+function lyWash(g,id,P,val,al,water){
+  if(!rdMap.land)return;let G=lyGrids[id];if(!G){G=lyGrids[id]=lyGrid(P,water?35:28,water?110:70);if(water)lyNoLakes(G)}
+  const [W,H]=rdSize(),v=rd.v,B=RD_BOX.map;
+  const c=lyPad||(lyPad=document.createElement('canvas'));c.width=G.W;c.height=G.H;const d=new ImageData(G.W,G.H);lyField(G,val,LY_COL[id],d.data,P.length);c.getContext('2d').putImageData(d,0,0);
+  const x=rdX(v,B.w,W),y=rdY(v,B.n,H),w=(B.e-B.w)*v.k,h=rdY(v,B.s,H)-y;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.globalAlpha=al;g.drawImage(c,x,y,w,h);g.globalAlpha=1;
+  g.globalCompositeOperation=water?'destination-out':'destination-in';g.drawImage(rdMap.land,x,y,w,h);g.globalCompositeOperation='source-over';
+}
+
+// ----- The forecast of the towns -----
+const lyMem={}; // kind: {at, key, T: [seconds], P: [one object per point: {time series by name}]}. Kept while the app is open.
+async function lyGet(url){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return Array.isArray(j)?j:[j]}finally{clearTimeout(tm)}}
+// Two requests: the towns, the same for everyone, and the person's place, with the same rounded position as the forecast of the main screen. Both are kept
+// on the device for an hour, so opening the map again asks nothing. When the source does not answer, the last answer serves for up to a day, and it is said.
+async function lyAsk(id,P,url){
+  const key=P.map(p=>(+p[0]).toFixed(2)+','+(+p[1]).toFixed(2)).join(' '),good=m=>m&&m.key===key&&Array.isArray(m.T)&&Array.isArray(m.P)&&m.P.length===P.length,at='https://map.invalid/'+id;let m=lyMem[id];
+  if(!good(m))try{const r=await(await caches.open('mm-map')).match(at);m=r?await r.json():null}catch(e){m=null}
+  if(!good(m))m=null;const age=m?Date.now()-m.at:1/0;if(m&&age>=0&&age<LY_TTL){m.fail=false;return lyMem[id]=m}
+  try{
+    const L=await lyGet(url(`latitude=${P.map(p=>(+p[0]).toFixed(2)).join(',')}&longitude=${P.map(p=>(+p[1]).toFixed(2)).join(',')}&timezone=Asia%2FJerusalem&timeformat=unixtime&forecast_days=${LY_DAYS+1}`));
+    if(L.length!==P.length||!L[0].hourly||!Array.isArray(L[0].hourly.time))throw new Error('format');
+    m=lyMem[id]={at:Date.now(),key,T:L[0].hourly.time,P:L.map(x=>x.hourly||{})};
+    try{const c=await caches.open('mm-map');await c.put(at,new Response(JSON.stringify(m)))}catch(e){}
+    return m;
+  }catch(e){if(m&&age<864e5){m.fail=true;return lyMem[id]=m}throw e}
+}
+async function lyFetch(kind){
+  if(kind==='sea')return lyAsk('sea',LY_SEA,q=>`https://marine-api.open-meteo.com/v1/marine?${q}&hourly=wave_height,wave_direction&cell_selection=sea`);
+  const url=q=>`https://api.open-meteo.com/v1/forecast?${q}&hourly=${kind==='wind'?'wind_speed_10m,wind_gusts_10m,wind_direction_10m':'temperature_2m'}&models=${MODELS.map(x=>x.id).join(',')}`;
+  const [a,b]=await Promise.all([lyAsk(kind,RD_CITY,url),lyAsk(kind+'_me',[[q2(rd.p.lat),q2(rd.p.lon)]],url).catch(()=>null)]);
+  return {T:a.T,P:[...a.P,b?lyShift(b.P[0],a.T[0],b.T[0],a.T.length):{}],at:Math.min(a.at,b?b.at:1/0),fail:a.fail||!!(b&&b.fail)};
+}
+// The same hours under the same index, also when one answer was read before midnight and the other after it
+function lyShift(h,a,b,n){const d=Math.round((b-a)/3600);if(!d)return h;const o={};for(const k in h)if(Array.isArray(h[k]))o[k]=Array.from({length:n},(_,j)=>h[k][j-d]??null);return o}
+const lyOld=()=>rd.old?t('lyOld',{t:lyDay(lyIso(rd.old))+' '+lyClock(rd.old)}):'';
+const lySer=(h,key,ids)=>ids.map(id=>h[key+'_'+id]).filter(a=>Array.isArray(a));
+// Hours from the current one on. iso = local time in Israel, for the clock, the days and the nights on the bar.
+let lyFmt=null;
+const lyIso=s=>{lyFmt=lyFmt||new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});return lyFmt.format(new Date(s*1000)).replace(' ','T')};
+function lyHours(T,now,has){let a=0;while(a<T.length-1&&T[a+1]<=now)a++;const L=[];for(let j=a;j<T.length&&L.length<=LY_DAYS*24;j++)if(has(j))L.push({k:'h',t:T[j],j,iso:lyIso(T[j])});return L}
+const lyN=(a,j)=>a.map(s=>s[j]).filter(v=>v!=null);
+
+// ----- The layers -----
+// load(first): fills rd.fr. wash(g): colours of the map. pill(i): what a town shows, {txt, col, ...}. say(): the line for the person's place.
+// scale: the colour scale. Everything is read for the hour rd.fr[rd.i].
+const lyJ=()=>rd.fr[rd.i]?rd.fr[rd.i].j:-1,lyMe=()=>RD_CITY.length;
+const lyIds=()=>{const a=activeIds();return a.length?a:MODELS.map(m=>m.id)};
+const LY={
+  rain:{},
+  temp:{kind:'temp',num:true,async load(){const m=await lyFetch('temp'),ids=lyIds();
+      return ()=>{lyAge(m);rd.d=m.P.map(h=>lySer(h,'temperature_2m',ids));return lyHours(m.T,lyNowS(),j=>rd.d.some(a=>lyN(a,j).length))}},
+    val:i=>{const v=lyN(rd.d[i]||[],lyJ());return v.length?consensus(v).med:null},
+    wash(g){lyWash(g,'temp',RD_CITY,this.val,.4)},
+    pill(i){const v=this.val(i);return v==null?null:{txt:fT(v),col:lyRgb(LY_COL.temp,v)}},
+    say(){const v=lyN(rd.d[lyMe()]||[],lyJ());if(!v.length)return '';const c=consensus(v),a=fT(c.inMin),b=fT(c.inMax);return a===b?t('lyT1',{v:fT(c.med)}):t('lyT',{v:fT(c.med),a,b})},
+    note:()=>lyOld(),marks:[-5,5,15,25,35,45],mark:v=>fT(v),cr:'lyCr'},
+  wind:{kind:'wind',num:true,async load(){const m=await lyFetch('wind'),ids=lyIds();
+      return ()=>{lyAge(m);rd.d=m.P.map(h=>['wind_speed_10m','wind_gusts_10m','wind_direction_10m'].map(k=>ids.map(id=>h[k+'_'+id]||[])));return lyHours(m.T,lyNowS(),j=>rd.d.some(a=>lyN(a[0],j).length))}},
+    val:i=>{const v=lyN((rd.d[i]||[[]])[0],lyJ());return v.length?med(v):null},
+    wash(g){lyWash(g,'wind',RD_CITY,this.val,.34)},
+    pill(i){const v=this.val(i),j=lyJ();if(v==null)return null;const d=rd.d[i];return {txt:String(Math.round(cW(v))),col:lyRgb(LY_COL.wind,v),line:true,dir:lyDir(d[2].map(a=>a[j]),d[0].map(a=>a[j]))}},
+    say(){const i=lyMe(),v=this.val(i);if(v==null)return '';const g=lyN(rd.d[i][1],lyJ());return g.length?t('lyW',{v:fW(v),g:String(Math.round(cW(med(g))))}):t('lyW1',{v:fW(v)})},
+    note:()=>lyOld(),marks:[0,20,40,60,80],mark:v=>Math.round(cW(v)),unit:()=>wU(),cr:'lyCr'},
+  agree:{kind:'temp',num:true,async load(){const m=await lyFetch('temp');
+      return ()=>{lyAge(m);rd.d=m.P.map(h=>lySer(h,'temperature_2m',MODELS.map(x=>x.id)));return lyHours(m.T,lyNowS(),j=>rd.d.some(a=>lyN(a,j).length>1))}},
+    val:i=>lyAgree(lyN(rd.d[i]||[],lyJ())),
+    pill(i){const q=this.val(i);if(!q)return null;return {txt:fDiff(Math.round((q.b-q.a)*10)/10),col:lyHex(LY_AG[q.k][0]),mark:q.k,line:true}},
+    say(){const q=this.val(lyMe());return q?t('lyA',{s:t(LY_AG[q.k][1]),a:fT(q.a),b:fT(q.b)}):''},
+    note:()=>(lyOld()+' '+t('lyANote')).trim(),cr:'lyCrA',
+    legend:()=>`<div class="lyag">${['hi','md','lo'].map(k=>`<span><svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="${LY_SH[k]}" fill="${LY_AG[k][0]}"/><path d="${LY_IN[k]}" fill="none" stroke="#0b1424" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(t(LY_AG[k][1]))}</span>`).join('')}</div>`},
+  sea:{kind:'sea',num:true,async load(){const m=await lyFetch('sea');return ()=>{lyAge(m);rd.d=m.P;return lyHours(m.T,lyNowS(),j=>m.P.some(h=>(h.wave_height||[])[j]!=null))}},
+    val:i=>{const v=((rd.d[i]||{}).wave_height||[])[lyJ()];return v==null?null:v},
+    wash(g){lyWash(g,'sea',LY_SEA,this.val,.42,true)},
+    pts:()=>LY_SEA.map((p,i)=>[p[0],p[1],p[2]<0?0:RD_CITY[p[2]][2],i,p[2]]).filter(p=>p[4]>=0),
+    pill(i){const v=this.val(i);if(v==null)return null;const d=((rd.d[i]||{}).wave_direction||[])[lyJ()];return {txt:String(U.imp?r1(v*3.28084):r1(v)),col:lyRgb(LY_COL.sea,v),dir:d==null?null:d}},
+    say(){let b=-1,bd=1e9;LY_SEA.forEach((p,i)=>{if(p[2]<0||this.val(i)==null)return;const d=km(rd.p.lat,rd.p.lon,p[0],p[1]);if(d<bd){bd=d;b=i}});return b<0?'':t('lyS',{c:lyName(RD_CITY[LY_SEA[b][2]]),v:fSea(this.val(b))})},
+    note:()=>(lyOld()+' '+t('seaNote')).trim(),marks:[0,1,2,3,4,5],mark:v=>U.imp?Math.round(v*3.28084):v,unit:()=>U.imp?'ft':t('mU'),cr:'lyCrS'},
+  // Official warnings: no time bar, a list instead. rd.d = {w: warnings, t: when the list was read, id: region of the person's place}
+  warn:{still:true,async load(){const m=await lyWarnings(true);return ()=>{rd.d={w:m.w,t:m.t,id:lyRegion(rd.p.lat,rd.p.lon)};lyFrame();return []}},
+    wash(g){lyRegions(g)},
+    on:()=>rd.d?rd.d.w.filter(x=>!x.b||x.b>lyNowS()):[], // the ones that have not ended
+    old:()=>rd.d&&lyNowS()-rd.d.t>2700, // the server reads the list every 5 minutes
+    mine(){return rd.d&&rd.d.id?this.on().filter(x=>x.r.includes(rd.d.id)):[]},
+    say(){if(!rd.d)return '';const w=this.mine()[0];return w?t('lyWHere',{l:t('lyW'+w.l+'n'),x:t('wt'+w.y),t:lyWhen(w)||'~'}).replace(/[,،、，]\s*~/,''):this.old()?t('lyFail'):!rd.d.id?t('lyWOut'):t(this.on().length?'lyWNo':'lyWNone')},
+    wet(){return !!this.mine().length},
+    note(){return rd.d?t('lyWAt',{t:(this.old()?lyDay(lyIso(rd.d.t))+' ':'')+lyClock(rd.d.t)}):''},cr:'lyCrW',
+    legend(){const L=this.on();return L.length?`<div class="lyw">${L.map(w=>`<details><summary><i class="w${w.l}"></i><b>${esc(t('wt'+w.y))}</b><span>${esc(lyWhen(w))}</span></summary><p dir="auto">${esc(LANG==='he'?w.he||w.en:w.en||w.he)}</p></details>`).join('')}</div>`:''}},
+  // Clouds from the satellite: the infrared picture, so it works at night. Grey is turned into white with see-through where the sky is clear.
+  sat:{img:true,last:true,async load(first,live,put){const end=await lySatTime('ir105_hrfi'),T=[];for(let i=0;i<10;i++)T.push(end-i*1200);await lyShots('s','ir105_hrfi',T,700,'image/jpeg',f=>{f.c=lyCloud(f.img);f.img=true},live,put);return ()=>lyHave(T,'s')},
+    say:()=>t('lySat'),note:()=>lyLate(60)||t('lySatNote'),cr:'lyCrE',legend:()=>`<i class="lysat"></i><div class="lym"><span class="a">${esc(t('lySat0'))}</span><span class="z">${esc(t('lySat1'))}</span></div>`},
+  // Lightning from the satellite: every picture holds the flashes of 5 minutes, and a frame shows those of the last half hour, the newest brightest
+  lit:{img:true,last:true,async load(first,live,put){const end=await lySatTime('li_afa'),T=[];for(let i=0;i<18;i++)T.push(end-i*300);await lyShots('z','li_afa',T,413,'image/png',f=>{f.m=lyFlash(f.img);f.img=true},live,null);
+      // All the pictures of the last half hour have to be here: a missing one is not "no lightning"
+      return ()=>{const L=lyHave(T,'z');if(T.slice(0,6).some(t=>!L.some(f=>f.t===t)))throw new Error('a picture is missing');L.forEach(f=>{if(f.c===undefined)f.c=lyBolts(L.filter(q=>q.t<=f.t&&q.t>f.t-1800),f.t)});return L.filter(f=>f.t>end-3600)}},
+    near(){const f=rd.fr[rd.now];return f?Math.min(1e9,...(lyMem.lit||[]).filter(q=>q.t<=f.t&&q.t>f.t-1800).map(q=>q.m.d)):null},
+    say(){const d=this.near();return d==null?'':lyLate(40)||(d<10?t('lyLitIn'):d<=lyFar()?t('lyLitAt',{k:lyKm(d)}):t('lyLitNo',{k:lyKm(lyFar())}))},
+    wet(){const d=this.near();return d!=null&&!lyLate(40)&&d<=lyFar()},note:()=>t('lyLitNote'),cr:'lyCrE',
+    legend:()=>`<i class="lylit"></i><div class="lym"><span class="a">${esc(t('rdNow'))}</span><span class="z">${esc(t('rdAgo',{m:30}))}</span></div>`}
+};
+const lyNowS=()=>Date.now()/1000,lyAge=m=>{rd.old=m.fail?m.at/1000:0};
+const LY_AG={hi:['#5eead4','lyGhi'],md:['#fbbf24','lyGmd'],lo:['#f472b6','lyGlo']};
+// Shapes for the three levels, so they are told apart without colour: a circle with a tick, a square with a wave, a diamond with a mark
+const LY_SH={hi:'M7 0A7 7 0 1 1-7 0A7 7 0 1 1 7 0Z',md:'M-6-4Q-6-6-4-6H4Q6-6 6-4V4Q6 6 4 6H-4Q-6 6-6 4Z',lo:'M0-8L8 0L0 8L-8 0Z'},LY_IN={hi:'M-3.2 .2L-.9 2.6L3.3-2.3',md:'M-3.4 .8Q-1.7-1.9 0 0T3.4-.8',lo:'M0-3.6V.6M0 3.3V3.4'};
+const lyName=q=>q[Math.max(3,3+['he','en','ar','ru'].indexOf(LANG))+(['he','en','ar','ru'].includes(LANG)?0:1)];
+const lyNow=()=>LY[rd.ly]||LY.rain;
+
+// ----- Official warnings -----
+const LY_WCOL=[,'#facc15','#fb8c2a','#f43f5e'];
+let lyReg=null,lyRegP=null; // the regions, as a path and as rings: they hardly ever change
+const lyJson=async q=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);try{const r=await fetch(OBS_API+q,{signal:ac.signal});const j=r.ok?await r.json():null;if(!j||!j.ok)throw new Error('warnings');return j}finally{clearTimeout(tm)}};
+async function lyWarnings(regions){
+  const m=lyMem.warn,[w,r]=await Promise.all([m&&Date.now()-m.at<12e4?m:lyJson('?warn=1').then(j=>lyMem.warn={at:Date.now(),t:+j.t||0,w:(Array.isArray(j.warn)?j.warn:[]).filter(x=>x&&LY_WCOL[x.l]&&Array.isArray(x.r)&&S['wt'+x.y])}),lyReg||lyRegP||(lyRegP=lyJson('?warn_regions=1').then(j=>{
+    lyReg={};for(const id in j.r)lyReg[id]={R:j.r[id].map(f=>{const o=[];for(let i=0;i<f.length;i+=2)o.push([f[i]/j.q,f[i+1]/j.q]);return o})};return lyReg}).finally(()=>{lyRegP=null}))]);
+  return {...w,w:w.w.filter(x=>!x.b||x.b>lyNowS())};
+}
+const lyInRing=(la,lo,R)=>{let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const [yi,xi]=R[i],[yj,xj]=R[j];if(yi>la!==yj>la&&lo<(xj-xi)*(la-yi)/(yj-yi)+xi)c=!c}return c};
+// The region of a place: the one that holds it, or the nearest one within 12 km (a place on the coast can fall just outside). Sea regions are left out, as in the notifications.
+function lyRegion(la,lo){
+  let best=null,bd=144;const cs=Math.cos(la*Math.PI/180);for(const id in lyReg){if(['54','55','56'].includes(id))continue;for(const R of lyReg[id].R){if(lyInRing(la,lo,R))return id;for(const p of R){const d=((p[0]-la)*111.2)**2+((p[1]-lo)*111.2*cs)**2;if(d<bd){bd=d;best=id}}}}return best;
+}
+function lyRegions(g){
+  if(!lyReg||!rd.d)return;const [W,H]=rdSize(),top={},next={};for(const w of LY.warn.on()){const o=w.a>lyNowS()?next:top;for(const id of w.r)o[id]=Math.max(o[id]||0,w.l)}
+  const path=r=>r.path||(r.path=(()=>{const p=new Path2D();for(const R of r.R){R.forEach((q,i)=>i?p.lineTo(q[1],-mercY(q[0])):p.moveTo(q[1],-mercY(q[0])));p.closePath()}return p})());
+  for(const id in lyReg)rdLine(g,path(lyReg[id]),W,H,'rgba(190,214,240,.2)',1);
+  // In force: filled. Still ahead: only a dashed border
+  for(const id in next)if(lyReg[id]&&next[id]>(top[id]||0))rdLine(g,path(lyReg[id]),W,H,LY_WCOL[next[id]],2,false,[7,6]);
+  for(const l of [1,2,3])for(const id in lyReg){if(top[id]!==l)continue;const p=path(lyReg[id]),c=LY_WCOL[l],[r,q,b]=lyHex(c);rdLine(g,p,W,H,`rgba(${r},${q},${b},${[,.26,.34,.42][l]})`,0,true);if(l>1)lyHatch(g,p,W,H,c,l);rdLine(g,p,W,H,c,l===3?2.6:2)}
+}
+// Orange has thin lines and red has thick ones, so the levels are told apart without colour
+function lyHatch(g,p,W,H,c,l){const v=rd.v,q=g.q,k=v.k,s=(l===3?8:13);g.save();g.setTransform(q*k,0,0,q*k,q*(W/2-v.x*k),q*(H/2+v.y*k));g.clip(p);g.setTransform(q,0,0,q,0,0);g.strokeStyle=c;g.globalAlpha=l===3?.5:.32;g.lineWidth=l===3?2.4:1.2;g.beginPath();for(let x=-H;x<W;x+=s){g.moveTo(x,H);g.lineTo(x+H,0)}g.stroke();g.restore()}
+const lyClock=s=>fmtH(lyIso(s)),lyWhen=w=>{const f=s=>{const i=lyIso(s);return i.slice(0,10)===lyIso(lyNowS()).slice(0,10)?fmtH(i):lyDay(i)+' '+fmtH(i)};return w.a>lyNowS()?w.b?t('lyWFrom',{a:f(w.a),b:f(w.b)}):f(w.a):w.b?t('lyWTo',{t:f(w.b)}):''};
+// When the map opens: a mark on the button when there is a warning for the person's place
+async function lyPeek(){try{await lyWarnings();const id=lyRegion(rd.p.lat,rd.p.lon),l=Math.max(0,...lyMem.warn.w.filter(w=>w.r.includes(id)&&w.a<=lyNowS()&&(!w.b||w.b>lyNowS())).map(w=>w.l)),b=$('#lyBar [data-ly=warn]');if(!b)return;b.classList.toggle('al',l>0);if(!l)b.removeAttribute('aria-label');else{b.style.setProperty('--al',LY_WCOL[l]);b.setAttribute('aria-label',t('ly_warn')+', '+t('lyW'+l+'n'))}}catch(e){}}
+
+// ----- Pictures from the satellite -----
+// EUMETSAT's open map service (EUMETView), asked by the browser for the whole map, always the same area: nothing about the place of the person is sent.
+const LY_EUM='https://view.eumetsat.int/geoserver/';
+async function lySatTime(layer){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+  try{const r=await fetch(`${LY_EUM}mtg_fd/${layer}/wms?service=WMS&version=1.3.0&request=GetCapabilities`,{signal:ac.signal}),x=r.ok?await r.text():'',m=x.match(/<Dimension[^>]*name="time"[^>]*default="([^"]+)"/),s=m?Date.parse(m[1])/1000:NaN;if(!Number.isFinite(s))throw new Error('time');return s}finally{clearTimeout(tm)}
+}
+const lyHave=(T,k)=>(lyMem[k==='s'?'sat':'lit']||[]).filter(f=>f.img&&T.includes(f.t));
+// Loads the pictures of these times that are not here yet, the newest first and four at a time. make(f) turns a picture into what the map draws.
+async function lyShots(k,layer,T,w,fmt,make,live,put){
+  const id=k==='s'?'sat':'lit',B=RD_BOX.map,R=111319.4908,h=Math.round(w*(mercY(B.n)-mercY(B.s))/(B.e-B.w)),bb=[B.w,mercY(B.s),B.e,mercY(B.n)].map(x=>Math.round(x*R)).join(','),L=lyMem[id]=(lyMem[id]||[]).filter(f=>T.includes(f.t));
+  const todo=T.filter(t=>!L.some(f=>f.t===t));
+  const one=t=>new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),15000);i.onload=()=>{clearTimeout(tm);ok(i)};i.onerror=()=>{clearTimeout(tm);ok(null)};
+    i.src=`${LY_EUM}wms?service=WMS&version=1.3.0&request=GetMap&layers=mtg_fd:${layer}&styles=&crs=EPSG:3857&bbox=${bb}&width=${w}&height=${h}&format=${fmt}&transparent=${fmt==='image/png'}&time=${new Date(t*1000).toISOString().slice(0,19)}Z`});
+  await Promise.all([0,1,2,3].map(async()=>{let t;while(live()&&(t=todo.shift())!==undefined){const i=await one(t);if(!i||!live())continue;const f={k,t,img:i};try{make(f)}catch(e){continue}L.push(f);L.sort((a,b)=>a.t-b.t);if(put)put(()=>lyHave(T,k))}}));
+}
+const lyCorner=o=>({o,x0:RD_BOX.map.w,x1:RD_BOX.map.e,y0:mercY(RD_BOX.map.n),y1:mercY(RD_BOX.map.s)});
+// Infrared grey to cloud: warm ground (dark) is see-through, cold high cloud (bright) is white
+function lyCloudPx(d){for(let i=0;i<d.length;i+=4){const v=d[i],q=Math.max(0,Math.min(1,(v-72)/88)),a=q*q*(3-2*q);d[i]=200+55*a;d[i+1]=214+41*a;d[i+2]=234+21*a;d[i+3]=Math.round(a*242)}}
+function lyCloud(I){const w=I.naturalWidth,h=I.naturalHeight,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(I,0,0);const d=g.getImageData(0,0,w,h);lyCloudPx(d.data);g.putImageData(d,0,0);return lyCorner(o)}
+// The flashes of one picture: a mask to paint (null when there are none), and how far the nearest one is from the person's place
+function lyFlash(I){
+  const w=I.naturalWidth,h=I.naturalHeight,B=RD_BOX.map,yn=mercY(B.n),ys=mercY(B.s),a=rdRead(I,0,0,w,h),m=new ImageData(w,h);let d=1e9,n=0;
+  for(let y=0,i=3;y<h;y++){const la=mercLat(yn-(yn-ys)*(y+.5)/h);for(let x=0;x<w;x++,i+=4)if(a[i]>60){n++;m.data[i]=255;d=Math.min(d,km(rd.p.lat,rd.p.lon,la,B.w+(B.e-B.w)*(x+.5)/w))}}
+  if(!n)return {o:null,d};const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').putImageData(m,0,0);return {o,d};
+}
+const LY_AGE=[[600,'#fffbd6',1],[1200,'#fde047',.85],[1801,'#fb8c2a',.6]];
+function lyBolts(L,now){
+  L=L.filter(f=>f.m.o).sort((a,b)=>a.t-b.t);if(!L.length)return null;const mk=()=>{const c=document.createElement('canvas');c.width=L[0].m.o.width;c.height=L[0].m.o.height;return c},o=mk(),g=o.getContext('2d'),q=mk(),k=q.getContext('2d');g.shadowBlur=7;
+  for(const f of L){const [,c,al]=LY_AGE.find(x=>now-f.t<x[0])||LY_AGE[2];k.globalCompositeOperation='source-over';k.fillStyle=c;k.fillRect(0,0,q.width,q.height);k.globalCompositeOperation='destination-in';k.drawImage(f.m.o,0,0);g.shadowColor=c;g.globalAlpha=al;g.drawImage(q,-.5,-.5);g.drawImage(q,.5,.5)}
+  return lyCorner(o);
+}
+const lyFar=()=>U.imp?96.6:100,lyKm=k=>U.imp?Math.max(5,Math.round(k*.621371/5)*5)+' mi':Math.round(k/5)*5+' '+t('km'); // to the nearest 5
+const lyLate=m=>{const f=rd.fr[rd.now];return f&&(lyNowS()-f.t)/60>m?t('rdLate',{t:lyClock(f.t)}):''};
+
+// ----- Towns with a number -----
+// The number sits on the town itself and the name under it. The first that fits wins, so big towns come before small ones.
+function lyTowns(g,W,H,used,hit,px,py){
+  const L=lyNow(),v=rd.v,pts=L.pts?L.pts():RD_CITY.map((q,i)=>[q[0],q[1],q[2],i,i]);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  for(const p of pts){if(p[2]===2&&v.k<125||p[2]===3&&v.k<235)continue;const X=rdX(v,p[1],W),Y=rdY(v,p[0],H);if(X<-30||X>W+30||Y<-10||Y>H+20||!L.pts&&Math.hypot(X-px,Y-py)<16)continue;
+    const q=L.pill(p[3]);if(!q)continue;const nm=lyName(RD_CITY[p[4]]),z=p[2]===1?12.5:11;g.direction='ltr';g.font='700 13px Heebo,system-ui,sans-serif';const ic=q.dir!==undefined||q.mark?17:0,w=Math.max(28,g.measureText(q.txt).width+13+ic),h=21;
+    g.font=`${p[2]===1?600:500} ${z}px Heebo,system-ui,sans-serif`;const nw=g.measureText(nm).width,hw=Math.max(w,nw+4)/2+1,b=[X-hw,Y-h/2-1,X+hw,Y+h/2+z+4];if(hit(b))continue;used.push(b);
+    const c=`rgb(${q.col.join()})`;g.beginPath();g.roundRect(X-w/2,Y-h/2,w,h,h/2);g.fillStyle=q.line?'rgba(11,20,36,.92)':c;g.fill();g.lineWidth=q.line?1.6:1;g.strokeStyle=q.line?c:'rgba(8,15,27,.75)';g.stroke();
+    const ink=q.line?'#f8fafc':lyInk(q.col);let tx=X;if(ic){lyGlyph(g,X-w/2+12,Y,q,q.line?c:ink);tx=X+ic/2-1}
+    g.font='700 13px Heebo,system-ui,sans-serif';g.fillStyle=ink;g.fillText(q.txt,tx,Y+1);
+    g.direction=LANG==='he'||LANG==='ar'?'rtl':'ltr';g.font=`${p[2]===1?600:500} ${z}px Heebo,system-ui,sans-serif`;g.lineWidth=3.2;g.strokeStyle='rgba(8,15,27,.9)';g.fillStyle=p[2]===1?'#f1f5fb':'#d3deec';g.strokeText(nm,X,Y+h/2+z/2+2.5);g.fillText(nm,X,Y+h/2+z/2+2.5)}
+}
+// An arrow that points where the wind or the waves go, or the shape of the agreement
+function lyGlyph(g,x,y,q,col){
+  g.save();g.translate(x,y);
+  if(q.mark){g.fillStyle=col;g.fill(new Path2D(LY_SH[q.mark]));g.strokeStyle='#0b1424';g.lineWidth=1.9;g.lineCap='round';g.stroke(new Path2D(LY_IN[q.mark]))}
+  else if(q.dir==null){g.fillStyle=col;g.beginPath();g.arc(0,0,2,0,7);g.fill()}
+  else{g.rotate((q.dir+180)*Math.PI/180);g.fillStyle=col;g.fill(LY_ARR||(LY_ARR=new Path2D('M0-7L5 6L0 3.2L-5 6Z')))}
+  g.restore();
+}
+let LY_ARR=null;
+// The person's own place: the same number, larger, in the page itself so it is always on top
+function lyMine(){
+  const e=$('#rdMeV'),L=lyNow(),q=L.num&&!L.pts&&rd.fr.length?L.pill(lyMe()):null;$('#rdMe').classList.toggle('num',!!q);if(!q){e.innerHTML='';return}
+  const c=`rgb(${q.col.join()})`,ink=q.line?'#f8fafc':lyInk(q.col);e.style.cssText=q.line?`background:#0b1424;color:${ink}`:`background:${c};color:${ink}`;
+  e.innerHTML=(q.mark?`<svg viewBox="-8 -8 16 16"><path d="${LY_SH[q.mark]}" fill="${c}"/><path d="${LY_IN[q.mark]}" fill="none" stroke="#0b1424" stroke-width="1.9" stroke-linecap="round"/></svg>`:q.dir!=null?`<svg viewBox="-8 -8 16 16"><path d="M0-7L5 6L0 3.2L-5 6Z" fill="${q.line?c:ink}" transform="rotate(${Math.round(q.dir+180)%360})"/></svg>`:'')+`<b dir="ltr">${esc(q.txt)}</b>`;
+}
+
+// ----- The time bar of several days -----
+function lySlider(){
+  const F=rd.fr,S=rd.sp={a:F[0].t,b:F[F.length-1].t,now:F[0].t},I='inset-inline-start:',P=x=>Math.max(0,Math.min(100,rdPos(S,x)));let h='<i class="dy" style="width:100%"></i>',i=0;
+  // Nights (20:00 to 06:00) are darker; a line and a name for every day that has room
+  const night=f=>{const q=+f.iso.slice(11,13);return q>=20||q<6};
+  while(i<F.length){if(!night(F[i])){i++;continue}let j=i;while(j<F.length-1&&night(F[j]))j++;h+=`<i class="nt" style="${I}${P(F[i].t)}%;width:${P(F[j].t)-P(F[i].t)}%"></i>`;i=j+1}
+  h+='<i class="onf dy" id="rdOnf"></i><i class="on" id="rdOn"></i>';
+  const day=[];F.forEach((f,j)=>{const d=f.iso.slice(0,10);if(!day.length||day[day.length-1].d!==d)day.push({d,a:j});day[day.length-1].b=j});
+  day.forEach((d,n)=>{const a=P(F[d.a].t),b=n<day.length-1?P(F[day[n+1].a].t):100;if(n)h+=`<u class="d" style="${I}${a}%"></u>`;if(b-a>11)h+=`<s data-d="${d.d}" style="${I}${(a+b)/2}%">${esc(wd(d.d,'short'))}</s>`});
+  $('#rdTr').innerHTML=h+'<b class="k fc" id="rdKn"></b>';
+}
+const lyDay=iso=>{const d=iso.slice(0,10),a=lyIso(lyNowS()).slice(0,10),b=lyIso(lyNowS()+864e2).slice(0,10);return d===a?t('today'):d===b?t('tomorrow'):wd(d,'long')};
+
+// ----- Switching -----
+// The frame closest to a time (0 = the first one)
+const lyNear=(F,t)=>{let i=0;if(t)F.forEach((f,j)=>{if(Math.abs(f.t-t)<Math.abs(F[i].t-t))i=j});return i};
+const LY_SAVE='mm_layer';
+const lyKeep=['old','fr','all','i','now','ready','fcin','nofc','sp','d'];
+function lyChips(){
+  $('#lyBar').innerHTML=LY_IDS.filter(k=>LY[k]).map(k=>`<button data-ly="${k}" aria-pressed="${k===rd.ly}">${lyIco(k)}<span>${esc(t('ly_'+k))}</span></button>`).join('');
+  document.querySelectorAll('#lyBar button').forEach(b=>b.onclick=()=>lySet(b.dataset.ly));lyChipIn();
+}
+function lyChipIn(){const b=$('#lyBar [aria-pressed=true]'),p=$('#lyBar');if(!b)return;const a=b.getBoundingClientRect(),c=p.getBoundingClientRect();p.scrollBy({left:a.left+a.width/2-c.left-c.width/2,behavior:rdCalm()?'auto':'smooth'})}
+function lySet(id){
+  if(id===rd.ly||!LY[id])return;rdPlay(false);rd.run++; // whatever is still loading for the old layer stops
+  if(rd.fr[0]&&rd.fr[0].k==='h')rd.hr=rd.i===rd.now?0:rd.fr[rd.i].t; // the hour that was chosen stays when moving between temperature, wind and waves
+  if(rd.ly==='rain')for(const f of rd.fr)delete f.c; // the painted rain is big: painted again when it is looked at
+  rd.st[rd.ly]=Object.fromEntries(lyKeep.map(k=>[k,rd[k]]));const s=rd.st[id]||{fr:[],all:[],i:0,now:0,ready:false,fcin:false,nofc:false,sp:null,d:null};for(const k of lyKeep)rd[k]=s[k];if(!rd.fr.length&&!(LY[id].still&&rd.d))rd.ready=false;
+  rd.ly=id;rd.fade=null;try{localStorage.setItem(LY_SAVE,JSON.stringify(id))}catch(e){};document.querySelectorAll('#lyBar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ly===id));lyChipIn();lyFrame();
+  if(rd.fr.length){if(rd.fr[0].k==='h')rd.i=lyNear(rd.fr,rd.hr);rdNow()}else rdPoint(),rdNote();rdDraw();rdGet(!rd.fr.length); // with pictures already here it is only a refresh: the rain does not start to play again
+}
+// The parts of the bottom panel that belong to a layer: the bar, the colour scale and the credits
+function lyFrame(){
+  const L=lyNow(),bar=!L.still;$('#rdErr').hidden=true;$('#rdBox').hidden=false;$('.rdc').hidden=!bar;const rtl=document.documentElement.dir==='rtl',to=`to ${rtl?'left':'right'}`;
+  if(!rd.fr.length){$('#rdTr').innerHTML='';$('#rdClock').innerHTML='&nbsp;';$('#rdAgo').textContent='';$('#rdBub').classList.remove('fc')}
+  let h='';if(L.legend)h=L.legend();else if(L.marks){const S=LY_COL[rd.ly],a=L.marks[0],b=L.marks[L.marks.length-1],p=v=>(v-a)/(b-a)*100;
+    h=`<i style="background:linear-gradient(${to},${[...S.filter(q=>q[0]<b).map(q=>`${q[1]} ${p(q[0]).toFixed(1)}%`),`rgb(${lyRgb(S,b).join()}) 100%`].join(',')})"></i><div class="lym">${L.marks.map((v,i)=>`<span style="inset-inline-start:${p(v)}%"${i?i===L.marks.length-1?' class="z"':'':' class="a"'}>${esc(String(L.mark(v)))}${i===L.marks.length-1&&L.unit?' '+esc(L.unit()):''}</span>`).join('')}</div>`}
+  else if(rd.ly==='rain')h=`<i style="background:linear-gradient(${to},${RD_PAL.map(q=>`${q[1]} ${q[0]*100}%`).join(',')})"></i><div>${['rdL1','rdL2','rdL3','rdL4'].map(k=>`<span>${esc(t(k))}</span>`).join('')}</div>`;
+  $('#rdLeg').innerHTML=h;$('#rdLeg').className='rdl'+(L.legend&&!L.img?' keep':'');$('#rdLeg').hidden=!h;$('#rdCr').textContent=t(L.cr||'rdCredit');$('#rdErr p').textContent=t(rd.ly==='rain'?'rdFail':'lyFail');$('#rdStage').setAttribute('aria-label',t('ly_'+rd.ly));
+}
+// Loads the layer that is open. The rain has its own way (radar.js).
+function rdGet(first){return rd.ly==='rain'?rdLoad(first):lyLoad(first)}
+async function lyLoad(first){
+  const run=++rd.run,L=lyNow(),live=()=>run===rd.run&&rdOpen();let shown=false;
+  // Puts what there is so far on the bar and the map. The person stays on the hour or the picture they chose.
+  const put=fill=>{if(!live())return true;let F=null;try{F=fill()}catch(e){}if(!F||!F.length&&!L.still)return false;
+    const cur=rd.fr[rd.i],at=rd.i===rd.now;rd.fr=rd.all=F;rd.now=L.last?F.length-1:0;rd.ready=true;$('#rdErr').hidden=true;$('#rdBox').hidden=false;
+    let i=rd.now;if(cur&&!at)i=lyNear(F,cur.t);else if(!cur&&F[0]&&F[0].k==='h')i=lyNear(F,rd.hr);
+    if(F.length){rdSlider();rdShow(i)}rdPoint();rdNote();rdDraw();return shown=true};
+  let fill=null;try{fill=await L.load(first,live,put)}catch(e){}
+  if(!live()||fill&&put(fill)||shown)return;
+  if(rd.fr.length||L.still&&rd.d){rdNow();if(L.still){lyFrame();rdDraw()}return}$('#rdBox').hidden=true;$('#rdErr').hidden=false;rd.ready=true;rdPoint();rdNote();
+}
+const LY_ICO={
+  rain:'<path d="M7 14.5a4 4 0 1 1 .6-7.9A5.2 5.2 0 0 1 17.5 8a3.4 3.4 0 0 1-.4 6.5"/><path d="M8.5 17.5l-1 2.5M12.5 15.5l-1.6 4M16 17.5l-1 2.5"/>',
+  temp:'<path d="M10 13.6V5.5a2.5 2.5 0 0 1 5 0v8.1a4.2 4.2 0 1 1-5 0z"/><path d="M12.5 9v8"/><circle cx="12.5" cy="17" r="1.2" fill="currentColor"/>',
+  wind:'<path d="M3 9h10.5a2.7 2.7 0 1 0-2.6-3.5M3 13h15a2.7 2.7 0 1 1-2.6 3.5M3 17h7.5a2 2 0 1 1-1.9 2.6"/>',
+  agree:'<circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.7" r="5"/>',
+  sea:'<path d="M3 10c1.8 0 1.8-2 3.6-2s1.8 2 3.6 2 1.8-2 3.6-2 1.8 2 3.6 2S19.2 8 21 8M3 16c1.8 0 1.8-2 3.6-2s1.8 2 3.6 2 1.8-2 3.6-2 1.8 2 3.6 2 1.8-2 3.6-2"/>',
+  warn:'<path d="M12 4.2L21 19.5H3z"/><path d="M12 10v4.5M12 17v.1"/>',
+  sat:'<path d="M7 18a4 4 0 1 1 .6-7.9A5.2 5.2 0 0 1 17.5 11.5a3.4 3.4 0 0 1-.4 6.5z"/><path d="M12 5.5A4 4 0 0 1 19 7.5a2.8 2.8 0 0 1 1.8 3"/>',
+  lit:'<path d="M13.5 3L6 13.5h5L10 21l8-11h-5.2z"/>'};
+const lyIco=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LY_ICO[k]}</svg>`;
+if(typeof module!=='undefined'&&module.exports)module.exports={lyInRing,lyShift,lyCloudPx,LY_COL,LY_SEA,LY_IDS,lyRgb,lyInk,lyDir,lyAgree,lyGrid,lyField};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
-const APP_VER='2.8.0';
+const APP_VER='2.9.0';
 const APP_BUILD='2026-12-23'; // replaced by build.py with the build date (UTC)
 // Android app version, passed by the launcher as ?apk=... (kept for this session, then removed from the address bar).
 const APK_VER=(()=>{try{const q=new URLSearchParams(location.search),v=q.get('apk');
@@ -2628,7 +3020,7 @@ function render(){
 
   ${tiles(P,nowW)}
 
-  ${radarHere(state.place)?`<button class="card opener" id="openR"><span>🌧️ ${t('rdTitle')}<small>${t('rdSub')}</small></span><span class="chev">›</span></button>`:''}
+  ${radarHere(state.place)?`<button class="card opener" id="openR"><span>🗺️ ${t('lyMap')}<small>${t('lyMapSub')}</small></span><span class="chev">›</span></button>`:''}
 
   ${airCard()}
 
