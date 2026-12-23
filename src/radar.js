@@ -49,7 +49,7 @@ function rdScale(r,g,b){
   return rdLut[(r>>3)<<10|(g>>3)<<5|b>>3]/15;
 }
 // The wet part of an image as numbers (0 dry, 1 to 16 on the scale), softened by about one pixel of the radar (0.6 km). No rain is added further than that,
-// inside the rain a pixel is never shown more than 1.5 of the 16 steps weaker (a little more at its edge), and a lone speck (echo) stays a faint one. null = nothing wet.
+// a measured pixel is never shown more than about 2 of the 16 steps weaker, also in a thin line or a small core; only a lone speck (echo) stays faint. null = nothing wet.
 function rdField(a,w,h){
   let x0=w,x1=-1,y0=h,y1=-1;for(let y=0,i=3;y<h;y++)for(let x=0;x<w;x++,i+=4)if(a[i]>30){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y}
   if(x1<0)return null;
@@ -59,10 +59,13 @@ function rdField(a,w,h){
   const at=(v,x,y)=>x<0||y<0||x>=W||y>=H?0:v[y*W+x];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;t[i]=(at(s,x-2,y)+4*at(s,x-1,y)+6*s[i]+4*at(s,x+1,y)+at(s,x+2,y))/16}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let b=(at(t,x,y-2)+4*at(t,x,y-1)+6*t[i]+4*at(t,x,y+1)+at(t,x,y+2))/16;
-    if(s[i]>0){let n=0;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++)if(at(s,x+p,y+q)>0)n++;if(n>3)b=Math.max(b,s[i]-1.5-(9-n)*.7,Math.min(1,s[i]))}
+    if(s[i]>0){let n=0;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++)if(at(s,x+p,y+q)>0)n++;if(n>1)b=Math.max(b,s[i]-1.5-(9-n)*.1,Math.min(1,s[i]))}
     o[i]=b}
   return {x0,y0,w:W,h:H,v:o};
 }
+// One hidden canvas for reading pixels, used again and again
+let rdPad=null;
+function rdRead(I,x,y,w,h){const c=rdPad||(rdPad=document.createElement('canvas'));if(c.width<w)c.width=w;if(c.height<h)c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,w,h);g.drawImage(I,-x,-y);return g.getImageData(0,0,w,h).data}
 let rdPal=null;
 // Our colour for a place on the scale: 256 steps for 0 to 16. Under 1 only the edge of the rain fades out.
 function rdPaint(v,out){
@@ -80,31 +83,31 @@ function rdMerc(f,h){
 }
 // Paints one frame once: f.c = canvas and its corners in mercator degrees, or null when it is dry. Later the map only moves it.
 function rdLayer(f){
-  f.c=null;const I=f.img,w=I.naturalWidth||I.width,h=I.naturalHeight||I.height,B=RD_BOX[f.k],c=document.createElement('canvas');c.width=w;c.height=h;
-  try{const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(I,0,0);let q=rdField(g.getImageData(0,0,w,h).data,w,h);if(!q)return;
+  f.c=null;const I=f.img,w=I.naturalWidth||I.width,h=I.naturalHeight||I.height,B=RD_BOX[f.k];
+  try{let q=rdField(rdRead(I,0,0,w,h),w,h);if(!q)return;
     const mx=x=>B.w+(B.e-B.w)*x/w,yn=mercY(B.n),ys=mercY(B.s),my=y=>f.k==='m'?yn-(yn-ys)*y/h:mercY(B.n-(B.n-B.s)*y/h);
     if(f.k==='f')q=rdMerc(q,h);
     const o=document.createElement('canvas');o.width=q.w;o.height=q.h;const d=new ImageData(q.w,q.h);rdPaint(q.v,d.data);o.getContext('2d').putImageData(d,0,0);
     f.c={o,x0:mx(q.x0),x1:mx(q.x0+q.w),y0:my(q.y0),y1:my(q.y0+q.h)};
-  }catch(e){}
+  }catch(e){f.img=null} // not painted is not dry: the frame is left out, like one that did not arrive
 }
 
 // ----- The map -----
-let rdMap=null; // {img, coast, lakes, major, minor, urban}: loaded once, the first time the radar opens
+const rdMap={}; // {img, coast, lakes, major, minor, urban}: loaded when the radar opens. A part that failed is asked for again with the next images.
 function rdMapLoad(){
-  if(rdMap)return;const m=rdMap={};
-  const im=new Image();im.onload=()=>{m.img=im;if(rdOpen())rdDraw()};im.onerror=()=>{if(rdMap===m)rdMap=null};im.src='map/base.webp';
-  fetch('map/lines.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+  const m=rdMap;
+  if(!m.img&&!m.im){const im=m.im=new Image();im.onload=()=>{m.img=im;m.im=null;if(rdOpen())rdDraw()};im.onerror=()=>{m.im=null};im.src='map/base.webp'}
+  if(!m.coast&&!m.js){m.js=true;fetch('map/lines.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
     for(const k of ['coast','lakes','major','minor','urban']){const p=new Path2D();for(const r of j[k]){let x=0,y=0;for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];const Y=-mercY(y/j.q);i?p.lineTo(x/j.q,Y):p.moveTo(x/j.q,Y)}if(k==='lakes'||k==='urban')p.closePath()}m[k]=p}
     if(rdOpen())rdDraw();
-  }).catch(()=>{if(rdMap===m)rdMap=null});
+  }).catch(()=>{}).then(()=>{m.js=false})}
 }
 const rdSize=()=>{const e=$('#rdStage');return [e.clientWidth||360,e.clientHeight||640]};
 function rdCtx(id,max){const c=$(id),[W,H]=rdSize(),q=Math.min(max,devicePixelRatio||1),w=Math.round(W*q),h=Math.round(H*q);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.setTransform(q,0,0,q,0,0);g.q=q;return g}
 // Lines are kept in mercator degrees: the canvas is stretched to the view, and the width of a line is given in pixels
 function rdLine(g,p,W,H,col,px,fill){if(!p)return;const v=rd.v,q=g.q;g.save();g.setTransform(q*v.k,0,0,q*v.k,q*(W/2-v.x*v.k),q*(H/2+v.y*v.k));g.lineJoin=g.lineCap='round';if(fill){g.fillStyle=col;g.fill(p)}else{g.strokeStyle=col;g.lineWidth=px/v.k;g.stroke(p)}g.restore()}
 function rdBase(){
-  const g=rdCtx('#rdMap',2.5),[W,H]=rdSize(),v=rd.v,m=rdMap||{},B=RD_BOX.map,z=Math.min(1.5,Math.max(.8,v.k/260));
+  const g=rdCtx('#rdMap',2.5),[W,H]=rdSize(),v=rd.v,m=rdMap,B=RD_BOX.map,z=Math.min(1.5,Math.max(.8,v.k/260));
   g.fillStyle='#0f1c30';g.fillRect(0,0,W,H);
   if(m.img){g.imageSmoothingQuality='high';const x=rdX(v,B.w,W),y=rdY(v,B.n,H);g.drawImage(m.img,x,y,(B.e-B.w)*v.k,rdY(v,B.s,H)-y)}
   rdLine(g,m.urban,W,H,'rgba(122,146,176,.2)',0,true);
@@ -122,7 +125,7 @@ function rdRain(){
   if(q<1)rd.raf=requestAnimationFrame(rdRain);else rd.fade=null;
 }
 function rdTop(){
-  const g=rdCtx('#rdTop',2.5),[W,H]=rdSize(),v=rd.v;rdLine(g,(rdMap||{}).coast,W,H,'rgba(190,214,240,.28)',1);
+  const g=rdCtx('#rdTop',2.5),[W,H]=rdSize(),v=rd.v;rdLine(g,rdMap.coast,W,H,'rgba(190,214,240,.28)',1);
   const me=$('#rdMe'),px=rdX(v,rd.p.lon,W),py=rdY(v,rd.p.lat,H);me.style.transform=`translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
   const mw=me.lastElementChild.offsetWidth/2+3,used=[[px-mw,py-12,px+mw,py+38]],hit=b=>used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]);
   const L=Math.max(3,3+['he','en','ar','ru'].indexOf(LANG))+(['he','en','ar','ru'].includes(LANG)?0:1);
@@ -141,25 +144,26 @@ function rdEdge(g,W,H){
 }
 function rdDraw(){
   if(!rd.v||!rdOpen())return;rdBase();cancelAnimationFrame(rd.raf);rdRain();rdTop();
-  const [W,H]=rdSize(),h=rdHome(rd.p,rd.v.k,W,H,...rdPads());$('#rdLoc').classList.toggle('on',Math.hypot(h.x-rd.v.x,h.y-rd.v.y)*rd.v.k<8);
-  $('#rdP').disabled=rd.v.k>=RD_KMAX-.5;$('#rdM').disabled=rd.v.k<=rdMinK(W,H)+.5;
+  $('#rdLoc').classList.toggle('on',!!rd.home);$('#rdP').setAttribute('aria-disabled',rd.v.k>=RD_KMAX-.5);$('#rdM').setAttribute('aria-disabled',rd.v.k<=rdMinK(...rdSize())+.5);
 }
 const rdSoon=()=>{if(!rd.q)rd.q=requestAnimationFrame(()=>{rd.q=0;rdDraw()})};
 const rdPads=()=>{const [,H]=rdSize(),a=$('#rdHead').getBoundingClientRect(),b=$('#rdBox').getBoundingClientRect();return [a.bottom||0,b.height?H-b.top:0]};
 // Moves the view, with a short glide (at once with reduced motion)
 function rdGo(to){
   cancelAnimationFrame(rd.gl);const a=rd.v,t0=performance.now();if(rdCalm()){rd.v=to;rdDraw();rdNote();return}
-  const step=()=>{if(!rdOpen())return;const q=Math.min(1,(performance.now()-t0)/240),e=1-(1-q)**3;rd.v={k:a.k*Math.pow(to.k/a.k,e),x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e};rdDraw();q<1?rd.gl=requestAnimationFrame(step):rdNote()};step();
+  const step=()=>{if(!rdOpen())return;const q=Math.min(1,(performance.now()-t0)/240),e=1-(1-q)**3;rd.v={k:a.k*Math.pow(to.k/a.k,e),x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e};rdDraw();q<1?rd.gl=requestAnimationFrame(step):(rdNote(),rdStay())};step();
 }
-const rdZoom=q=>{const [W,H]=rdSize(),[a,b]=rdPads();rdGo(rdZoomAt(rd.v,q,W/2,(a+H-b)/2,W,H))};
+// Until the person moves the map, the place stays in the middle of the open part, also when the panel on top grows by a line
+function rdStay(){if(!rd.home||!rd.v||!rdOpen())return;const [W,H]=rdSize(),v=rdHome(rd.p,rd.v.k,W,H,...rdPads());if(Math.abs(v.y-rd.v.y)*v.k>1||Math.abs(v.x-rd.v.x)*v.k>1){rd.v=v;rdDraw()}}
+const rdZoom=q=>{rd.home=false;const [W,H]=rdSize(),[a,b]=rdPads();rdGo(rdZoomAt(rd.v,q,W/2,(a+H-b)/2,W,H))};
 function rdHands(el){
   const P=new Map(),mid=()=>{const L=[...P.values()],n=L.length;return [L.reduce((s,q)=>s+q[0],0)/n,L.reduce((s,q)=>s+q[1],0)/n,n>1?Math.hypot(L[0][0]-L[1][0],L[0][1]-L[1][1]):0]};
   el.onpointerdown=e=>{if(P.size>1)return;cancelAnimationFrame(rd.gl);try{el.setPointerCapture(e.pointerId)}catch(x){}P.set(e.pointerId,[e.clientX,e.clientY])};
   el.onpointermove=e=>{if(!P.has(e.pointerId))return;const a=mid();P.set(e.pointerId,[e.clientX,e.clientY]);const b=mid(),[W,H]=rdSize();
-    let v=rdFit({k:rd.v.k,x:rd.v.x-(b[0]-a[0])/rd.v.k,y:rd.v.y+(b[1]-a[1])/rd.v.k},W,H);if(a[2]>10&&b[2]>10)v=rdZoomAt(v,b[2]/a[2],b[0],b[1],W,H);rd.v=v;rdSoon()};
+    let v=rdFit({k:rd.v.k,x:rd.v.x-(b[0]-a[0])/rd.v.k,y:rd.v.y+(b[1]-a[1])/rd.v.k},W,H);if(a[2]>10&&b[2]>10)v=rdZoomAt(v,b[2]/a[2],b[0],b[1],W,H);rd.v=v;rd.home=false;rdSoon()};
   el.onpointerup=el.onpointercancel=e=>{if(P.delete(e.pointerId)&&!P.size)rdNote()};
-  el.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(rd.gl);const [W,H]=rdSize();rd.v=rdZoomAt(rd.v,Math.exp(-Math.max(-120,Math.min(120,e.deltaY))/400),e.clientX,e.clientY,W,H);rdSoon();clearTimeout(rd.wh);rd.wh=setTimeout(()=>{if(rdOpen())rdNote()},250)},{passive:false});
-  el.onkeydown=e=>{const d={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key];if(!d)return;e.preventDefault();const [W,H]=rdSize();rd.v=rdFit({k:rd.v.k,x:rd.v.x+d[0]/rd.v.k,y:rd.v.y+d[1]/rd.v.k},W,H);rdDraw();rdNote()};
+  el.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(rd.gl);rd.home=false;const [W,H]=rdSize();rd.v=rdZoomAt(rd.v,Math.exp(-Math.max(-120,Math.min(120,e.deltaY))/400),e.clientX,e.clientY,W,H);rdSoon();clearTimeout(rd.wh);rd.wh=setTimeout(()=>{if(rdOpen())rdNote()},250)},{passive:false});
+  el.onkeydown=e=>{if(e.key==='+'||e.key==='='||e.key==='-'){e.preventDefault();return rdZoom(e.key==='-'?1/1.7:1.7)}const d={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key];if(!d)return;e.preventDefault();rd.home=false;const [W,H]=rdSize();rd.v=rdFit({k:rd.v.k,x:rd.v.x+d[0]/rd.v.k,y:rd.v.y+d[1]/rd.v.k},W,H);rdDraw();rdNote()};
 }
 
 // ----- The time bar: even minutes along the bar, measured up to now, forecast after it -----
@@ -171,7 +175,7 @@ function rdSlider(){
   const s=$('#rdSl'),n=rd.fr.length-1;s.max=Math.max(1,n);s.disabled=n<1;
   const S=rd.sp=rdSpan(rd.all,Date.now()/1000+rd.skew),p=rdPos(S,S.now),I='inset-inline-start:',fc=rd.all.some(f=>f.k==='f');let h=`<i class="m" style="width:${p}%"></i>`+(fc?`<i class="f" style="${I}${p}%"></i>`:'')+`<i class="on" id="rdOn"></i><i class="onf" id="rdOnf" style="${I}${p}%"></i>`;
   for(const f of rd.all)h+=`<u class="${f.k}${f.t%1800?'':' h'}" style="${I}${rdPos(S,f.t)}%"></u>`;
-  for(let t=Math.ceil(S.a/1800)*1800;t<=S.b;t+=1800){const q=rdPos(S,t);if(q>2&&q<98&&Math.abs(q-p)>(U.imp?17:13))h+=`<s style="${I}${q}%">${esc(rdHour(t))}</s>`}
+  for(let t=Math.ceil(S.a/1800)*1800;t<=S.b;t+=1800){const q=rdPos(S,t);if(q>2&&q<98&&Math.abs(q-Math.max(6,Math.min(94,p)))>(U.imp?17:13))h+=`<s style="${I}${q}%">${esc(rdHour(t))}</s>`}
   $('#rdTr').innerHTML=h+`<em style="${I}${p}%"></em><s class="n" style="${I}${Math.max(6,Math.min(94,p))}%">${esc(t('rdNow'))}</s><b class="k" id="rdKn"></b>`;$('#rdTr').dir=document.documentElement.dir;
 }
 function rdTxt(){
@@ -195,7 +199,7 @@ const rdIco=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function rdPlay(on){
   clearTimeout(rd.tm);rd.play=on&&rd.fr.length>1;const b=$('#rdPlay');b.innerHTML=rdIco(rd.play?'pause':'play');b.setAttribute('aria-label',t(rd.play?'rdPause':'rdPlay'));
   if(!rd.play)return;const calm=rdCalm();
-  const step=()=>{if(!rdOpen()||!rd.play)return rdPlay(false);if(!document.hidden)rdShow(rd.i>=rd.fr.length-1?0:rd.i+1,true);
+  const step=()=>{if(!rdOpen())return rdFree();if(!rd.play)return rdPlay(false);if(!document.hidden)rdShow(rd.i>=rd.fr.length-1?0:rd.i+1,true);
     rd.tm=setTimeout(step,rd.i===rd.fr.length-1?1500:calm?800:rd.i===rd.now?900:rd.fr[rd.i].k==='f'?650:430)};
   rd.tm=setTimeout(step,500);
 }
@@ -210,8 +214,8 @@ function rdWetIn(a,w,h,cx,cy,r){let n=0,k=0;for(let y=Math.max(0,Math.floor(cy-r
 // Where a point lies in an image of kind m or f: {x, y, r} in pixels, r = 2 km
 function rdPix(k,p,w,h){const B=RD_BOX[k],yn=mercY(B.n),ys=mercY(B.s);return {x:(p.lon-B.w)/(B.e-B.w)*w,y:k==='m'?(yn-mercY(p.lat))/(yn-ys)*h:(B.n-p.lat)/(B.n-B.s)*h,r:2/111.2/Math.cos(p.lat*Math.PI/180)/(B.e-B.w)*w}}
 function rdWetAt(f,p){
-  try{const I=f.img,q=rdPix(f.k,p,I.naturalWidth||I.width,I.naturalHeight||I.height),s=Math.ceil(q.r)+2,x0=Math.floor(q.x)-s,y0=Math.floor(q.y)-s,c=document.createElement('canvas');c.width=c.height=2*s+1;
-    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(I,-x0,-y0);return rdWetIn(g.getImageData(0,0,2*s+1,2*s+1).data,2*s+1,2*s+1,q.x-x0,q.y-y0,q.r);
+  try{const I=f.img,q=rdPix(f.k,p,I.naturalWidth||I.width,I.naturalHeight||I.height),s=Math.ceil(q.r)+2,x0=Math.floor(q.x)-s,y0=Math.floor(q.y)-s;
+    return rdWetIn(rdRead(I,x0,y0,2*s+1,2*s+1),2*s+1,2*s+1,q.x-x0,q.y-y0,q.r);
   }catch(e){return null}
 }
 // The answer in one line: raining here now, about when it starts or stops, or no rain as far as the forecast goes (IMS publishes about 50 minutes ahead).
@@ -225,22 +229,27 @@ function rdOutlook(now,next){
 function rdAnyRain(f,v,W,H){
   try{const B=RD_BOX.m,I=f.img,w=I.naturalWidth||I.width,h=I.naturalHeight||I.height,yn=mercY(B.n),ys=mercY(B.s),kx=w/(B.e-B.w),ky=h/(yn-ys),sx=W/v.k,sy=H/v.k;
     const x0=Math.max(0,Math.floor((v.x-sx/2-B.w)*kx)),y0=Math.max(0,Math.floor((yn-v.y-sy/2)*ky)),x1=Math.min(w,Math.ceil((v.x+sx/2-B.w)*kx)),y1=Math.min(h,Math.ceil((yn-v.y+sy/2)*ky)),cw=x1-x0,ch=y1-y0;if(cw<1||ch<1)return null;
-    const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(I,-x0,-y0);return rdRainIn(g.getImageData(0,0,cw,ch).data,cw,ch);
+    return rdRainIn(rdRead(I,x0,y0,cw,ch),cw,ch);
   }catch(e){return null}
 }
 function rdNote(){
+  if(!rdOpen())return;
   const n=$('#rdNote'),f=rd.fr[rd.now];if(!f){n.hidden=true;return}
   const late=(Date.now()/1000+rd.skew-f.t)/60>RD_LATE_MIN;
-  n.textContent=late?t('rdLate',{t:rdHour(f.t)}):rdAnyRain(f,rd.v,...rdSize())===false?t('rdDry'):'';n.hidden=!n.textContent;
+  n.textContent=late?t('rdLate',{t:rdHour(f.t)}):rdAnyRain(f,rd.v,...rdSize())===false?t('rdDry'):'';n.hidden=!n.textContent;rdStay();
 }
 function rdPoint(){
   const e=$('#rdPt'),f=rd.fr[rd.now],now=Date.now()/1000+rd.skew;let o=null;
   if(f&&(now-f.t)/60<=RD_LATE_MIN)o=rdOutlook(rdWetAt(f,rd.p),rd.fr.filter(x=>x.k==='f').map(x=>({m:(x.t-now)/60,wet:rdWetAt(x,rd.p)})));
-  e.textContent=o?t(o[0],{m:o[1]}):'';e.classList.toggle('wet',!!o&&o[0]!=='rdPtNo');
+  e.textContent=o?t(o[0],{m:o[1]}):'';e.classList.toggle('wet',!!o&&o[0]!=='rdPtNo');rdStay();
 }
-function rdImg(f){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),12000);i.onload=()=>{clearTimeout(tm);f.img=i;rdLayer(f);ok(i)};i.onerror=()=>{clearTimeout(tm);ok(null)};i.src=`${OBS_API}?radar_img=${encodeURIComponent(f.f)}`})}
+// Closed: the images, the painted rain and the canvases are let go (up to about 100 MB on a wide rain day)
+function rdFree(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);cancelAnimationFrame(rd.raf);cancelAnimationFrame(rd.gl);rd.fr=[];rd.all=[];rdPad=null;rdMap.img=null;$('#rBody').innerHTML=''}
+function rdImg(f){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),12000);i.onload=()=>{clearTimeout(tm);f.img=i;rdLayer(f);ok(f.img)};i.onerror=()=>{clearTimeout(tm);ok(null)};i.src=`${OBS_API}?radar_img=${encodeURIComponent(f.f)}`})}
+// Everything on the screen that depends on what time it is
+const rdNow=()=>{rdSlider();rdTxt();rdNote();rdPoint()};
 async function rdLoad(first){
-  const run=++rd.run,bad=()=>{$('#rdBox').hidden=true;$('#rdErr').hidden=false;$('#rdMode').textContent=''},fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length){rdNote();rdPoint()}if(first||!rd.fr.length)bad()};
+  const run=++rd.run,bad=()=>{$('#rdBox').hidden=true;$('#rdErr').hidden=false;$('#rdMode').textContent=''},fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length)rdNow();if(first||!rd.fr.length)bad()};
   let j=null;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);const r=await fetch(OBS_API+'?radar=1',{signal:ac.signal,cache:'no-store'});clearTimeout(tm);j=r.ok?await r.json():null}catch(e){}
   if(run!==rd.run||!rdOpen())return;
   if(!j||!j.ok||!Array.isArray(j.frames)||!j.frames.some(f=>f.k==='m'))return fail();
@@ -257,32 +266,32 @@ async function rdLoad(first){
   await Promise.all([0,1,2,3].map(async()=>{let f;while(run===rd.run&&rdOpen()&&(f=todo.shift()))await rdImg(f)}));
   if(run!==rd.run||!rdOpen())return;
   const cur=rd.fr[rd.i],atNow=rd.i===rd.now,ok=L.filter(f=>f.img);if(!ok.some(f=>f.k==='m'))return fail();
-  rd.fr=rd.all=ok;rd.now=ok.map(f=>f.k).lastIndexOf('m');$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();
+  rd.fr=rd.all=ok;rd.now=ok.map(f=>f.k).lastIndexOf('m');rd.ready=true;$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();
   const at=cur&&!atNow?ok.findIndex(f=>f.k===cur.k&&f.t===cur.t):-1;rdSlider();rdShow(at<0?rd.now:at);rdNote();rdPoint();
   if(first&&!rdCalm())rdPlay(true);
 }
 function openRadar(){
   if(!radarHere(state.place))return;clearInterval(rd.poll);clearTimeout(rd.tm); // left running when Android's back button closed the screen
-  rd={fr:[],all:[],i:0,now:0,play:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
+  rd={fr:[],all:[],i:0,now:0,play:false,home:true,ready:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
   const L=['rdL1','rdL2','rdL3','rdL4'].map(k=>`<span>${esc(t(k))}</span>`).join(''),b=(id,k,ic)=>`<button id="${id}" aria-label="${esc(t(k))}">${rdIco(ic)}</button>`;
   $('#rdMode').textContent='';$('#rdMode').classList.remove('fc');
   $('#rdMsg').innerHTML=`<div id="rdErr" hidden><p>${esc(t('rdFail'))}</p><button class="btn" id="rdAgain">${esc(t('locRetry'))}</button></div><p class="rdpt" id="rdPt" role="status"></p><p class="rdn" id="rdNote" role="status" hidden></p>`;
   $('#rBody').innerHTML=`<div id="rdStage" tabindex="0" role="img" aria-label="${esc(t('rdTitle'))}"><canvas id="rdMap"></canvas><canvas id="rdRain"></canvas><canvas id="rdTop"></canvas><div id="rdMe" class="rdme"><i></i><span dir="auto">${esc(state.place.name||'')}</span></div></div>
     <div class="rdfoot"><div class="rdz"><div class="rdg" role="group" aria-label="${esc(t('rdZoom'))}">${b('rdP','rdZin','plus')}${b('rdM','rdZout','minus')}</div>${b('rdLoc','rdLoc','loc').replace('<button','<button class="rdg"')}</div>
     <div class="rdg rdpan"><div id="rdBox"><div class="rdc"><button id="rdPlay" class="rdp"></button>
-      <div class="rdtl" id="rdTl"><input type="range" id="rdSl" min="0" max="1" step="1" value="0" aria-label="${esc(t('rdTime'))}"><div class="rdbub" id="rdBub"><b id="rdClock">&nbsp;</b> <span id="rdAgo"></span></div><div class="rdtr" id="rdTr"></div></div></div>
+      <div class="rdtl" id="rdTl"><input type="range" id="rdSl" min="0" max="1" step="1" value="0" aria-label="${esc(t('rdTime'))}"><div class="rdbub" id="rdBub" aria-hidden="true"><b id="rdClock">&nbsp;</b> <span id="rdAgo"></span></div><div class="rdtr" id="rdTr" aria-hidden="true"></div></div></div>
       <div class="rdl"><i style="background:linear-gradient(to ${document.documentElement.dir==='rtl'?'left':'right'},${RD_PAL.map(q=>`${q[1]} ${q[0]*100}%`).join(',')})"></i><div>${L}</div></div></div>
     <p class="rda">${esc(t('rdCredit'))}<br><span>${esc(t('rdMapCr'))}: <span dir="ltr">USGS, NOAA, GSHHG, Natural Earth</span></span></p></div></div>`;
   $('#ovR').classList.add('show');lockBg();rdMapLoad();
   {const [W,H]=rdSize();rd.v=rdHome(rd.p,RD_K,W,H,...rdPads())}rdDraw();rdHands($('#rdStage'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(rdOpen())rdSoon()});
   $('#rdPlay').onclick=()=>rdPlay(!rd.play);rdPlay(false);$('#rdSl').oninput=e=>{rdPlay(false);rdShow(+e.target.value)};
   const tl=$('#rdTl');let dn=false;tl.onpointerdown=e=>{if(!rd.fr.length)return;dn=true;tl.classList.add('drag');try{tl.setPointerCapture(e.pointerId)}catch(x){}rdPlay(false);rdSeek(e);$('#rdSl').focus({preventScroll:true});e.preventDefault()};tl.onpointermove=e=>{if(dn)rdSeek(e)};tl.onpointerup=tl.onpointercancel=()=>{dn=false;tl.classList.remove('drag')};
-  $('#rdP').onclick=()=>rdZoom(1.7);$('#rdM').onclick=()=>rdZoom(1/1.7);$('#rdLoc').onclick=()=>{const [W,H]=rdSize();rdGo(rdHome(rd.p,Math.max(RD_K,rd.v.k),W,H,...rdPads()))};
+  for(const [q,z] of [['#rdP',1.7],['#rdM',1/1.7]])$(q).onclick=e=>{if(e.currentTarget.getAttribute('aria-disabled')!=='true')rdZoom(z)};$('#rdLoc').onclick=()=>{rd.home=true;const [W,H]=rdSize();rdGo(rdHome(rd.p,Math.max(RD_K,rd.v.k),W,H,...rdPads()))};
   $('#rdAgain').onclick=()=>{$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();rdLoad(true)};
-  rdLoad(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen())return clearInterval(pl);if(!document.hidden&&rd.fr.length){rdNote();rdPoint();rdLoad(false)}},150000);
+  rdLoad(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen()){clearInterval(pl);if(pl===rd.poll)rdFree();return}if(!document.hidden&&rd.ready)rdLoad(false);else if(rd.ready)rdNow()},150000);
 }
 // Back from the background: the minutes in the text are old by now
-if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rdOpen()&&rd.fr.length){rdSlider();rdTxt();rdNote();rdPoint();rdLoad(false)}});
-  addEventListener('resize',()=>{if(!rdOpen()||!rd.v)return;const [W,H]=rdSize();rd.v=rdFit(rd.v,W,H);rdSoon();if(rd.fr.length)rdTxt()})}
-function closeRadar(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);$('#ovR').classList.remove('show');lockBg()}
+if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(document.hidden||!rdOpen()||!rd.fr.length)return;rdNow();if(rd.ready)rdLoad(false)});
+  addEventListener('resize',()=>{if(!rdOpen()||!rd.v)return;const [W,H]=rdSize();rd.v=rdFit(rd.v,W,H);rdSoon();if(rd.fr.length)rdTxt();rdStay()})}
+function closeRadar(){$('#ovR').classList.remove('show');lockBg();rdFree()}
 if(typeof module!=='undefined'&&module.exports)module.exports={mercY,mercLat,rdFit,rdHome,rdZoomAt,rdMinK,rdX,rdY,rdScale,rdField,rdPaint,rdMerc,rdSpan,rdPos,rdRainIn,rdWetIn,rdPix,rdOutlook,radarHere,RD_BOX,RD_CITY,RD_COL,RD_PAL,RD_K,RD_KMAX};

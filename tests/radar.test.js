@@ -23,6 +23,9 @@ const pic = (w, h, f) => { const a = new Uint8ClampedArray(w * h * 4); for (let 
 { const f = R.rdField(pic(60, 60, (x, y) => x >= 20 && x < 40 && y >= 20 && y < 40 ? (x >= 28 && x < 31 && y >= 28 && y < 31 ? 14 : 5) : 0), 60, 60), at = (x, y) => f.v[(y - f.y0) * f.w + x - f.x0] || 0;
   ok(f.x0 === 17 && f.w === 26 && at(24, 24) > 4.7 && at(24, 24) < 5.3 && at(29, 29) >= 12.4 && at(29, 29) <= 14.3, 'the middle of the rain keeps its strength, a small strong core too (' + at(29, 29).toFixed(1) + ' of 14)');
   ok(at(17, 30) < 0.01 && at(19, 30) > 0 && at(19, 30) < at(20, 30), 'the edge fades within two pixels, and nothing is added further');
+  // Strong rain that is small or thin keeps its strength too: a core of 2 x 2, a line of one pixel
+  const top = f => Math.max(...R.rdField(pic(60, 60, f), 60, 60).v), row = R.rdField(pic(60, 60, (x, y) => y === 30 && x > 9 && x < 50 ? 14 : 0), 60, 60), mid = row.v[(30 - row.y0) * row.w + 30 - row.x0];
+  ok(top((x, y) => x > 29 && x < 32 && y > 29 && y < 32 ? 16 : 0) > 13.5 && mid > 11.5 && top((x, y) => y === 30 && x > 9 && x < 50 ? 2 : 0) >= 1, 'a small core and a thin line stay strong (' + mid.toFixed(1) + ' of 14)');
   const one = R.rdField(pic(60, 60, (x, y) => x === 30 && y === 30 ? 12 : 0), 60, 60); ok(Math.max(...one.v) < 2, 'a lone speck stays faint'); ok(R.rdField(pic(60, 60, () => 0), 60, 60) === null, 'a dry image has no rain layer');
   const o = new Uint8ClampedArray(17 * 4); R.rdPaint(Float32Array.from({ length: 17 }, (_, i) => i), o); let up = true; for (let i = 1; i < 17; i++) if (o[i * 4 + 3] < o[i * 4 - 1]) up = false;
   ok(o[3] === 0 && up && o[1 * 4 + 3] > 90 && o[16 * 4] > 240, 'dry is transparent, and stronger rain is never more transparent'); }
