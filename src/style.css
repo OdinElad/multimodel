@@ -456,7 +456,7 @@ table.stg th{font-size:12px;color:var(--txt)}
 .rdp:focus-visible,.rdz button:focus-visible,.rdtop .x:focus-visible{outline:3px solid #fff;outline-offset:2px}.rdz div button:focus-visible{outline-offset:-3px}
 #rdSl:focus-visible~.rdtr .k{box-shadow:0 0 0 4px rgba(255,255,255,.55)}
 #rdBox[hidden],#rdErr[hidden],.rdn[hidden]{display:none}#rdBox[hidden]+.rda{border-top:0;margin-top:0;padding-top:0}
-.rdl .lym{display:block;position:relative;height:15px;font-variant-numeric:tabular-nums}.lym span{position:absolute;transform:translateX(-50%);white-space:nowrap}[dir=rtl] .lym span{transform:translateX(50%)}.lym .a,.lym .z{transform:none!important}.lym .z{inset-inline-start:auto!important;inset-inline-end:0}
+.rdl .lym{display:block;position:relative;height:15px;font-variant-numeric:tabular-nums}.lym span{position:absolute;transform:translateX(-50%);white-space:nowrap}[dir=rtl] .lym span{transform:translateX(50%)}.lym .a,.lym .z{transform:none!important}.lym .a{inset-inline-start:0}.lym .z{inset-inline-start:auto!important;inset-inline-end:0}
 .rdl .lyag{display:flex;flex-wrap:wrap;justify-content:space-around;gap:4px 12px;margin:2px 0;font-size:12px}.lyag span{display:flex;align-items:center;gap:6px}.lyag svg{width:16px;height:16px;flex:none}
 .rdl .lysat{background:linear-gradient(to left,#fff,rgba(214,226,242,.55),rgba(214,226,242,.08))}[dir=ltr] .rdl .lysat{background:linear-gradient(to right,rgba(214,226,242,.08),rgba(214,226,242,.55),#fff)}[dir=rtl] .rdl .lysat{background:linear-gradient(to left,rgba(214,226,242,.08),rgba(214,226,242,.55),#fff)}
 .rdl .lylit{background:linear-gradient(to right,#fffbd6 0 33%,#fde047 33% 66%,#fb8c2a 66%)}[dir=rtl] .rdl .lylit{background:linear-gradient(to left,#fffbd6 0 33%,#fde047 33% 66%,#fb8c2a 66%)}

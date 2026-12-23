@@ -468,7 +468,7 @@ table.stg th{font-size:12px;color:var(--txt)}
 .rdp:focus-visible,.rdz button:focus-visible,.rdtop .x:focus-visible{outline:3px solid #fff;outline-offset:2px}.rdz div button:focus-visible{outline-offset:-3px}
 #rdSl:focus-visible~.rdtr .k{box-shadow:0 0 0 4px rgba(255,255,255,.55)}
 #rdBox[hidden],#rdErr[hidden],.rdn[hidden]{display:none}#rdBox[hidden]+.rda{border-top:0;margin-top:0;padding-top:0}
-.rdl .lym{display:block;position:relative;height:15px;font-variant-numeric:tabular-nums}.lym span{position:absolute;transform:translateX(-50%);white-space:nowrap}[dir=rtl] .lym span{transform:translateX(50%)}.lym .a,.lym .z{transform:none!important}.lym .z{inset-inline-start:auto!important;inset-inline-end:0}
+.rdl .lym{display:block;position:relative;height:15px;font-variant-numeric:tabular-nums}.lym span{position:absolute;transform:translateX(-50%);white-space:nowrap}[dir=rtl] .lym span{transform:translateX(50%)}.lym .a,.lym .z{transform:none!important}.lym .a{inset-inline-start:0}.lym .z{inset-inline-start:auto!important;inset-inline-end:0}
 .rdl .lyag{display:flex;flex-wrap:wrap;justify-content:space-around;gap:4px 12px;margin:2px 0;font-size:12px}.lyag span{display:flex;align-items:center;gap:6px}.lyag svg{width:16px;height:16px;flex:none}
 .rdl .lysat{background:linear-gradient(to left,#fff,rgba(214,226,242,.55),rgba(214,226,242,.08))}[dir=ltr] .rdl .lysat{background:linear-gradient(to right,rgba(214,226,242,.08),rgba(214,226,242,.55),#fff)}[dir=rtl] .rdl .lysat{background:linear-gradient(to left,rgba(214,226,242,.08),rgba(214,226,242,.55),#fff)}
 .rdl .lylit{background:linear-gradient(to right,#fffbd6 0 33%,#fde047 33% 66%,#fb8c2a 66%)}[dir=rtl] .rdl .lylit{background:linear-gradient(to left,#fffbd6 0 33%,#fde047 33% 66%,#fb8c2a 66%)}
@@ -2069,7 +2069,7 @@ function rdSlider(){
   const S=rd.sp=rdSpan(rd.all,Date.now()/1000+rd.skew),p=rdPos(S,S.now),I='inset-inline-start:',fc=rd.all.some(f=>f.k==='f');let h=`<i class="m" style="width:${p}%"></i>`+(fc?`<i class="f" style="${I}${p}%"></i>`:'')+`<i class="on" id="rdOn"></i><i class="onf" id="rdOnf" style="${I}${p}%"></i>`;
   for(const f of rd.all)h+=`<u class="${f.k}${f.t%1800?'':' h'}" style="${I}${rdPos(S,f.t)}%"></u>`;
   for(let t=Math.ceil(S.a/1800)*1800;t<=S.b;t+=1800){const q=rdPos(S,t);if(q>2&&q<98&&Math.abs(q-Math.max(6,Math.min(94,p)))>(U.imp?17:13))h+=`<s style="${I}${q}%">${esc(rdHour(t))}</s>`}
-  $('#rdTr').innerHTML=h+`<em style="${I}${p}%"></em><s class="n" style="${I}${Math.max(6,Math.min(94,p))}%">${esc(t('rdNow'))}</s><b class="k" id="rdKn"></b>`;
+  $('#rdTr').innerHTML=h+`<em style="${I}${p}%"></em><s class="n" style="${I}${Math.max(6,Math.min(94,p))}%">${esc(rd.ly==='rain'?t('rdNow'):rdHour(S.now))}</s><b class="k" id="rdKn"></b>`;
 }
 function rdTxt(){
   const f=rd.fr[rd.i];if(!f)return;const m=Math.round((f.t-(Date.now()/1000+rd.skew))/60),fc=f.k==='f'||f.k==='h',a=$('#rdAgo'),S=rd.sp,p=rdPos(S,f.t),pn=rdPos(S,S.now);
@@ -2313,7 +2313,7 @@ const LY={
     note:()=>rd.d?t('lyWAt',{t:lyClock(rd.d.t)}):'',cr:'lyCrW',
     legend:()=>rd.d&&rd.d.w.length?`<div class="lyw">${rd.d.w.map(w=>`<details><summary><i class="w${w.l}"></i><b>${esc(t('wt'+w.y))}</b><span>${esc(lyWhen(w))}</span></summary><p dir="auto">${esc(LANG==='he'?w.he||w.en:w.en||w.he)}</p></details>`).join('')}</div>`:''},
   // Clouds from the satellite: the infrared picture, so it works at night. Grey is turned into white with see-through where the sky is clear.
-  sat:{img:true,last:true,async load(first,live,put){const end=await lySatTime('ir105_hrfi'),T=[];for(let i=0;i<10;i++)T.push(end-i*1200);await lyShots('s','ir105_hrfi',T,620,'image/jpeg',f=>{f.c=lyCloud(f.img);f.img=true},live,put);return ()=>lyHave(T,'s')},
+  sat:{img:true,last:true,async load(first,live,put){const end=await lySatTime('ir105_hrfi'),T=[];for(let i=0;i<10;i++)T.push(end-i*1200);await lyShots('s','ir105_hrfi',T,700,'image/jpeg',f=>{f.c=lyCloud(f.img);f.img=true},live,put);return ()=>lyHave(T,'s')},
     say:()=>t('lySat'),note:()=>lyLate(60)||t('lySatNote'),cr:'lyCrE',legend:()=>`<i class="lysat"></i><div class="lym"><span class="a">${esc(t('lySat0'))}</span><span class="z">${esc(t('lySat1'))}</span></div>`},
   // Lightning from the satellite: every picture holds the flashes of 5 minutes, and a frame shows those of the last half hour, the newest brightest
   lit:{img:true,last:true,async load(first,live,put){const end=await lySatTime('li_afa'),T=[];for(let i=0;i<18;i++)T.push(end-i*300);await lyShots('z','li_afa',T,413,'image/png',f=>{f.m=lyFlash(f.img);f.img=true},live,null);
