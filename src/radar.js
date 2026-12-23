@@ -106,7 +106,7 @@ function rdMapLoad(){
 const rdSize=()=>{const e=$('#rdStage');return [e.clientWidth||360,e.clientHeight||640]};
 function rdCtx(id,max){const c=$(id),[W,H]=rdSize(),q=Math.min(max,devicePixelRatio||1),w=Math.round(W*q),h=Math.round(H*q);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.setTransform(q,0,0,q,0,0);g.q=q;return g}
 // Lines are kept in mercator degrees: the canvas is stretched to the view, and the width of a line is given in pixels
-function rdLine(g,p,W,H,col,px,fill){if(!p)return;const v=rd.v,q=g.q;g.save();g.setTransform(q*v.k,0,0,q*v.k,q*(W/2-v.x*v.k),q*(H/2+v.y*v.k));g.lineJoin=g.lineCap='round';if(fill){g.fillStyle=col;g.fill(p)}else{g.strokeStyle=col;g.lineWidth=px/v.k;g.stroke(p)}g.restore()}
+function rdLine(g,p,W,H,col,px,fill,dash){if(!p)return;const v=rd.v,q=g.q;g.save();g.setTransform(q*v.k,0,0,q*v.k,q*(W/2-v.x*v.k),q*(H/2+v.y*v.k));g.lineJoin=g.lineCap='round';if(fill){g.fillStyle=col;g.fill(p)}else{g.strokeStyle=col;g.lineWidth=px/v.k;if(dash)g.setLineDash(dash.map(x=>x/v.k));g.stroke(p)}g.restore()}
 function rdBase(){
   const g=rdCtx('#rdMap',2.5),[W,H]=rdSize(),v=rd.v,m=rdMap,B=RD_BOX.map,z=Math.min(1.5,Math.max(.8,v.k/260));
   g.fillStyle='#0f1c30';g.fillRect(0,0,W,H);
@@ -122,7 +122,7 @@ function rdRain(){
   const g=rdCtx('#rdRain',2),[W,H]=rdSize(),v=rd.v,f=rd.fr[rd.i],from=rd.fade;if(!f)return;g.imageSmoothingQuality='high';
   const B=RD_BOX[f.k],bx=rdX(v,B.w,W),by=rdY(v,B.n,H),bw=(B.e-B.w)*v.k,bh=rdY(v,B.s,H)-by;
   g.beginPath();g.rect(0,0,W,H);g.rect(bx,by,bw,bh);g.fillStyle='rgba(4,9,18,.4)';g.fill('evenodd');
-  const one=(F,al)=>{const c=F&&F.c;if(!c||al<=0)return;g.globalAlpha=al;const x=(c.x0-v.x)*v.k+W/2,y=(v.y-c.y0)*v.k+H/2;g.drawImage(c.o,x,y,(c.x1-c.x0)*v.k,(c.y0-c.y1)*v.k)};
+  const one=(F,al)=>{if(F&&F.c===undefined&&F.k!=='s'&&F.k!=='z'&&F.img)rdLayer(F);const c=F&&F.c;if(!c||al<=0)return;g.globalAlpha=al;const x=(c.x0-v.x)*v.k+W/2,y=(v.y-c.y0)*v.k+H/2;g.drawImage(c.o,x,y,(c.x1-c.x0)*v.k,(c.y0-c.y1)*v.k)};
   const q=from?Math.min(1,(performance.now()-from.t)/280):1;if(q<1)one(from.f,Math.pow(1-q,.72));one(f,Math.pow(q,.72));g.globalAlpha=1;
   if(q<1)rd.raf=requestAnimationFrame(rdRain);else rd.fade=null;
 }
@@ -301,7 +301,7 @@ function openRadar(){
   rdGet(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen()){clearInterval(pl);if(pl===rd.poll)rdFree();return}if(!document.hidden&&rd.ready)rdGet(false);else if(rd.ready)rdNow()},150000);
 }
 // Back from the background: the minutes in the text are old by now
-if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(document.hidden||!rdOpen()||!rd.fr.length)return;rdNow();if(rd.ready)rdGet(false)});
+if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(document.hidden||!rdOpen()||!rd.fr.length&&!lyNow().still)return;rdNow();if(rd.ready)rdGet(false)});
   addEventListener('resize',()=>{if(!rdOpen()||!rd.v)return;const [W,H]=rdSize();rd.v=rdFit(rd.v,W,H);rdSoon();if(rd.fr.length)rdTxt();rdStay()})}
 function closeRadar(){$('#ovR').classList.remove('show');lockBg();rdFree()}
 if(typeof module!=='undefined'&&module.exports)module.exports={mercY,mercLat,rdFit,rdHome,rdZoomAt,rdMinK,rdX,rdY,rdScale,rdField,rdPaint,rdMerc,rdSpan,rdPos,rdRainIn,rdWetIn,rdPix,rdOutlook,radarHere,RD_BOX,RD_CITY,RD_COL,RD_PAL,RD_K,RD_KMAX};

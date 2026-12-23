@@ -22,6 +22,7 @@ ok('field: a town keeps its own value, a missing town is filled by its neighbour
   L.lyField(G, i => [0, 100, 50][i], S, out, 3); assert(out[at(32, 35)] < 15 && out[at(32, 36)] > 240, 'own value'); assert.strictEqual(out[at(32, 35) + 3], 255); assert.strictEqual(out[at(34.5, 32) + 3], 0, 'far');
   L.lyField(G, i => [null, 100, 100][i], S, out, 3); assert(out[at(32, 35)] > 250); L.lyField(G, () => null, S, out, 3); assert.strictEqual(out[at(32, 35) + 3], 0);
 });
+ok('two answers from both sides of midnight are read at the same hour', () => { assert.deepStrictEqual(L.lyShift({ a: [1, 2, 3], x: 5 }, 0, 7200, 5), { a: [null, null, 1, 2, 3] }); assert.deepStrictEqual(L.lyShift({ a: [1, 2, 3] }, 3600, 0, 3), { a: [2, 3, null] }); });
 ok('regions: inside and outside a border', () => { const q = [[31, 34], [31, 35], [32, 35], [32, 34]]; assert(L.lyInRing(31.5, 34.5, q)); assert(!L.lyInRing(31.5, 35.5, q)); assert(!L.lyInRing(30.5, 34.5, q)); });
 ok('clouds: warm ground is see-through, cold high cloud is white', () => { const d = new Uint8ClampedArray([40, 40, 40, 255, 170, 170, 170, 255]); L.lyCloudPx(d); assert.strictEqual(d[3], 0); assert(d[7] > 235 && d[4] === 255); });
 ok('points of the sea carry the name of a town', () => { for (const p of L.LY_SEA) assert(p[2] < 0 || Math.hypot(p[0] - R.RD_CITY[p[2]][0], p[1] - R.RD_CITY[p[2]][1]) < .3, JSON.stringify(p)); });

@@ -516,11 +516,12 @@ function radar_image(string $f): ?string {
 // copying with a visible credit and the disclaimer (both are on the map screen). One request in 5 minutes for everyone; nothing about the user.
 // Shown: warnings for the general public (group 18), weather types only, yellow, orange and red, that have not ended yet.
 const WARN_TYPES = ['2', '5', '6', '7', '8', '9', '10', '11', '33', '53', '54']; // as MM_IMS_TYPES in alerts_lib.php
-/** Level of a warning: 1 yellow, 2 orange, 3 red, 0 unknown. The name that the source itself gives to the number decides; the numbers known for orange and red are the backup. */
-function warn_level(string $id, array $meta): int {
-  $n = mb_strtolower(json_encode($meta['warning_severity'][$id] ?? '', JSON_UNESCAPED_UNICODE));
-  foreach ([3 => ['red', 'אדומ', 'אדום'], 2 => ['orange', 'כתומ', 'כתום'], 1 => ['yellow', 'צהוב']] as $l => $w) foreach ($w as $x) if (preg_match('/' . $x . '/u', $n)) return $l;
-  return ['4' => 2, '5' => 2, '6' => 3, '7' => 3][$id] ?? 0;
+/** Level of a warning: 1 yellow, 2 orange, 3 red, 0 none, null = cannot tell. The name that the source itself gives to the number decides; the numbers known for orange and red are the backup. */
+function warn_level(string $id, array $meta): ?int {
+  $e = $meta['warning_severity'][$id] ?? null; $n = '';
+  foreach (is_array($e) ? $e : ['name' => $e] as $k => $v) if (is_string($v) && str_contains((string)$k, 'name')) $n .= ' ' . mb_strtolower($v);
+  foreach ([3 => 'red|אדומה|אדום', 2 => 'orange|כתומה|כתום', 1 => 'yellow|צהובה|צהוב', 0 => 'green|ירוקה|ירוק|none|no'] as $l => $w) if (preg_match('/(?<!\p{L})(' . $w . ')(?!\p{L})/u', $n)) return $l;
+  return ['4' => 2, '5' => 2, '6' => 3, '7' => 3][$id] ?? null;
 }
 /** null = the answer is not in the expected form (never shown as "no warnings"). */
 function warn_parse(array $j, int $now): ?array {
@@ -531,7 +532,9 @@ function warn_parse(array $j, int $now): ?array {
   $ts = function ($v) use ($tz): int { try { return $v ? (new DateTime((string)$v, $tz))->getTimestamp() : 0; } catch (Throwable $e) { return 0; } };
   foreach ($all as $w) {
     if (!in_array('18', array_map('strval', (array)($w['groups'] ?? [])), true) || !in_array((string)$w['warning_type_id'], WARN_TYPES, true)) continue;
-    $l = warn_level((string)$w['severity_id'], (array)($d['warnings_metadata'] ?? [])); $b = $ts($w['valid_to'] ?? ''); if (!$l || ($b && $b <= $now)) continue;
+    $l = warn_level((string)$w['severity_id'], (array)($d['warnings_metadata'] ?? [])); $b = $ts($w['valid_to'] ?? ''); if ($b && $b <= $now) continue;
+    if ($l === null) { log_issue('WARN', 'unknown severity ' . mb_substr((string)$w['severity_id'], 0, 10)); return null; } // a warning is never left out in silence
+    if (!$l) continue;
     $txt = fn($k) => mb_substr(trim((string)preg_replace('/\s+/u', ' ', strip_tags((string)($w[$k] ?? '')))), 0, 600);
     $out[] = ['y' => (string)$w['warning_type_id'], 'l' => $l, 'a' => $ts($w['valid_from'] ?? ''), 'b' => $b, 'r' => array_values(array_map('strval', (array)($w['regions'] ?? []))), 'he' => $txt('full_he'), 'en' => $txt('full_en')];
   }
@@ -560,7 +563,8 @@ function warn_regions_parse(array $j): array {
 /** From the cache (fresh for $ttl seconds), or from IMS; after a failure the last answer serves for up to $old seconds. null = not available. */
 function ims_cached(string $path, string $key, int $ttl, int $old, callable $parse): ?array {
   $c = cache_get($key, $ttl); if ($c !== null) return $c;
-  $lock = @fopen($GLOBALS['CACHE'] . "/$key.lock", 'c'); if ($lock) flock($lock, LOCK_EX);
+  // While someone else is asking the source, the last answer serves; only without one does this request wait
+  $lock = @fopen($GLOBALS['CACHE'] . "/$key.lock", 'c'); if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) { $c = cache_get($key, $old); if ($c !== null) return $c; flock($lock, LOCK_EX); }
   $c = cache_get($key, $ttl); if ($c !== null) return $c;
   if (cache_get($key . '_fail', 60) === null) {
     [$code, $body, $err] = http_get(RADAR_BASE . '/he/' . $path, ['Accept: application/json'], 12);

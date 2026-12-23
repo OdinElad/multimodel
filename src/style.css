@@ -465,7 +465,7 @@ table.stg th{font-size:12px;color:var(--txt)}
 .lyw summary::after{content:"";flex:none;width:7px;height:7px;border-inline-end:2px solid #9fb4d0;border-bottom:2px solid #9fb4d0;transform:rotate(45deg);margin:0 3px 4px}[dir=rtl] .lyw summary::after{transform:rotate(-45deg)}
 .rdl .lyw i{flex:none;width:16px;height:16px;border-radius:5px;box-shadow:none}.rdl .w1{background:#facc15}.rdl .w2{background:repeating-linear-gradient(135deg,#fb8c2a 0 4px,#c2620f 4px 6px)}.rdl .w3{background:repeating-linear-gradient(135deg,#f43f5e 0 3px,#9f1239 3px 6px)}
 .lyw p{margin:0 0 10px;font-size:13.5px;line-height:1.5;font-weight:400;color:#dbe5f3;user-select:text;-webkit-user-select:text}
-@media (max-height:560px){.rdl{display:none}.rdl:has(.lyw){display:block}}
+@media (max-height:560px){.rdl:not(.keep){display:none}}
 @media (max-height:560px) and (min-width:600px){.rdfoot{flex-direction:row;align-items:flex-end;max-width:640px}.rdz{order:2;flex-direction:row}.rdpan{flex:1;min-width:0}}
 @media (prefers-reduced-motion:reduce){.rdme i::after{animation:none;opacity:.6}}
 .brand small{text-wrap:balance}
