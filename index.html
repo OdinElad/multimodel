@@ -2409,7 +2409,7 @@ function lyFlash(I){
 const LY_AGE=[[600,'#fffbd6',1],[1200,'#fde047',.85],[1801,'#fb8c2a',.6]];
 function lyBolts(L,now){
   L=L.filter(f=>f.m.o).sort((a,b)=>a.t-b.t);if(!L.length)return null;const mk=()=>{const c=document.createElement('canvas');c.width=L[0].m.o.width;c.height=L[0].m.o.height;return c},o=mk(),g=o.getContext('2d'),q=mk(),k=q.getContext('2d');g.shadowBlur=7;
-  for(const f of L){const [,c,al]=LY_AGE.find(x=>now-f.t<x[0])||LY_AGE[2];k.globalCompositeOperation='source-over';k.fillStyle=c;k.fillRect(0,0,q.width,q.height);k.globalCompositeOperation='destination-in';k.drawImage(f.m.o,0,0);g.shadowColor=c;g.globalAlpha=al;g.drawImage(q,0,0)}
+  for(const f of L){const [,c,al]=LY_AGE.find(x=>now-f.t<x[0])||LY_AGE[2];k.globalCompositeOperation='source-over';k.fillStyle=c;k.fillRect(0,0,q.width,q.height);k.globalCompositeOperation='destination-in';k.drawImage(f.m.o,0,0);g.shadowColor=c;g.globalAlpha=al;g.drawImage(q,-.5,-.5);g.drawImage(q,.5,.5)}
   return lyCorner(o);
 }
 const lyFar=()=>U.imp?96.6:100,lyKm=k=>U.imp?Math.max(5,Math.round(k*.621371/5)*5)+' mi':Math.round(k/5)*5+' '+t('km'); // to the nearest 5
