@@ -219,11 +219,11 @@ function rdWetAt(f,p){
   }catch(e){return null}
 }
 // The answer in one line: raining here now, about when it starts or stops, or no rain as far as the forecast goes (IMS publishes about 50 minutes ahead).
-// now: wet at the last measurement. next: [{m: minutes from now, wet}] of the forecast. Without a forecast of at least 40 minutes, only "now" is said.
+// now: wet at the last measurement. next: [{m: minutes from now, wet}] of the forecast. "No rain" is said for as long as the forecast goes, from 15 minutes up; that the rain stops needs 40 minutes of forecast.
 function rdOutlook(now,next){
-  if(now==null)return null;const L=next.filter(x=>x.m>0&&x.wet!=null),far=L.length&&L[L.length-1].m>=40,r5=m=>Math.max(5,Math.round(m/5)*5);
+  if(now==null)return null;const L=next.filter(x=>x.m>0&&x.wet!=null),end=L.length?L[L.length-1].m:0,far=end>=40,r5=m=>Math.max(5,Math.round(m/5)*5);
   if(now){if(far&&!L[L.length-1].wet){let i=L.length-1;while(i>0&&!L[i-1].wet)i--;return ['rdPtStop',r5(L[i].m)]}return ['rdPtNow']}
-  const s=L.find(x=>x.wet);return s?['rdPtIn',r5(s.m)]:far?['rdPtNo',Math.floor(L[L.length-1].m/5)*5]:null;
+  const s=L.find(x=>x.wet);return s?['rdPtIn',r5(s.m)]:end>=15?['rdPtNo',Math.floor(end/5)*5]:null;
 }
 // Does the last measured image show any rain on the part of the map that is in view?
 function rdAnyRain(f,v,W,H){
@@ -236,18 +236,20 @@ function rdNote(){
   if(!rdOpen())return;
   const n=$('#rdNote'),f=rd.fr[rd.now];if(!f){n.hidden=true;return}
   const late=(Date.now()/1000+rd.skew-f.t)/60>RD_LATE_MIN;
-  n.textContent=late?t('rdLate',{t:rdHour(f.t)}):rdAnyRain(f,rd.v,...rdSize())===false?t('rdDry'):'';n.hidden=!n.textContent;rdStay();
+  n.textContent=late?t('rdLate',{t:rdHour(f.t)}):rdAnyRain(f,rd.v,...rdSize())===false?t('rdDry'):'';if(rd.nofc)n.textContent=(n.textContent+' '+t('rdNoFc')).trim();n.hidden=!n.textContent;rdStay();
 }
 function rdPoint(){
   const e=$('#rdPt'),f=rd.fr[rd.now],now=Date.now()/1000+rd.skew;let o=null;
   if(f&&(now-f.t)/60<=RD_LATE_MIN)o=rdOutlook(rdWetAt(f,rd.p),rd.fr.filter(x=>x.k==='f').map(x=>({m:(x.t-now)/60,wet:rdWetAt(x,rd.p)})));
-  e.textContent=o?t(o[0],{m:o[1]}):'';e.classList.toggle('wet',!!o&&o[0]!=='rdPtNo');rdStay();
+  // Never an empty line: while the forecast is on its way it says so, and when there is none it says that
+  const wait=!rd.ready&&!rd.fcin,none=!wait&&!rd.fr.some(x=>x.k==='f');rd.nofc=none&&!!o;
+  e.textContent=wait?t('rdWait'):o?t(o[0],{m:o[1]}):f&&(now-f.t)/60>RD_LATE_MIN?'':t('rdNoFc');e.classList.toggle('wet',!wait&&!!o&&o[0]!=='rdPtNo');rdStay();
 }
 // Closed: the images, the painted rain and the canvases are let go (up to about 100 MB on a wide rain day)
 function rdFree(){rd.play=false;clearTimeout(rd.tm);clearInterval(rd.poll);cancelAnimationFrame(rd.raf);cancelAnimationFrame(rd.gl);rd.fr=[];rd.all=[];rdPad=null;rdMap.img=null;$('#rBody').innerHTML=''}
 function rdImg(f){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const tm=setTimeout(()=>ok(null),12000);i.onload=()=>{clearTimeout(tm);f.img=i;rdLayer(f);ok(f.img)};i.onerror=()=>{clearTimeout(tm);ok(null)};i.src=`${OBS_API}?radar_img=${encodeURIComponent(f.f)}`})}
 // Everything on the screen that depends on what time it is
-const rdNow=()=>{rdSlider();rdTxt();rdNote();rdPoint()};
+const rdNow=()=>{rdSlider();rdTxt();rdPoint();rdNote()};
 async function rdLoad(first){
   const run=++rd.run,bad=()=>{$('#rdBox').hidden=true;$('#rdErr').hidden=false;$('#rdMode').textContent=''},fail=()=>{if(run!==rd.run||!rdOpen())return;if(rd.fr.length)rdNow();if(first||!rd.fr.length)bad()};
   let j=null;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);const r=await fetch(OBS_API+'?radar=1',{signal:ac.signal,cache:'no-store'});clearTimeout(tm);j=r.ok?await r.json():null}catch(e){}
@@ -260,19 +262,23 @@ async function rdLoad(first){
   // The newest measured image first, so the map shows something at once; then the rest
   const last=L.filter(f=>f.k==='m').pop();if(!last.img)await rdImg(last);
   if(run!==rd.run||!rdOpen())return;
-  if(first&&last.img){rd.fr=[last];rd.all=L;rd.now=rd.i=0;$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdSlider();rdShow(0);rdNote();rdTop()}
-  // Four at a time, from now backwards and then the forecast, so a cold server is not asked for everything at once
-  const todo=[...L.filter(f=>f.k==='m').reverse(),...L.filter(f=>f.k==='f')].filter(f=>!f.img&&f!==last);
-  await Promise.all([0,1,2,3].map(async()=>{let f;while(run===rd.run&&rdOpen()&&(f=todo.shift()))await rdImg(f)}));
+  // The images that are here so far, on the bar and the map; the person stays on the image they were looking at
+  const put=all=>{const cur=rd.fr[rd.i],atNow=rd.i===rd.now;rd.fr=L.filter(f=>f.img);rd.all=all;rd.now=rd.fr.map(f=>f.k).lastIndexOf('m');const at=cur&&!atNow?rd.fr.findIndex(f=>f.k===cur.k&&f.t===cur.t):-1;rdSlider();rdShow(at<0?rd.now:at)};
+  if(first&&last.img){rd.i=rd.now=0;$('#rdErr').hidden=true;$('#rdBox').hidden=false;put(L);rdPoint();rdNote();rdTop()}
+  // Then the forecast, so the answer comes first, and the past hour from now backwards. Four at a time, so a cold server is not asked for everything at once.
+  const todo=[...L.filter(f=>f.k==='f'),...L.filter(f=>f.k==='m').reverse()].filter(f=>!f.img&&f!==last);let left=todo.filter(f=>f.k==='f').length;
+  await Promise.all([0,1,2,3].map(async()=>{let f;while(run===rd.run&&rdOpen()&&(f=todo.shift())){await rdImg(f);if(run!==rd.run||!rdOpen())return;if(f.k==='f')left--;if(first&&rd.fr.length){put(L);if(!left&&!rd.fcin){rd.fcin=true;rdPoint();rdNote()}}}}));
   if(run!==rd.run||!rdOpen())return;
-  const cur=rd.fr[rd.i],atNow=rd.i===rd.now,ok=L.filter(f=>f.img);if(!ok.some(f=>f.k==='m'))return fail();
-  rd.fr=rd.all=ok;rd.now=ok.map(f=>f.k).lastIndexOf('m');rd.ready=true;$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();
-  const at=cur&&!atNow?ok.findIndex(f=>f.k===cur.k&&f.t===cur.t):-1;rdSlider();rdShow(at<0?rd.now:at);rdNote();rdPoint();
+  const ok=L.filter(f=>f.img),miss=L.length-ok.length;if(!ok.some(f=>f.k==='m'))return fail();
+  rd.ready=true;$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();put(ok);rdPoint();rdNote();
+  // Some did not arrive: once more in 20 seconds, and after that with the usual refresh
+  if(first&&miss)setTimeout(()=>{if(run===rd.run&&rdOpen()&&!document.hidden)rdLoad(false)},20000);
+ 
   if(first&&!rdCalm())rdPlay(true);
 }
 function openRadar(){
   if(!radarHere(state.place))return;clearInterval(rd.poll);clearTimeout(rd.tm); // left running when Android's back button closed the screen
-  rd={fr:[],all:[],i:0,now:0,play:false,home:true,ready:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
+  rd={fr:[],all:[],i:0,now:0,play:false,home:true,ready:false,fcin:false,nofc:false,tm:0,poll:0,run:rd.run,skew:0,p:{lat:state.place.lat,lon:state.place.lon}};
   const L=['rdL1','rdL2','rdL3','rdL4'].map(k=>`<span>${esc(t(k))}</span>`).join(''),b=(id,k,ic)=>`<button id="${id}" aria-label="${esc(t(k))}">${rdIco(ic)}</button>`;
   $('#rdMode').textContent='';$('#rdMode').classList.remove('fc');
   $('#rdMsg').innerHTML=`<div id="rdErr" hidden><p>${esc(t('rdFail'))}</p><button class="btn" id="rdAgain">${esc(t('locRetry'))}</button></div><p class="rdpt" id="rdPt" role="status"></p><p class="rdn" id="rdNote" role="status" hidden></p>`;

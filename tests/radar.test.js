@@ -53,7 +53,7 @@ ok(R.rdWetIn(px(100, 100, blob), 100, 100, 50, 50, 3.5) === true && R.rdWetIn(px
 const fc = s => [...s].map((c, i) => ({ m: 8 + i * 10, wet: c === '1' })), say = (n, s) => JSON.stringify(R.rdOutlook(n, fc(s)));
 ok(say(false, '000000') === '["rdPtNo",55]' && say(false, '001110') === '["rdPtIn",30]' && say(true, '111111') === '["rdPtNow"]' && say(true, '110000') === '["rdPtStop",30]', 'no rain, rain in 30 minutes, raining, stops in 30 minutes');
 ok(say(true, '100110') === '["rdPtStop",60]' && say(false, '1000') === '["rdPtIn",10]', 'a break in the rain is not the end of it; rain in the next frame');
-ok(say(false, '00') === 'null' && say(true, '00') === '["rdPtNow"]' && say(null, '000000') === 'null', 'a short forecast promises nothing, and no measurement says nothing');
+ok(say(false, '0') === 'null' && say(false, '00') === '["rdPtNo",15]' && say(false, '0000') === '["rdPtNo",35]' && say(true, '00') === '["rdPtNow"]' && say(null, '000000') === 'null', 'a short forecast says only as far as it goes, and no measurement says nothing');
 ok(R.radarHere({ lat: 32.47, lon: 34.97 }) && !R.radarHere({ lat: 48.85, lon: 2.35 }) && !R.radarHere(null), 'shown in Israel only');
 const fs = require('fs'), J = JSON.parse(fs.readFileSync(__dirname + '/../map/lines.json', 'utf8')), big = fs.statSync(__dirname + '/../map/base.webp').size;
 ok(['coast', 'lakes', 'major', 'minor', 'urban'].every(k => J[k].length > 3 && J[k].every(r => r.length % 2 === 0 && r.length >= 4)) && big > 5e4 && big < 2e5, 'map files: complete and light (' + Math.round(big / 1000) + ' KB of relief)');
