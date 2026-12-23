@@ -14,7 +14,8 @@ for m in M:
   daily['temperature_2m_min_'+m]=[8,8,8];daily['temperature_2m_max_'+m]=[18,18,18]
   daily['wind_gusts_10m_max_'+m]=[100,30,30];daily['precipitation_sum_'+m]=[0,0,0]   # today: extreme wind, tomorrow: calm
 json.dump({'timezone':'Europe/Rome','daily':daily},open(fx+'/api.open-meteo.com.json','w'))
-json.dump({'daily':{'temperature_2m_min':[8+i%5 for i in range(15)],'temperature_2m_max':[18+i%5 for i in range(15)]}},open(fx+'/archive-api.open-meteo.com.json','w'))
+c0=datetime.date(2009,12,25);N=(datetime.date(2025,1,7)-c0).days+1
+json.dump({'daily':{'time':[str(c0+datetime.timedelta(i)) for i in range(N)],'temperature_2m_min':[8+i%5 for i in range(N)],'temperature_2m_max':[18+i%5 for i in range(N)]}},open(fx+'/archive-api.open-meteo.com.json','w'))
 n=1500;hd={'time':['2020-01-01']*n}
 for m in M: hd['wind_gusts_10m_max_'+m]=[30+i%20 for i in range(n)];hd['precipitation_sum_'+m]=[i%7 for i in range(n)]
 json.dump({'daily':hd},open(fx+'/historical-forecast-api.open-meteo.com.json','w'))

@@ -18,7 +18,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   // Made-up images: a shower west of the place, moving east with time (m = 940 x 940, f = 317 x 639)
   const mk = await br.newPage(), pics = await mk.evaluate(() => { const o = {}; const one = (n, w, h, x, y, r) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
       if (r) [['#0165ef', 1], ['#00b02c', .7], ['#fefd19', .45], ['#e10a12', .2]].forEach(([k, q]) => { g.fillStyle = k; g.beginPath(); g.ellipse(x, y, r * q, r * q * 1.2, 0, 0, 7); g.fill() }); o[n] = c.toDataURL('image/png').split(',')[1] };
-    for (let i = 0; i <= 12; i++) one('m' + i, 940, 940, 440 - i * 9, 380, 70); for (let i = 1; i <= 6; i++) one('f' + i, 317, 639, 105 + i * 11, 180, 45); one('dry', 940, 940); return o });
+    for (let i = 0; i <= 12; i++) one('m' + i, 940, 940, 380 - i * 9, 380, 70); for (let i = 1; i <= 6; i++) one('f' + i, 317, 639, 105 + i * 11, 180, 45); one('dry', 940, 940); return o });
   await mk.close();
   const frames = dry => { const now = Math.floor(Date.now() / 3e5) * 300, a = []; for (let i = 12; i >= 0; i--) a.push({ t: now - i * 300, k: 'm', f: dry ? 'dry' + i : 'm' + i }); for (let i = 1; i <= 6; i++) a.push({ t: now + i * 600, k: 'f', f: 'f' + i }); return a };
   const run = async ({ lang = 'he', place = { name: 'פרדס חנה', lat: 32.47, lon: 34.97 }, mode = 'rain', reduce = false, dir = '' }) => {
@@ -43,11 +43,14 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
   await r.page.evaluate(() => rdShow(rd.now)); await r.page.screenshot({ path: OUT + '/radar_he_now.png' });
   const now = await r.page.evaluate(() => ({ a: document.querySelector('#rdAgo').innerText, f: document.querySelector('#rdAgo').classList.contains('fc'), n: document.querySelector('#rdNote').hidden }));
   ok(/^לפני \d+ דקות$/.test(now.a) && !now.f && now.n, 'now: measured, no note (' + now.a + ')');
+  ok(/^גשם צפוי כאן בעוד כ-(5|10) דקות\.$/.test(await r.page.innerText('#rdPt')), 'the line at the top: dry here now, the shower arrives (' + await r.page.innerText('#rdPt') + ')');
   await r.page.locator('#rdSl').focus(); for (let i = 0; i < 3; i++) await r.page.keyboard.press('ArrowUp');
   const fc = await r.page.evaluate(() => ({ i: rd.i, a: document.querySelector('#rdAgo').innerText, f: document.querySelector('#rdAgo').classList.contains('fc') }));
   ok(fc.i === 15 && fc.f && fc.a.startsWith('תחזית לעוד'), 'the slider moves with the keyboard into the forecast (' + fc.a + ')');
   await r.page.screenshot({ path: OUT + '/radar_he_forecast.png' });
   await r.page.click('#rdP'); ok(await r.page.evaluate(() => rd.z === 0 && document.querySelector('#rdP').disabled), 'zoom in, up to the closest'); await r.page.screenshot({ path: OUT + '/radar_he_close.png' });
+  const old = await r.page.evaluate(() => { rd.fr.forEach(f => f.t -= 3600); rdNote(); rdPoint(); return [document.querySelector('#rdPt').innerText, document.querySelector('#rdNote').innerText] });
+  ok(old[0] === '' && old[1].startsWith('התמונה האחרונה מתעכבת'), 'an hour without a new image: the line is gone and the delay is said');
   await r.page.goBack(); ok(await r.page.evaluate(() => !rdOpen()), 'back closes the radar'); await r.page.waitForTimeout(900); ok(await r.page.evaluate(() => !rd.play), 'nothing keeps playing after closing');
   ok(r.errors.length === 0, 'no errors' + r.errors.join(' | ')); await r.ctx.close();
   r = await run({ lang: 'en', mode: 'dry', reduce: true }); await r.page.click('#openR'); await r.page.waitForFunction(() => rd.fr.length === 19, null, { timeout: 8000 }); await r.page.waitForTimeout(700);

@@ -145,10 +145,29 @@ function mm_percentile(array $v, float $p): float {
 }
 function mm_median(array $v): float { return mm_percentile($v, 0.5); }
 
-/** Climate for a place around a date: samples of daily min/max, 2010-2024 (ERA5), +-7 days. Cached ~1 week per 0.25 degree cell.
- *  The request is sent for the centre of the 0.25 degree cell (never for one subscriber's own position). */
+/** Climate for a place around a date: samples of daily min/max, 2010-2024 (ERA5), +-7 days.
+ *  One request per 0.25 degree cell brings all 15 years, and every day of the year is worked out and kept from it (these years never change),
+ *  instead of 15 requests per cell every evening (2.7.0). Sent for the centre of the cell, never for one subscriber's own position.
+ *  Open-Meteo counts a long period as many calls, so one run asks for one new cell only; the others in that run use the 15 short requests, as before. */
+const MM_CLIM_FROM = '2009-12-25', MM_CLIM_TO = '2025-01-07';
 function mm_climate(float $lat, float $lon, string $date): ?array {
   $cLat = round($lat * 4) / 4 + 0.0; $cLon = round($lon * 4) / 4 + 0.0; // cell centre (ERA5 native resolution is 0.25)
+  $key = sprintf('climyear1_%.2f_%.2f', $cLat, $cLon); $md = substr($date, 5, 5);
+  $f = mm_data_dir() . '/' . sha1($key) . '.json';
+  $year = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+  if (!is_array($year) || count($year) !== 366) {
+    static $asked = 0; if ($asked++ > 0) return mm_climate_date($cLat, $cLon, $date);
+    $j = mm_http_json('https://archive-api.open-meteo.com/v1/archive?latitude=' . $cLat . '&longitude=' . $cLon .
+      '&start_date=' . MM_CLIM_FROM . '&end_date=' . MM_CLIM_TO . '&daily=temperature_2m_max,temperature_2m_min&models=era5&timezone=auto', 60);
+    $year = $j ? mm_climate_year((array)($j['daily'] ?? [])) : null;
+    if (!$year) { mm_log("climate: no full history for $key, using the short requests"); return mm_climate_date($cLat, $cLon, $date); }
+    $tmp = $f . '.' . getmypid(); if (@file_put_contents($tmp, json_encode($year)) !== false) @rename($tmp, $f);
+  }
+  $r = $year[$md] ?? null;
+  return is_array($r) ? array_combine(['min_p02', 'min_mean', 'max_p98', 'max_mean', 'n'], $r) : null;
+}
+/** One date only: 15 short requests, kept for a few days. */
+function mm_climate_date(float $cLat, float $cLon, string $date): ?array {
   $key = sprintf('clim2_%.2f_%.2f_%s', $cLat, $cLon, substr($date, 5, 5));
   $f = mm_data_dir() . '/' . sha1($key) . '.json';
   if (is_file($f) && time() - filemtime($f) < 8 * 86400) { $j = json_decode((string)file_get_contents($f), true); if ($j) return $j; }
@@ -169,6 +188,24 @@ function mm_climate(float $lat, float $lon, string $date): ?array {
         'max_p98' => mm_percentile($maxs, 0.98), 'max_mean' => array_sum($maxs) / count($maxs), 'n' => count($mins)];
   @file_put_contents($f, json_encode($r), LOCK_EX);
   return $r;
+}
+/** Every day of the year from the daily values of all the years: 'MM-DD' => [min_p02, min_mean, max_p98, max_mean, n]. Null when a day has under 100 samples. */
+function mm_climate_year(array $d): ?array {
+  $at = array_flip((array)($d['time'] ?? [])); $lo = (array)($d['temperature_2m_min'] ?? []); $hi = (array)($d['temperature_2m_max'] ?? []); $out = [];
+  for ($k = 0; $k < 366; $k++) {
+    $md = gmdate('m-d', gmmktime(12, 0, 0, 1, 1 + $k, 2024)); $mins = []; $maxs = []; // 2024 is a leap year: all 366 days
+    for ($y = 2010; $y <= 2024; $y++) {
+      $c = $at[$y . '-' . ($md === '02-29' && !checkdate(2, 29, $y) ? '02-28' : $md)] ?? null; if ($c === null) continue; // 29 February in a non-leap year: use 28 February
+      for ($i = max(0, $c - 7); $i <= $c + 7; $i++) {
+        if (is_numeric($lo[$i] ?? null)) $mins[] = (float)$lo[$i];
+        if (is_numeric($hi[$i] ?? null)) $maxs[] = (float)$hi[$i];
+      }
+    }
+    if (count($mins) < 100 || count($maxs) < 100) return null;
+    $out[$md] = array_map(fn($v) => round($v, 3), [mm_percentile($mins, 0.02), array_sum($mins) / count($mins), mm_percentile($maxs, 0.98), array_sum($maxs) / count($maxs)]);
+    $out[$md][] = count($mins);
+  }
+  return $out;
 }
 
 /** Summary lines of the subscriber's chosen topics for one day ('today' or 'tomorrow'), in their language.

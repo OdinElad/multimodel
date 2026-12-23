@@ -87,7 +87,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
 
   // 2. card switches
   await gear('run');
-  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'date,hebdate,yday,laundry,boiler,sleep,vent,garden,wear,drive,hike,run,carwash,frost,mosquito,sky,air,pressure', 'settings list the ready cards (stage 2 date cards, stage 4 home cards, stage 5 outdoor cards)');
+  ok(await page.$$eval('#cardsBox [data-card]', a => a.map(x => x.dataset.card).join(',')) === 'date,hebdate,yday,laundry,boiler,sleep,vent,garden,wear,drive,hike,run,carwash,frost,mosquito,sky,sea,air,pressure', 'settings list the ready cards (stage 2 date cards, stage 4 home cards, stage 5 outdoor cards)');
   await page.uncheck('#cardsBox [data-card="run"]');
   await page.uncheck('#cardsBox [data-card="air"]');
   ok(!(await qaText()).includes('🏃'), 'run card hidden after switching it off');
@@ -104,7 +104,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
     const r = { n: d.length, closed: d.every(x => !x.open), cnt: d.map(x => x.querySelector('.sgn').textContent).join(' ') };
     d[1].open = true; const b = d[1].querySelector('[data-card="boiler"]'); b.click(); r.after = d[1].querySelector('.sgn').textContent; r.open = d[1].open; b.click();
     ['t_now', 't_in'].forEach(x => stOpen.add(x)); d.forEach(x => { x.open = true }); return r });
-  ok(grp.n === 4 && grp.closed && grp.cnt === '3/3 2/5 1/8 1/2', 'settings: 4 groups, closed, with a count (' + grp.cnt + ')');
+  ok(grp.n === 4 && grp.closed && grp.cnt === '3/3 2/5 1/9 1/2', 'settings: 4 groups, closed, with a count (' + grp.cnt + ')');
   ok(grp.after === '3/5' && grp.open, 'the count follows the switch and the group stays open');
 
   // 3. notification settings (push is not available on http, so the subscription call is captured instead)

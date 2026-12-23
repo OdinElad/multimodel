@@ -30,7 +30,8 @@ for k,m in enumerate(M):
   for n,a in [('temperature_2m',t),('dew_point_2m',dp),('precipitation',p),('wind_speed_10m',w),('wind_gusts_10m',g),('pressure_msl',pr),('weather_code',c),('uv_index',[0]*T)]:
     hourly[n+'_'+m]=a
 json.dump({'timezone':'Europe/Rome','utc_offset_seconds':off,'daily':daily,'hourly':hourly},open(fx+'/api.open-meteo.com.json','w'))
-json.dump({'daily':{'temperature_2m_min':[8+i%5 for i in range(15)],'temperature_2m_max':[18+i%5 for i in range(15)]}},open(fx+'/archive-api.open-meteo.com.json','w'))
+c0=datetime.date(2009,12,25);N=(datetime.date(2025,1,7)-c0).days+1
+json.dump({'daily':{'time':[str(c0+datetime.timedelta(i)) for i in range(N)],'temperature_2m_min':[8+i%5 for i in range(N)],'temperature_2m_max':[18+i%5 for i in range(N)]}},open(fx+'/archive-api.open-meteo.com.json','w'))
 n=1500;hd={'time':['2020-01-01']*n}
 for m in M: hd['wind_gusts_10m_max_'+m]=[30+i%20 for i in range(n)];hd['precipitation_sum_'+m]=[i%7 for i in range(n)]
 json.dump({'daily':hd},open(fx+'/historical-forecast-api.open-meteo.com.json','w'))

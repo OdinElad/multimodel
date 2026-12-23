@@ -18,7 +18,8 @@ for k,m in enumerate(M):
   # UV: today peak 5, tomorrow peak 9 (median of the models; one model wildly off is ignored)
   hourly['uv_index_'+m]=[(5 if 24<=i<48 else 9 if i>=48 else 0)*(1 if 10<=i%24<=14 else 0)+(20 if k==4 and i%24==12 else 0) for i in range(96)]
 json.dump({'timezone':'Asia/Jerusalem','utc_offset_seconds':7200,'daily':daily,'hourly':hourly},open(fx+'/api.open-meteo.com.json','w'))
-json.dump({'daily':{'temperature_2m_min':[8+i%5 for i in range(15)],'temperature_2m_max':[18+i%5 for i in range(15)]}},open(fx+'/archive-api.open-meteo.com.json','w'))
+c0=datetime.date(2009,12,25);N=(datetime.date(2025,1,7)-c0).days+1
+json.dump({'daily':{'time':[str(c0+datetime.timedelta(i)) for i in range(N)],'temperature_2m_min':[8+i%5 for i in range(N)],'temperature_2m_max':[18+i%5 for i in range(N)]}},open(fx+'/archive-api.open-meteo.com.json','w'))
 n=1500;hd={'time':['2020-01-01']*n}
 for m in M: hd['wind_gusts_10m_max_'+m]=[30+i%20 for i in range(n)];hd['precipitation_sum_'+m]=[i%7 for i in range(n)]
 json.dump({'daily':hd},open(fx+'/historical-forecast-api.open-meteo.com.json','w'))

@@ -48,6 +48,7 @@ const rU=()=>U.imp?'in':t('mm');
 const cR=m=>U.imp?m/25.4:m;
 const nR=m=>U.imp?Math.round(m/25.4*100)/100:r1(m);
 const fR=m=>nR(m)+' '+rU();
+const fSea=m=>U.imp?r1(m*3.28084)+' ft':r1(m)+' '+t('mU'); // wave height
 const fDist=k=>U.imp?r1(k*0.621371)+' mi':r1(k)+' '+t('km');
 const tUnit=()=>U.imp?'°F':'°C';
 function fmtH(iso){const h=+iso.slice(11,13),m=iso.slice(14,16);if(!U.imp)return iso.slice(11,16);return (h%12||12)+(m!=='00'?':'+m:'')+(h<12?' AM':' PM')}
@@ -310,6 +311,7 @@ function render(){
     <h2>${t('qaTitle')}</h2>
     <p class="sub">${t('qaSub')}</p>
     ${qa.map(q=>`<div class="qa"><div class="e">${q[0]}</div><div><b>${q[1]} <span class="pill ${q[2]}">${q[3]}</span></b><span class="t">${q[4]}</span></div></div>`).join('')}
+    ${qa.some(q=>q[5]==='sea')?`<p class="qan">${t('seaNote')}<span dir="ltr">Sea: <a href="https://marine.copernicus.eu/" target="_blank" rel="noopener">E.U. Copernicus Marine Service</a>, ECMWF, NOAA, DWD via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></span></p>`:''}
   </section>`:''}
 
   ${state.skill===null?'':`<section class="card" id="skillCard">${state.skill===undefined?`<h2>${t('skillTitle')}</h2><p class="sub">${t('loading')}</p>`:skillHTML(state.skill)}</section>`}
@@ -584,6 +586,21 @@ async function loadAir(p){
   if(!d&&state.air)return; // a failed refresh keeps what is shown
   state.air=d;if(d&&state.data)render();
 }
+// Sea conditions: asked only while the card is on, with the same rounded position as the forecast. The answer names the sea point it used:
+// farther than max_km, the sea is not "here" and the card stays hidden.
+async function fetchSea(p){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+  try{
+    const r=await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${q2(p.lat)}&longitude=${q2(p.lon)}&hourly=wave_height,sea_surface_temperature&timezone=auto&forecast_days=3`,{signal:ac.signal});
+    if(!r.ok)return null;const d=await r.json();
+    return d&&d.hourly&&km(p.lat,p.lon,d.latitude,d.longitude)<=RULES.sea.max_km?d:null;
+  }catch(e){return null}finally{clearTimeout(tm)}
+}
+async function loadSea(p){
+  const d=await fetchSea(p);
+  if(state.place!==p||!d)return; // a failed refresh keeps what is shown
+  state.sea=d;if(state.data)render();
+}
 async function loadSkill(p,obs){
   const s=await fetchSkill(p,obs);
   if(state.place!==p)return; // the place changed meanwhile: the ranking belongs to the previous one
@@ -711,7 +728,7 @@ function showBanner(html){const b=$('#banner');b.innerHTML=html;b.hidden=false}
 function hideBanner(){$('#banner').hidden=true}
 
 async function go(p){
-  state.place=p;state.data=null;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;store('mm_place',p);setLocUI(p);
+  state.place=p;state.data=null;state.obs=null;state.cached=false;state.skill=undefined;state.air=null;state.sea=null;store('mm_place',p);setLocUI(p);
   $('#app').innerHTML=`<div class="loading"><div class="spin"></div>${t('loading')}</div>`;
   await loadPlace(p,false);
 }
@@ -720,7 +737,7 @@ let loadSeq=0,loading=false;
 async function loadPlace(p,quiet){
   const my=++loadSeq,mine=()=>my===loadSeq&&state.place===p; // a slower answer for an earlier place (or load) is ignored
   loading=true;state.triedAt=Date.now();
-  const obsP=fetchObs(p);if(cardOn('air'))loadAir(p);else state.air=null;
+  const obsP=fetchObs(p);if(cardOn('air'))loadAir(p);else state.air=null;if(cardOn('sea'))loadSea(p);else state.sea=null;
   try{
     const d=alignToday(await fetchForecast(p),Date.now());
     if(!mine())return;

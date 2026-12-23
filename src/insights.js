@@ -96,7 +96,8 @@ insight({id:'sleep',icon:'🛏️',label:'sleep',compute(P){
 // ===== Stage 5 (15.12.2026): outdoors. Hike, driving, what to wear, car wash, frost, air pressure, sky, mosquitoes =====
 // Same thresholds as the server (rules.json). Snow, ice and thunder by a strict majority of the models, as in the safety alerts.
 // Numbers with units kept left to right inside Hebrew and Arabic lines ("15°" not "°15", "1012 hPa" not "hPa 1012")
-function _l(x){return '\u2066'+x+'\u2069'}
+// A Hebrew or Arabic unit already reads in the right order by itself ("0.5 מ'"), and would be turned around
+function _l(x){return /[\u0590-\u06ff]/.test(x)?x:'\u2066'+x+'\u2069'}
 function _cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
 // Models at hour i for which f(value of each key...) holds: {n, k}
 function _cnt(P,i,keys,f){let n=0,k=0;for(const m of P.models){const v=keys.map(key=>(pick(P.H,key,m.id)||[])[i]);if(v.some(x=>x==null))continue;n++;if(f(...v))k++}return {n,k}}
@@ -185,6 +186,22 @@ insight({id:'mosquito',icon:'🦟',label:'cq_mosquito',compute(P){
   return {lvl:'hi',word:t('mqWLo'),text:t('mqLo',x)};
 }});
 
+// Sea (2.7.0): waves and water temperature of the nearest sea point, downloaded only while this card is on (state.sea, fetchSea in app.js).
+// Inland the model has no values, so there is no card. Either value may be missing (the Red Sea has a temperature and no waves).
+insight({id:'sea',icon:'🌊',label:'cq_sea',compute(P){
+  const R=RULES.sea,S=state.sea,H=S&&S.hourly;if(!H||!H.time)return null;const i=H.time.indexOf(P.H.time[P.ni]);if(i<0)return null;
+  const W=H.wave_height||[],w0=W[i],wt=(H.sea_surface_temperature||[])[i],mx=(a,b)=>{const v=W.slice(a,b).filter(x=>x!=null);return v.length?Math.max(...v):null};
+  if(w0==null)return wt==null?null:{lvl:'hi',word:fT(wt),text:t('seaTemp',{v:_l(fT(wt))})};
+  const day=i-_hr(P,P.ni),td=_hr(P,P.ni)<R.today_until_h?mx(i,day+24):null,tm=mx(day+24+6,day+24+21);
+  // The word goes with the numbers in the text: today, and from the evening also tomorrow
+  const top=Math.max(w0,td??tm??0),l=top<R.calm_m?0:top<R.low_m?1:top<R.mod_m?2:3;
+  const txt=[t('seaNow',{v:_l(fSea(w0))})];
+  if(td!=null&&fSea(td)!==fSea(w0))txt.push(t('seaDay',{d:_dlab(0),v:_l(fSea(td))}));
+  if(tm!=null)txt.push(t('seaDay',{d:_dlab(1),v:_l(fSea(tm))}));
+  if(wt!=null)txt.push(t('seaTemp',{v:_l(fT(wt))}));
+  return {lvl:['hi','lt','md','lo'][l],word:t('seaW'+l),text:txt.join(' ')};
+}});
+
 // The cards shown in "Everyday questions": only the ones the user chose, each computed once.
 function insights(P){
   const out=[];
@@ -192,7 +209,7 @@ function insights(P){
   return out;
 }
 // Same rows as before 2.5.18 (render() draws them): [icon, question, level, word, text]
-function practical(P){return insights(P).map(r=>[r.icon,r.label,r.lvl,r.word,r.text])}
+function practical(P){return insights(P).map(r=>[r.icon,r.label,r.lvl,r.word,r.text,r.id])}
 
 // ===== Settings: what to show, and which notifications =====
 function hh(h){return U.imp?((h%12)||12)+(h<12?' AM':' PM'):String(h).padStart(2,'0')+':00'}
@@ -212,7 +229,7 @@ function dayUI(){
   const box=$('#cardsBox');if(!box)return;
   box.innerHTML=`<h4 class="sth">${esc(t('st_screen'))}</h4>`+groupsOf(RULES.card_groups,cardIds()).map(([g,ids])=>
     grpBox('c_'+g,t('g_'+g),ids.map(id=>swRow('data-card',id,cardOn(id),t('s_'+id),t('sd_'+id))).join(''))).join('');
-  box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);grpCount(box);if(el.dataset.card==='air'&&el.checked&&!state.air&&state.place)loadAir(state.place);if(state.data)render()});
+  box.querySelectorAll('[data-card]').forEach(el=>el.onchange=()=>{setCard(el.dataset.card,el.checked);grpCount(box);if(el.checked&&state.place){if(el.dataset.card==='air'&&!state.air)loadAir(state.place);if(el.dataset.card==='sea'&&!state.sea)loadSea(state.place)}if(state.data)render()});
   grpWire(box);
 }
 // Quiet hours: when they cover only the evening and the night, nothing is sent at all in them (Elad: "no notifications between 22:00 and 07:00").
