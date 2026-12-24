@@ -2424,8 +2424,13 @@ async function lyShots(k,layer,T,w,fmt,make,live,put){
 }
 const lyCorner=o=>({o,x0:RD_BOX.map.w,x1:RD_BOX.map.e,y0:mercY(RD_BOX.map.n),y1:mercY(RD_BOX.map.s)});
 // Infrared grey to cloud: warm ground (dark) is see-through, cold high cloud (bright) is white
-function lyCloudPx(d){for(let i=0;i<d.length;i+=4){const v=d[i],q=Math.max(0,Math.min(1,(v-72)/88)),a=q*q*(3-2*q);d[i]=200+55*a;d[i+1]=214+41*a;d[i+2]=234+21*a;d[i+3]=Math.round(a*242)}}
-function lyCloud(I){const w=I.naturalWidth,h=I.naturalHeight,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(I,0,0);const d=g.getImageData(0,0,w,h);lyCloudPx(d.data);g.putImageData(d,0,0);return lyCorner(o)}
+// from: the grey where cloud begins, to: where it is full white
+function lyCloudPx(d,from=72,to=160){for(let i=0;i<d.length;i+=4){const v=d[i],q=Math.max(0,Math.min(1,(v-from)/(to-from))),a=q*q*(3-2*q);d[i]=200+55*a;d[i+1]=214+41*a;d[i+2]=234+21*a;d[i+3]=Math.round(a*242)}}
+// In a Russian winter the ground itself is as cold as a low cloud, and would be painted as one. The grey of the picture is close to 80 - 2.35 for every degree
+// (seas of a known temperature, 24.12.2026), so there cloud begins about 9 degrees under the air of now. In Israel the fixed numbers are right all year.
+function lyCloudAt(T){if(!rdA.no)return [72,160];const a=Math.max(72,Math.min(150,100-2.35*(T==null?0:T)));return [a,Math.max(160,a+65)]}
+function lyAir(){const d=state.data;if(!d||!d.hourly)return null;const h=new Date(Date.now()+(d.utc_offset_seconds||0)*1000).toISOString().slice(0,13),i=(d.hourly.time||[]).findIndex(x=>x.slice(0,13)===h),v=i<0?[]:lyN(lySer(d.hourly,'temperature_2m',MODELS.map(m=>m.id)),i);return v.length?med(v):null}
+function lyCloud(I){const w=I.naturalWidth,h=I.naturalHeight,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(I,0,0);const d=g.getImageData(0,0,w,h);lyCloudPx(d.data,...lyCloudAt(lyAir()));g.putImageData(d,0,0);return lyCorner(o)}
 // The flashes of one picture: a mask to paint (null when there are none), and how far the nearest one is from the person's place
 function lyFlash(I){
   const w=I.naturalWidth,h=I.naturalHeight,B=RD_BOX.map,yn=mercY(B.n),ys=mercY(B.s),a=rdRead(I,0,0,w,h),m=new ImageData(w,h);let d=1e9,n=0;
@@ -2532,7 +2537,7 @@ const LY_ICO={
   sat:'<path d="M7 18a4 4 0 1 1 .6-7.9A5.2 5.2 0 0 1 17.5 11.5a3.4 3.4 0 0 1-.4 6.5z"/><path d="M12 5.5A4 4 0 0 1 19 7.5a2.8 2.8 0 0 1 1.8 3"/>',
   lit:'<path d="M13.5 3L6 13.5h5L10 21l8-11h-5.2z"/>'};
 const lyIco=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LY_ICO[k]}</svg>`;
-if(typeof module!=='undefined'&&module.exports)module.exports={lyInRing,lyShift,lyCloudPx,LY_COL,LY_SEA,LY_IDS,lyRgb,lyInk,lyDir,lyAgree,lyGrid,lyField};
+if(typeof module!=='undefined'&&module.exports)module.exports={lyCloudAt,lyInRing,lyShift,lyCloudPx,LY_COL,LY_SEA,LY_IDS,lyRgb,lyInk,lyDir,lyAgree,lyGrid,lyField};
 // ===== v2 (Tahazit): model choice, weekly storm outlook, dynamic sky, update banner =====
 const APP_VER='2.10.0';
 const APP_BUILD='2026-12-24'; // replaced by build.py with the build date (UTC)

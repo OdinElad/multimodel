@@ -25,6 +25,10 @@ ok('field: a town keeps its own value, a missing town is filled by its neighbour
 ok('two answers from both sides of midnight are read at the same hour', () => { assert.deepStrictEqual(L.lyShift({ a: [1, 2, 3], x: 5 }, 0, 7200, 5), { a: [null, null, 1, 2, 3] }); assert.deepStrictEqual(L.lyShift({ a: [1, 2, 3] }, 3600, 0, 3), { a: [2, 3, null] }); });
 ok('regions: inside and outside a border', () => { const q = [[31, 34], [31, 35], [32, 35], [32, 34]]; assert(L.lyInRing(31.5, 34.5, q)); assert(!L.lyInRing(31.5, 35.5, q)); assert(!L.lyInRing(30.5, 34.5, q)); });
 ok('clouds: warm ground is see-through, cold high cloud is white', () => { const d = new Uint8ClampedArray([40, 40, 40, 255, 170, 170, 170, 255]); L.lyCloudPx(d); assert.strictEqual(d[3], 0); assert(d[7] > 235 && d[4] === 255); });
+ok('clouds in the cold: the ground is not a cloud, and Israel keeps its numbers', () => {
+  global.rdA = R.RD_AREA.il; assert.deepStrictEqual(L.lyCloudAt(-20), [72, 160]); global.rdA = R.RD_AREA.mow; for (const T of [-25, -10, 0, 10, 28]) { const [a, b] = L.lyCloudAt(T), d = new Uint8ClampedArray([80 - 2.35 * T, 0, 0, 255, 200 + (T < -20 ? 10 : 0), 0, 0, 255]); L.lyCloudPx(d, a, b); assert(b > a + 50 && d[3] < 12 && d[7] > 225, T + ': ' + [a, b, d[3], d[7]]); }
+  assert.deepStrictEqual(L.lyCloudAt(null), L.lyCloudAt(0)); global.rdA = R.RD_AREA.il;
+});
 ok('points of the sea carry the name of a town', () => { for (const p of L.LY_SEA) assert(p[2] < 0 || Math.hypot(p[0] - R.RD_CITY[p[2]][0], p[1] - R.RD_CITY[p[2]][1]) < .3, JSON.stringify(p)); });
 ok('every text of the layers is there in the 14 languages, with its variables', () => {
   const s = fs.readFileSync(path.join(__dirname, '../src/i18n_v3.js'), 'utf8'), c = {}; vm.createContext(c); vm.runInContext('const L={length:14},S={};' + s + ';this.S=S', c);
