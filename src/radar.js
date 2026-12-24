@@ -38,7 +38,7 @@ let rdA=RD_AREA.il;
 const rdAreaOf=p=>p?Object.values(RD_AREA).find(({here:[a,b,c,d]})=>p.lat>=a&&p.lat<=b&&p.lon>=c&&p.lon<=d)||null:null;
 const radarHere=p=>!!rdAreaOf(p);
 // From here on the map, the towns and the clock are of this area
-function rdUse(a){if(a!==rdA&&typeof lyMem!=='undefined'){delete lyMem.sat;delete lyMem.lit}rdA=a;RD_BOX.map=RD_BOX.s=RD_BOX.z=a.box;rdMap=rdMaps[a.id]||(rdMaps[a.id]={})}
+function rdUse(a){if(a!==rdA||a.no){if(typeof lyMem!=='undefined'){delete lyMem.sat;delete lyMem.lit}rdMap.img=null}rdA=a;RD_BOX.map=RD_BOX.s=RD_BOX.z=a.box;rdMap=rdMaps[a.id]||(rdMaps[a.id]={})}
 // A view: {x, y: the centre in mercator degrees, k: pixels to a degree}, on a screen of W x H. It never leaves the map.
 const rdMinK=(W,H)=>{const B=RD_BOX.map;return Math.max(W/(B.e-B.w),H/(mercY(B.n)-mercY(B.s)))};
 function rdFit(v,W,H){
@@ -302,7 +302,7 @@ async function rdLoad(first){
 function openRadar(){
   const area=rdAreaOf(state.place);if(!area)return;rdUse(area);clearInterval(rd.poll);clearTimeout(rd.tm); // left running when Android's back button closed the screen
   rd={fr:[],all:[],i:0,now:0,play:false,home:true,ready:false,fcin:false,nofc:false,tm:0,poll:0,run:rd.run,skew:0,st:{},ly:rdA.ly[0],p:{lat:state.place.lat,lon:state.place.lon}};
-  {const k=load(LY_SAVE);if(rdA.ly.includes(k))rd.ly=k}
+  {const k=load(lySave());if(rdA.ly.includes(k))rd.ly=k}
   const b=(id,k,ic)=>`<button id="${id}" aria-label="${esc(t(k))}">${rdIco(ic)}</button>`;
   $('#rdMsg').innerHTML=`<div id="rdErr" hidden><p>${esc(t('rdFail'))}</p><button class="btn" id="rdAgain">${esc(t('locRetry'))}</button></div><p class="rdpt" id="rdPt" role="status"></p><p class="rdn" id="rdNote" role="status" hidden></p>`;
   $('#rBody').innerHTML=`<div id="rdStage" tabindex="0" role="img" ><canvas id="rdMap"></canvas><canvas id="rdRain"></canvas><canvas id="rdTop"></canvas><div id="rdMe" class="rdme"><i></i><em id="rdMeV"></em><span dir="auto">${esc(state.place.name||'')}</span></div></div>

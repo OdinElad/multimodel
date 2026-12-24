@@ -205,7 +205,7 @@ function lyCloudPx(d,from=72,to=160){for(let i=0;i<d.length;i+=4){const v=d[i],q
 // (seas of a known temperature, 24.12.2026), so there cloud begins about 9 degrees under the air of now. In Israel the fixed numbers are right all year.
 function lyCloudAt(T){if(!rdA.no)return [72,160];const a=Math.max(72,Math.min(150,100-2.35*(T==null?0:T)));return [a,Math.max(160,a+65)]}
 function lyAir(){const d=state.data;if(!d||!d.hourly)return null;const h=new Date(Date.now()+(d.utc_offset_seconds||0)*1000).toISOString().slice(0,13),i=(d.hourly.time||[]).findIndex(x=>x.slice(0,13)===h),v=i<0?[]:lyN(lySer(d.hourly,'temperature_2m',MODELS.map(m=>m.id)),i);return v.length?med(v):null}
-function lyCloud(I){const w=I.naturalWidth,h=I.naturalHeight,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(I,0,0);const d=g.getImageData(0,0,w,h);lyCloudPx(d.data,...lyCloudAt(lyAir()));g.putImageData(d,0,0);return lyCorner(o)}
+function lyCloud(I){const w=I.naturalWidth,h=I.naturalHeight,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(I,0,0);const d=g.getImageData(0,0,w,h);lyCloudPx(d.data,...lyCloudAt(rdA.no?lyAir():null));g.putImageData(d,0,0);return lyCorner(o)}
 // The flashes of one picture: a mask to paint (null when there are none), and how far the nearest one is from the person's place
 function lyFlash(I){
   const w=I.naturalWidth,h=I.naturalHeight,B=RD_BOX.map,yn=mercY(B.n),ys=mercY(B.s),a=rdRead(I,0,0,w,h),m=new ImageData(w,h);let d=1e9,n=0;
@@ -265,7 +265,7 @@ const lyDay=iso=>{const d=iso.slice(0,10),a=lyIso(lyNowS()).slice(0,10),b=lyIso(
 // ----- Switching -----
 // The frame closest to a time (0 = the first one)
 const lyNear=(F,t)=>{let i=0;if(t)F.forEach((f,j)=>{if(Math.abs(f.t-t)<Math.abs(F[i].t-t))i=j});return i};
-const LY_SAVE='mm_layer';
+const lySave=()=>'mm_layer'+(rdA.no?'_'+rdA.id:''); // the layer that was open last, for each area
 const lyKeep=['old','fr','all','i','now','ready','fcin','nofc','sp','d'];
 function lyChips(){
   $('#lyBar').innerHTML=LY_IDS.filter(k=>rdA.ly.includes(k)).map(k=>`<button data-ly="${k}" aria-pressed="${k===rd.ly}">${lyIco(k)}<span>${esc(t('ly_'+k))}</span></button>`).join('');
@@ -277,7 +277,7 @@ function lySet(id){
   if(rd.fr[0]&&rd.fr[0].k==='h')rd.hr=rd.i===rd.now?0:rd.fr[rd.i].t; // the hour that was chosen stays when moving between temperature, wind and waves
   if(rd.ly==='rain')for(const f of rd.fr)delete f.c; // the painted rain is big: painted again when it is looked at
   rd.st[rd.ly]=Object.fromEntries(lyKeep.map(k=>[k,rd[k]]));const s=rd.st[id]||{fr:[],all:[],i:0,now:0,ready:false,fcin:false,nofc:false,sp:null,d:null};for(const k of lyKeep)rd[k]=s[k];if(!rd.fr.length&&!(LY[id].still&&rd.d))rd.ready=false;
-  rd.ly=id;rd.fade=null;try{localStorage.setItem(LY_SAVE,JSON.stringify(id))}catch(e){};document.querySelectorAll('#lyBar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ly===id));lyChipIn();lyFrame();
+  rd.ly=id;rd.fade=null;try{localStorage.setItem(lySave(),JSON.stringify(id))}catch(e){};document.querySelectorAll('#lyBar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ly===id));lyChipIn();lyFrame();
   if(rd.fr.length){if(rd.fr[0].k==='h')rd.i=lyNear(rd.fr,rd.hr);rdNow()}else rdPoint(),rdNote();rdDraw();rdGet(!rd.fr.length); // with pictures already here it is only a refresh: the rain does not start to play again
 }
 // The parts of the bottom panel that belong to a layer: the bar, the colour scale and the credits
