@@ -22,17 +22,33 @@ const RD_K=190,RD_KMAX=720; // pixels to one degree of longitude: when the radar
 const RD_LATE_MIN=30; // a normal image is up to about 15 minutes old
 const mercY=lat=>180/Math.PI*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
 const mercLat=y=>360/Math.PI*Math.atan(Math.exp(y*Math.PI/180))-90;
-function radarHere(p){return !!p&&p.lat>=29.3&&p.lat<=33.5&&p.lon>=34.1&&p.lon<=36}
+// The areas that have a map. here: the places it opens for. box: the area of the picture (map/, tools/radar_map). k, kmax: pixels to a degree of longitude when it
+// opens and at the closest. u: how many times more kilometres of Israel a pixel to a degree is worth here, so towns and roads appear at the same distance.
+// ly: the layers whose sources cover it. The first one opens when none was chosen before.
+const RD_MOW=[[55.755,37.617,1,'מוסקבה','Moscow','موسكو','Москва'],[56.859,35.912,1,'טבר','Tver','تفير','Тверь'],[54.193,37.617,1,'טולה','Tula','تولا','Тула'],[54.514,36.261,1,'קלוגה','Kaluga','كالوغا','Калуга'],[54.626,39.736,1,'ריאזן','Ryazan','ريازان','Рязань'],[56.129,40.407,1,'ולדימיר','Vladimir','فلاديمير','Владимир'],[57.626,39.884,1,'ירוסלבל','Yaroslavl','ياروسلافل','Ярославль'],[57,40.974,1,'איוואנובו','Ivanovo','إيفانوفو','Иваново'],[57.768,40.927,1,'קוסטרומה','Kostroma','كوستروما','Кострома'],
+  [55.08,38.785,2,'קולומנה','Kolomna','كولومنا','Коломна'],[54.916,37.411,2,'סרפוחוב','Serpukhov','سربوخوف','Серпухов'],[55.097,36.61,2,'אובנינסק','Obninsk','أوبنينسك','Обнинск'],[56.333,36.729,2,'קלין','Klin','كلين','Клин'],[56.3,38.134,2,'סרגייב פוסאד','Sergiyev Posad','سيرغييف بوساد','Сергиев Посад'],[56.733,37.167,2,'דובנה','Dubna','دوبنا','Дубна'],[55.507,36.024,2,'מוז\'אייסק','Mozhaysk','موجايسك','Можайск'],[55.806,38.962,2,'אורחובו-זויבו','Orekhovo-Zuyevo','أوريخوفو-زويفو','Орехово-Зуево'],
+  [56.036,35.959,2,'וולוקולמסק','Volokolamsk','فولوكولامسك','Волоколамск'],[54.834,38.152,2,'קשירה','Kashira','كاشيرا','Кашира'],[55.577,39.544,2,'שאטורה','Shatura','شاتورا','Шатура'],[56.738,38.856,2,'פרסלבל','Pereslavl','بيريسلافل','Переславль'],[56.262,34.328,2,'רז\'ב','Rzhev','رجيف','Ржев'],[55.21,34.3,2,'ויאזמה','Vyazma','فيازما','Вязьма'],[57.527,38.333,2,'אוגליץ\'','Uglich','أوغليتش','Углич'],[57.186,39.414,2,'רוסטוב','Rostov','روستوف','Ростов'],[58.048,38.858,2,'ריבינסק','Rybinsk','ريبينسك','Рыбинск'],[54.01,38.291,2,'נובומוסקובסק','Novomoskovsk','نوفوموسكوفسك','Новомосковск'],[56.357,41.311,2,'קוברוב','Kovrov','كوفروف','Ковров'],[55.572,42.052,2,'מורום','Murom','موروم','Муром'],[54.937,41.39,2,'קסימוב','Kasimov','كاسيموف','Касимов'],
+  [55.43,37.545,3,'פודולסק','Podolsk','بودولسك','Подольск'],[55.889,37.445,3,'חימקי','Khimki','خيمكي','Химки'],[55.982,37.181,3,'זלנוגרד','Zelenograd','زيلينوغراد','Зеленоград'],[55.809,37.958,3,'בלשיחה','Balashikha','بالاشيخا','Балашиха'],[55.677,37.278,3,'אודינצובו','Odintsovo','أودينتسوفو','Одинцово'],[55.91,37.736,3,'מיטישצ\'י','Mytishchi','ميتيشي','Мытищи'],[56.345,37.52,3,'דמיטרוב','Dmitrov','دميتروف','Дмитров'],[55.388,36.733,3,'נארו-פומינסק','Naro-Fominsk','نارو فومينسك','Наро-Фоминск'],[55.917,36.86,3,'איסטרה','Istra','إسترا','Истра'],[55.87,38.443,3,'נוגינסק','Noginsk','نوغينسك','Ногинск'],[55.567,38.23,3,'רמנסקויה','Ramenskoye','رامينسكويه','Раменское'],[55.323,38.681,3,'ווסקרסנסק','Voskresensk','فوسكريسنسك','Воскресенск'],[55.148,37.477,3,'צ\'כוב','Chekhov','تشيخوف','Чехов'],[56.398,38.715,3,'אלכסנדרוב','Aleksandrov','ألكسندروف','Александров'],[55.383,39.036,3,'יגורייבסק','Yegoryevsk','يغورييفسك','Егорьевск'],[55.012,36.463,3,'מאלויארוסלבץ','Maloyaroslavets','مالوياروسلافيتس','Малоярославец'],[55.553,34.995,3,'גגארין','Gagarin','غاغارين','Гагарин']];
+const RD_AREA={
+  il:{id:'il',here:[29.3,33.5,34.1,36],box:RD_BOX.map,dir:'map/',k:RD_K,kmax:RD_KMAX,u:1,city:RD_CITY,tz:'Asia/Jerusalem',ly:['rain','temp','wind','agree','sea','warn','sat','lit'],grid:[28,70],lit:413},
+  // Moscow and its region (2.10.0): no rain radar and no official warnings from a source we may use, and no sea. Winters are colder than the scale of Israel.
+  mow:{id:'mow',here:[54.2,57,35,40.3],box:{s:53.3,n:58.2,w:32.9,e:42.3},dir:'map/mow/',k:127,kmax:480,u:1.5,city:RD_MOW,tz:'Europe/Moscow',ly:['temp','wind','agree','sat','lit'],grid:[45,110],lit:580,no:true,
+    temp:[[-30,'#d8b4fe'],[-20,'#9d6ef0'],[-10,'#5b3fb8'],[0,'#2563eb'],[8,'#0ea5e9'],[14,'#2dd4d4'],[20,'#a7e8b4'],[25,'#fde047'],[31,'#fb923c'],[37,'#e5364b']],marks:[-30,-20,-10,0,10,20,30]}};
+let rdA=RD_AREA.il;
+const rdAreaOf=p=>p?Object.values(RD_AREA).find(({here:[a,b,c,d]})=>p.lat>=a&&p.lat<=b&&p.lon>=c&&p.lon<=d)||null:null;
+const radarHere=p=>!!rdAreaOf(p);
+// From here on the map, the towns and the clock are of this area
+function rdUse(a){if(a!==rdA||a.no){if(typeof lyMem!=='undefined'){delete lyMem.sat;delete lyMem.lit}rdMap.img=null}rdA=a;RD_BOX.map=RD_BOX.s=RD_BOX.z=a.box;rdMap=rdMaps[a.id]||(rdMaps[a.id]={})}
 // A view: {x, y: the centre in mercator degrees, k: pixels to a degree}, on a screen of W x H. It never leaves the map.
 const rdMinK=(W,H)=>{const B=RD_BOX.map;return Math.max(W/(B.e-B.w),H/(mercY(B.n)-mercY(B.s)))};
 function rdFit(v,W,H){
-  const B=RD_BOX.map,k=Math.max(rdMinK(W,H),Math.min(RD_KMAX,v.k)),w=W/2/k,h=H/2/k,cl=(a,lo,hi)=>lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,a));
+  const B=RD_BOX.map,k=Math.max(rdMinK(W,H),Math.min(rdA.kmax,v.k)),w=W/2/k,h=H/2/k,cl=(a,lo,hi)=>lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,a));
   return {k,x:cl(v.x,B.w+w,B.e-w),y:cl(v.y,mercY(B.s)+h,mercY(B.n)-h)};
 }
 // The place in the middle of the part of the map that the panels leave open (top and bottom: the height they cover)
 const rdHome=(p,k,W,H,top,bot)=>rdFit({k:Math.max(k,rdMinK(W,H)),x:p.lon,y:mercY(p.lat)+(top-bot)/2/Math.max(k,rdMinK(W,H))},W,H);
 // Zoom by a factor around a point of the screen: what is under the finger stays there
-function rdZoomAt(v,q,cx,cy,W,H){const k=Math.max(rdMinK(W,H),Math.min(RD_KMAX,v.k*q)),d=1/v.k-1/k;return rdFit({k,x:v.x+(cx-W/2)*d,y:v.y-(cy-H/2)*d},W,H)}
+function rdZoomAt(v,q,cx,cy,W,H){const k=Math.max(rdMinK(W,H),Math.min(rdA.kmax,v.k*q)),d=1/v.k-1/k;return rdFit({k,x:v.x+(cx-W/2)*d,y:v.y-(cy-H/2)*d},W,H)}
 const rdX=(v,lon,W)=>(lon-v.x)*v.k+W/2,rdY=(v,lat,H)=>(v.y-mercY(lat))*v.k+H/2;
 let rd={fr:[],all:[],i:0,play:false,tm:0,poll:0,run:0};
 const rdOpen=()=>$('#ovR').classList.contains('show'),rdCalm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -93,13 +109,13 @@ function rdLayer(f){
 }
 
 // ----- The map -----
-const rdMap={}; // {img, coast, lakes, major, minor, urban}: loaded when the radar opens. A part that failed is asked for again with the next images.
+const rdMaps={il:{}};let rdMap=rdMaps.il; // of each area {img, coast, lakes, rivers, major, minor, urban}: loaded when the radar opens. A part that failed is asked for again with the next images.
 function rdMapLoad(){
   const m=rdMap;
-  if(!m.img&&!m.im){const im=m.im=new Image();im.onload=()=>{m.img=im;m.im=null;if(rdOpen())rdDraw()};im.onerror=()=>{m.im=null};im.src='map/base.webp'}
-  if(!m.land&&!m.ln){const im=m.ln=new Image();im.onload=()=>{m.land=im;m.ln=null;if(rdOpen()&&rd.ly!=='rain')rdDraw()};im.onerror=()=>{m.ln=null};im.src='map/land.webp'} // where there is land: the colours of the layers are cut by it
-  if(!m.coast&&!m.js){m.js=true;fetch('map/lines.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-    for(const k of ['coast','lakes','major','minor','urban']){const p=new Path2D();for(const r of j[k]){let x=0,y=0;for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];const Y=-mercY(y/j.q);i?p.lineTo(x/j.q,Y):p.moveTo(x/j.q,Y)}if(k==='lakes'||k==='urban')p.closePath()}m[k]=p}
+  if(!m.img&&!m.im){const im=m.im=new Image();im.onload=()=>{m.img=im;m.im=null;if(rdOpen())rdDraw()};im.onerror=()=>{m.im=null};im.src=rdA.dir+'base.webp'}
+  if(!m.land&&!m.ln){const im=m.ln=new Image();im.onload=()=>{m.land=im;m.ln=null;if(rdOpen()&&rd.ly!=='rain')rdDraw()};im.onerror=()=>{m.ln=null};im.src=rdA.dir+'land.webp'} // where there is land: the colours of the layers are cut by it
+  if(!m.coast&&!m.js){m.js=true;fetch(rdA.dir+'lines.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+    for(const k of ['coast','lakes','rivers','major','minor','urban']){const p=new Path2D();for(const r of j[k]||[]){let x=0,y=0;for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];const Y=-mercY(y/j.q);i?p.lineTo(x/j.q,Y):p.moveTo(x/j.q,Y)}if(k==='lakes'||k==='urban')p.closePath()}m[k]=p}
     if(rdOpen())rdDraw();
   }).catch(()=>{}).then(()=>{m.js=false})}
 }
@@ -108,12 +124,13 @@ function rdCtx(id,max){const c=$(id),[W,H]=rdSize(),q=Math.min(max,devicePixelRa
 // Lines are kept in mercator degrees: the canvas is stretched to the view, and the width of a line is given in pixels
 function rdLine(g,p,W,H,col,px,fill,dash){if(!p)return;const v=rd.v,q=g.q;g.save();g.setTransform(q*v.k,0,0,q*v.k,q*(W/2-v.x*v.k),q*(H/2+v.y*v.k));g.lineJoin=g.lineCap='round';if(fill){g.fillStyle=col;g.fill(p)}else{g.strokeStyle=col;g.lineWidth=px/v.k;if(dash)g.setLineDash(dash.map(x=>x/v.k));g.stroke(p)}g.restore()}
 function rdBase(){
-  const g=rdCtx('#rdMap',2.5),[W,H]=rdSize(),v=rd.v,m=rdMap,B=RD_BOX.map,z=Math.min(1.5,Math.max(.8,v.k/260));
+  const g=rdCtx('#rdMap',2.5),[W,H]=rdSize(),v=rd.v,m=rdMap,B=RD_BOX.map,z=Math.min(1.5,Math.max(.8,v.k*rdA.u/260));
   g.fillStyle='#0f1c30';g.fillRect(0,0,W,H);
   if(m.img){g.imageSmoothingQuality='high';const x=rdX(v,B.w,W),y=rdY(v,B.n,H);g.drawImage(m.img,x,y,(B.e-B.w)*v.k,rdY(v,B.s,H)-y)}
   rdLine(g,m.urban,W,H,'rgba(122,146,176,.2)',0,true);
-  if(v.k>130)rdLine(g,m.minor,W,H,'rgba(126,150,182,.3)',.9*z);
+  if(v.k*rdA.u>130)rdLine(g,m.minor,W,H,'rgba(126,150,182,.3)',.9*z);
   rdLine(g,m.major,W,H,'rgba(146,170,202,.5)',1.5*z);
+  rdLine(g,m.rivers,W,H,'rgba(96,142,192,.55)',1.1*z);
   rdLine(g,m.lakes,W,H,'rgba(120,156,196,.55)',1);rdLine(g,m.coast,W,H,'rgba(140,180,222,.7)',1.25*z);
 }
 // The rain, and where there are no data at all (outside the images) the map is a little darker
@@ -126,6 +143,8 @@ function rdRain(){
   const q=from?Math.min(1,(performance.now()-from.t)/280):1;if(q<1)one(from.f,Math.pow(1-q,.72));one(f,Math.pow(q,.72));g.globalAlpha=1;
   if(q<1)rd.raf=requestAnimationFrame(rdRain);else rd.fade=null;
 }
+// Small towns only from close enough
+const rdHid=(level,v)=>level===2&&v.k*rdA.u<125||level===3&&v.k*rdA.u<235;
 function rdTop(){
   const g=rdCtx('#rdTop',2.5),[W,H]=rdSize(),v=rd.v;rdLine(g,rdMap.coast,W,H,'rgba(190,214,240,.28)',1);
   const me=$('#rdMe'),px=rdX(v,rd.p.lon,W),py=rdY(v,rd.p.lat,H);me.style.transform=`translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
@@ -134,7 +153,7 @@ function rdTop(){
   const L=Math.max(3,3+['he','en','ar','ru'].indexOf(LANG))+(['he','en','ar','ru'].includes(LANG)?0:1);
   const S=[0,[13,600,'#f1f5fb',2.2],[11.5,500,'#dce5f2',1.8],[10.5,400,'#c2cfe0',1.4]];
   g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';g.direction=LANG==='he'||LANG==='ar'?'rtl':'ltr';
-  for(const q of RD_CITY){if(q[2]===2&&v.k<125||q[2]===3&&v.k<235)continue;const X=rdX(v,q[1],W),Y=rdY(v,q[0],H);if(X<-20||X>W+20||Y<-10||Y>H+20||Math.hypot(X-px,Y-py)<14)continue;
+  for(const q of rdA.city){if(rdHid(q[2],v))continue;const X=rdX(v,q[1],W),Y=rdY(v,q[0],H);if(X<-20||X>W+20||Y<-10||Y>H+20||Math.hypot(X-px,Y-py)<14)continue;
     const [z,wt,col,r]=S[q[2]];g.font=`${wt} ${z}px Heebo,system-ui,sans-serif`;const w=g.measureText(q[L]).width/2+3;
     let b=null;for(const dy of [-6,z+5]){const n=[X-w,Y+dy-z,X+w,Y+dy+3];if(!hit(n)){b=[n,dy];break}}if(!b)continue;used.push(b[0],[X-3,Y-3,X+3,Y+3]);
     g.fillStyle=col;g.strokeStyle='rgba(8,15,27,.88)';g.lineWidth=2;g.beginPath();g.arc(X,Y,r,0,7);g.stroke();g.fill();g.lineWidth=3.2;g.strokeText(q[L],X,Y+b[1]);g.fillText(q[L],X,Y+b[1])}
@@ -147,7 +166,7 @@ function rdEdge(g,W,H){
 }
 function rdDraw(){
   if(!rd.v||!rdOpen())return;rdBase();cancelAnimationFrame(rd.raf);rdRain();rdTop();
-  $('#rdLoc').classList.toggle('on',!!rd.home);$('#rdP').setAttribute('aria-disabled',rd.v.k>=RD_KMAX-.5);$('#rdM').setAttribute('aria-disabled',rd.v.k<=rdMinK(...rdSize())+.5);
+  $('#rdLoc').classList.toggle('on',!!rd.home);$('#rdP').setAttribute('aria-disabled',rd.v.k>=rdA.kmax-.5);$('#rdM').setAttribute('aria-disabled',rd.v.k<=rdMinK(...rdSize())+.5);
 }
 const rdSoon=()=>{if(!rd.q)rd.q=requestAnimationFrame(()=>{rd.q=0;rdDraw()})};
 const rdPads=()=>{const [,H]=rdSize(),a=$('#rdHead').getBoundingClientRect(),b=$('#rdBox').getBoundingClientRect();return [a.bottom||0,b.height?H-b.top:0]};
@@ -281,22 +300,22 @@ async function rdLoad(first){
   if(first&&!rdCalm())rdPlay(true);
 }
 function openRadar(){
-  if(!radarHere(state.place))return;clearInterval(rd.poll);clearTimeout(rd.tm); // left running when Android's back button closed the screen
-  rd={fr:[],all:[],i:0,now:0,play:false,home:true,ready:false,fcin:false,nofc:false,tm:0,poll:0,run:rd.run,skew:0,st:{},ly:'rain',p:{lat:state.place.lat,lon:state.place.lon}};
-  {const k=load(LY_SAVE);if(LY[k])rd.ly=k}
+  const area=rdAreaOf(state.place);if(!area)return;rdUse(area);clearInterval(rd.poll);clearTimeout(rd.tm); // left running when Android's back button closed the screen
+  rd={fr:[],all:[],i:0,now:0,play:false,home:true,ready:false,fcin:false,nofc:false,tm:0,poll:0,run:rd.run,skew:0,st:{},ly:rdA.ly[0],p:{lat:state.place.lat,lon:state.place.lon}};
+  {const k=load(lySave());if(rdA.ly.includes(k))rd.ly=k}
   const b=(id,k,ic)=>`<button id="${id}" aria-label="${esc(t(k))}">${rdIco(ic)}</button>`;
   $('#rdMsg').innerHTML=`<div id="rdErr" hidden><p>${esc(t('rdFail'))}</p><button class="btn" id="rdAgain">${esc(t('locRetry'))}</button></div><p class="rdpt" id="rdPt" role="status"></p><p class="rdn" id="rdNote" role="status" hidden></p>`;
   $('#rBody').innerHTML=`<div id="rdStage" tabindex="0" role="img" ><canvas id="rdMap"></canvas><canvas id="rdRain"></canvas><canvas id="rdTop"></canvas><div id="rdMe" class="rdme"><i></i><em id="rdMeV"></em><span dir="auto">${esc(state.place.name||'')}</span></div></div>
     <div class="rdfoot"><div class="rdz"><div class="rdg" role="group" aria-label="${esc(t('rdZoom'))}">${b('rdP','rdZin','plus')}${b('rdM','rdZout','minus')}</div>${b('rdLoc','rdLoc','loc').replace('<button','<button class="rdg"')}</div>
     <div class="rdg rdpan"><div id="rdBox"><div class="rdc"><button id="rdPlay" class="rdp"></button>
       <div class="rdtl" id="rdTl"><input type="range" id="rdSl" min="0" max="1" step="1" value="0" aria-label="${esc(t('rdTime'))}"><div class="rdbub" id="rdBub" aria-hidden="true"><b id="rdClock">&nbsp;</b> <span id="rdAgo"></span></div><div class="rdtr" id="rdTr" aria-hidden="true"></div></div></div>
-      <div class="rdl" id="rdLeg"></div></div>
+      <div class="rdl" id="rdLeg"></div></div>${rdA.no?`<p class="rdno">${esc(t('lyNoHere'))}</p>`:''}
     <p class="rda"><span id="rdCr"></span><br><span>${esc(t('rdMapCr'))}: <span dir="ltr">USGS, NOAA, GSHHG, Natural Earth</span></span></p></div></div>`;
-  $('#ovR').classList.add('show');lockBg();rdMapLoad();lyFrame();lyChips();if(rd.ly!=='rain')rdPoint();setTimeout(()=>{if(rdOpen())lyPeek()},1200);
-  {const [W,H]=rdSize();rd.v=rdHome(rd.p,RD_K,W,H,...rdPads())}rdDraw();rdHands($('#rdStage'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(rdOpen())rdSoon()});
+  $('#ovR').classList.add('show');lockBg();rdMapLoad();lyFrame();lyChips();if(rd.ly!=='rain')rdPoint();if(rdA.ly.includes('warn'))setTimeout(()=>{if(rdOpen()&&rdA.ly.includes('warn'))lyPeek()},1200);
+  {const [W,H]=rdSize();rd.v=rdHome(rd.p,rdA.k,W,H,...rdPads())}rdDraw();rdHands($('#rdStage'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(rdOpen())rdSoon()});
   $('#rdPlay').onclick=()=>rdPlay(!rd.play);rdPlay(false);$('#rdSl').oninput=e=>{rdPlay(false);rdShow(+e.target.value)};
   const tl=$('#rdTl');let dn=false;tl.onpointerdown=e=>{if(!rd.fr.length)return;dn=true;tl.classList.add('drag');try{tl.setPointerCapture(e.pointerId)}catch(x){}rdPlay(false);rdSeek(e);$('#rdSl').focus({preventScroll:true});e.preventDefault()};tl.onpointermove=e=>{if(dn)rdSeek(e)};tl.onpointerup=tl.onpointercancel=()=>{dn=false;tl.classList.remove('drag')};
-  for(const [q,z] of [['#rdP',1.7],['#rdM',1/1.7]])$(q).onclick=e=>{if(e.currentTarget.getAttribute('aria-disabled')!=='true')rdZoom(z)};$('#rdLoc').onclick=()=>{rd.home=true;const [W,H]=rdSize();rdGo(rdHome(rd.p,Math.max(RD_K,rd.v.k),W,H,...rdPads()))};
+  for(const [q,z] of [['#rdP',1.7],['#rdM',1/1.7]])$(q).onclick=e=>{if(e.currentTarget.getAttribute('aria-disabled')!=='true')rdZoom(z)};$('#rdLoc').onclick=()=>{rd.home=true;const [W,H]=rdSize();rdGo(rdHome(rd.p,Math.max(rdA.k,rd.v.k),W,H,...rdPads()))};
   $('#rdAgain').onclick=()=>{$('#rdErr').hidden=true;$('#rdBox').hidden=false;rdMapLoad();rdGet(true)};
   rdGet(true);clearInterval(rd.poll);const pl=rd.poll=setInterval(()=>{if(!rdOpen()){clearInterval(pl);if(pl===rd.poll)rdFree();return}if(!document.hidden&&rd.ready)rdGet(false);else if(rd.ready)rdNow()},150000);
 }
@@ -304,4 +323,4 @@ function openRadar(){
 if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(document.hidden||!rdOpen()||!rd.fr.length&&!lyNow().still)return;rdNow();if(rd.ready)rdGet(false)});
   addEventListener('resize',()=>{if(!rdOpen()||!rd.v)return;const [W,H]=rdSize();rd.v=rdFit(rd.v,W,H);rdSoon();if(rd.fr.length)rdTxt();rdStay()})}
 function closeRadar(){$('#ovR').classList.remove('show');lockBg();rdFree()}
-if(typeof module!=='undefined'&&module.exports)module.exports={mercY,mercLat,rdFit,rdHome,rdZoomAt,rdMinK,rdX,rdY,rdScale,rdField,rdPaint,rdMerc,rdSpan,rdPos,rdRainIn,rdWetIn,rdPix,rdOutlook,radarHere,RD_BOX,RD_CITY,RD_COL,RD_PAL,RD_K,RD_KMAX};
+if(typeof module!=='undefined'&&module.exports)module.exports={mercY,mercLat,rdFit,rdHome,rdZoomAt,rdMinK,rdX,rdY,rdScale,rdField,rdPaint,rdMerc,rdSpan,rdPos,rdRainIn,rdWetIn,rdPix,rdOutlook,radarHere,rdAreaOf,rdUse,RD_AREA,RD_BOX,RD_CITY,RD_COL,RD_PAL,RD_K,RD_KMAX};

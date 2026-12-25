@@ -8,3 +8,7 @@
 - **Roads and built-up areas** (`major`, `minor` and `urban`): [Natural Earth](https://www.naturalearthdata.com/), public domain. One short hole in route 6 is closed by hand.
 
 The map has no borders on purpose. Town names are written in `src/radar.js`.
+
+## `mow/`: Moscow and its region
+
+Made by `tools/radar_map/area.py` from the same sources: relief from SRTM and GMTED2010 (USGS) through Terrain Tiles, lakes and rivers from GSHHG and the WDBII rivers that come with it (same license, simplified to 0.0012 and 0.0015 degrees), roads and built-up areas from Natural Earth. Town names are written in `src/radar.js`.

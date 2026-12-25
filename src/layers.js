@@ -10,6 +10,7 @@ const LY_COL={
   sea:[[0,'#38bdf8'],[.5,'#5eead4'],[1.25,'#fde047'],[2.5,'#fb923c'],[4,'#e11d74'],[6,'#a21caf']]};
 // Points of the sea: [lat, lon, index of the town in RD_CITY whose name it carries, or -1 for a point that only feeds the colours]
 const LY_SEA=[[33.01,35.05,10],[32.84,34.94,0],[32.45,34.83,15],[32.33,34.8,12],[32.08,34.72,1],[31.82,34.58,13],[31.66,34.5,14],[29.4,34.88,4],[33.27,35.1,22],[33.57,35.3,23],[33.91,35.42,6],[31.5,34.36,20],[31.25,33.8,24],[32.8,34.2,-1],[31.9,33.6,-1],[33.6,34.5,-1],[32.6,33.2,-1]];
+const lyCol=id=>id==='temp'&&rdA.temp||LY_COL[id]; // the scale of this area
 const lyHex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 // The colour of a value on a scale, as [r, g, b]. Beyond the ends the last colour stays.
 function lyRgb(S,v){
@@ -46,9 +47,9 @@ function lyNoLakes(G){const B=RD_BOX.map;for(let y=0;y<G.H;y++){const la=mercLat
 const lyGrids={};let lyPad=null;
 // Paints the field on a canvas in the map's place, on land only or on water only
 function lyWash(g,id,P,val,al,water){
-  if(!rdMap.land)return;let G=lyGrids[id];if(!G){G=lyGrids[id]=lyGrid(P,water?35:28,water?110:70);if(water)lyNoLakes(G)}
+  if(!rdMap.land)return;const key=rdA.id+id;let G=lyGrids[key];if(!G){G=lyGrids[key]=lyGrid(P,...(water?[35,110]:rdA.grid));if(water)lyNoLakes(G)}
   const [W,H]=rdSize(),v=rd.v,B=RD_BOX.map;
-  const c=lyPad||(lyPad=document.createElement('canvas'));c.width=G.W;c.height=G.H;const d=new ImageData(G.W,G.H);lyField(G,val,LY_COL[id],d.data,P.length);c.getContext('2d').putImageData(d,0,0);
+  const c=lyPad||(lyPad=document.createElement('canvas'));c.width=G.W;c.height=G.H;const d=new ImageData(G.W,G.H);lyField(G,val,lyCol(id),d.data,P.length);c.getContext('2d').putImageData(d,0,0);
   const x=rdX(v,B.w,W),y=rdY(v,B.n,H),w=(B.e-B.w)*v.k,h=rdY(v,B.s,H)-y;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.globalAlpha=al;g.drawImage(c,x,y,w,h);g.globalAlpha=1;
   g.globalCompositeOperation=water?'destination-out':'destination-in';g.drawImage(rdMap.land,x,y,w,h);g.globalCompositeOperation='source-over';
 }
@@ -63,7 +64,7 @@ async function lyAsk(id,P,url){
   if(!good(m))try{const r=await(await caches.open('mm-map')).match(at);m=r?await r.json():null}catch(e){m=null}
   if(!good(m))m=null;const age=m?Date.now()-m.at:1/0;if(m&&age>=0&&age<LY_TTL){m.fail=false;return lyMem[id]=m}
   try{
-    const L=await lyGet(url(`latitude=${P.map(p=>(+p[0]).toFixed(2)).join(',')}&longitude=${P.map(p=>(+p[1]).toFixed(2)).join(',')}&timezone=Asia%2FJerusalem&timeformat=unixtime&forecast_days=${LY_DAYS+1}`));
+    const L=await lyGet(url(`latitude=${P.map(p=>(+p[0]).toFixed(2)).join(',')}&longitude=${P.map(p=>(+p[1]).toFixed(2)).join(',')}&timezone=${encodeURIComponent(rdA.tz)}&timeformat=unixtime&forecast_days=${LY_DAYS+1}`));
     if(L.length!==P.length||!L[0].hourly||!Array.isArray(L[0].hourly.time))throw new Error('format');
     m=lyMem[id]={at:Date.now(),key,T:L[0].hourly.time,P:L.map(x=>x.hourly||{})};
     try{const c=await caches.open('mm-map');await c.put(at,new Response(JSON.stringify(m)))}catch(e){}
@@ -73,37 +74,37 @@ async function lyAsk(id,P,url){
 async function lyFetch(kind){
   if(kind==='sea')return lyAsk('sea',LY_SEA,q=>`https://marine-api.open-meteo.com/v1/marine?${q}&hourly=wave_height,wave_direction&cell_selection=sea`);
   const url=q=>`https://api.open-meteo.com/v1/forecast?${q}&hourly=${kind==='wind'?'wind_speed_10m,wind_gusts_10m,wind_direction_10m':'temperature_2m'}&models=${MODELS.map(x=>x.id).join(',')}`;
-  const [a,b]=await Promise.all([lyAsk(kind,RD_CITY,url),lyAsk(kind+'_me',[[q2(rd.p.lat),q2(rd.p.lon)]],url).catch(()=>null)]);
+  const at=kind+(rdA.id==='il'?'':'_'+rdA.id),[a,b]=await Promise.all([lyAsk(at,rdA.city,url),lyAsk(at+'_me',[[q2(rd.p.lat),q2(rd.p.lon)]],url).catch(()=>null)]);
   return {T:a.T,P:[...a.P,b?lyShift(b.P[0],a.T[0],b.T[0],a.T.length):{}],at:Math.min(a.at,b?b.at:1/0),fail:a.fail||!!(b&&b.fail)};
 }
 // The same hours under the same index, also when one answer was read before midnight and the other after it
 function lyShift(h,a,b,n){const d=Math.round((b-a)/3600);if(!d)return h;const o={};for(const k in h)if(Array.isArray(h[k]))o[k]=Array.from({length:n},(_,j)=>h[k][j-d]??null);return o}
 const lyOld=()=>rd.old?t('lyOld',{t:lyDay(lyIso(rd.old))+' '+lyClock(rd.old)}):'';
 const lySer=(h,key,ids)=>ids.map(id=>h[key+'_'+id]).filter(a=>Array.isArray(a));
-// Hours from the current one on. iso = local time in Israel, for the clock, the days and the nights on the bar.
-let lyFmt=null;
-const lyIso=s=>{lyFmt=lyFmt||new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});return lyFmt.format(new Date(s*1000)).replace(' ','T')};
+// Hours from the current one on. iso = local time of the area, for the clock, the days and the nights on the bar.
+const lyFmts={};
+const lyIso=s=>{const lyFmt=lyFmts[rdA.tz]||(lyFmts[rdA.tz]=new Intl.DateTimeFormat('sv-SE',{timeZone:rdA.tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}));return lyFmt.format(new Date(s*1000)).replace(' ','T')};
 function lyHours(T,now,has){let a=0;while(a<T.length-1&&T[a+1]<=now)a++;const L=[];for(let j=a;j<T.length&&L.length<=LY_DAYS*24;j++)if(has(j))L.push({k:'h',t:T[j],j,iso:lyIso(T[j])});return L}
 const lyN=(a,j)=>a.map(s=>s[j]).filter(v=>v!=null);
 
 // ----- The layers -----
 // load(first): fills rd.fr. wash(g): colours of the map. pill(i): what a town shows, {txt, col, ...}. say(): the line for the person's place.
 // scale: the colour scale. Everything is read for the hour rd.fr[rd.i].
-const lyJ=()=>rd.fr[rd.i]?rd.fr[rd.i].j:-1,lyMe=()=>RD_CITY.length;
+const lyJ=()=>rd.fr[rd.i]?rd.fr[rd.i].j:-1,lyMe=()=>rdA.city.length;
 const lyIds=()=>{const a=activeIds();return a.length?a:MODELS.map(m=>m.id)};
 const LY={
   rain:{},
   temp:{kind:'temp',num:true,async load(){const m=await lyFetch('temp'),ids=lyIds();
       return ()=>{lyAge(m);rd.d=m.P.map(h=>lySer(h,'temperature_2m',ids));return lyHours(m.T,lyNowS(),j=>rd.d.some(a=>lyN(a,j).length))}},
     val:i=>{const v=lyN(rd.d[i]||[],lyJ());return v.length?consensus(v).med:null},
-    wash(g){lyWash(g,'temp',RD_CITY,this.val,.4)},
-    pill(i){const v=this.val(i);return v==null?null:{txt:fT(v),col:lyRgb(LY_COL.temp,v)}},
+    wash(g){lyWash(g,'temp',rdA.city,this.val,.4)},
+    pill(i){const v=this.val(i);return v==null?null:{txt:fT(v),col:lyRgb(lyCol('temp'),v)}},
     say(){const v=lyN(rd.d[lyMe()]||[],lyJ());if(!v.length)return '';const c=consensus(v),a=fT(c.inMin),b=fT(c.inMax);return a===b?t('lyT1',{v:fT(c.med)}):t('lyT',{v:fT(c.med),a,b})},
-    note:()=>lyOld(),marks:[-5,5,15,25,35,45],mark:v=>fT(v),cr:'lyCr'},
+    note:()=>lyOld(),get marks(){return rdA.marks||[-5,5,15,25,35,45]},mark:v=>fT(v),cr:'lyCr'},
   wind:{kind:'wind',num:true,async load(){const m=await lyFetch('wind'),ids=lyIds();
       return ()=>{lyAge(m);rd.d=m.P.map(h=>['wind_speed_10m','wind_gusts_10m','wind_direction_10m'].map(k=>ids.map(id=>h[k+'_'+id]||[])));return lyHours(m.T,lyNowS(),j=>rd.d.some(a=>lyN(a[0],j).length))}},
     val:i=>{const v=lyN((rd.d[i]||[[]])[0],lyJ());return v.length?med(v):null},
-    wash(g){lyWash(g,'wind',RD_CITY,this.val,.34)},
+    wash(g){lyWash(g,'wind',rdA.city,this.val,.34)},
     pill(i){const v=this.val(i),j=lyJ();if(v==null)return null;const d=rd.d[i];return {txt:String(Math.round(cW(v))),col:lyRgb(LY_COL.wind,v),line:true,dir:lyDir(d[2].map(a=>a[j]),d[0].map(a=>a[j]))}},
     say(){const i=lyMe(),v=this.val(i);if(v==null)return '';const g=lyN(rd.d[i][1],lyJ());return g.length?t('lyW',{v:fW(v),g:String(Math.round(cW(med(g))))}):t('lyW1',{v:fW(v)})},
     note:()=>lyOld(),marks:[0,20,40,60,80],mark:v=>Math.round(cW(v)),unit:()=>wU(),cr:'lyCr'},
@@ -133,16 +134,18 @@ const LY={
     legend(){const L=this.on();return L.length?`<div class="lyw">${L.map(w=>`<details><summary><i class="w${w.l}"></i><b>${esc(t('wt'+w.y))}</b><span>${esc(lyWhen(w))}</span></summary><p dir="auto">${esc(LANG==='he'?w.he||w.en:w.en||w.he)}</p></details>`).join('')}</div>`:''}},
   // Clouds from the satellite: the infrared picture, so it works at night. Grey is turned into white with see-through where the sky is clear.
   sat:{img:true,last:true,async load(first,live,put){const end=await lySatTime('ir105_hrfi'),T=[];for(let i=0;i<10;i++)T.push(end-i*1200);await lyShots('s','ir105_hrfi',T,700,'image/jpeg',f=>{f.c=lyCloud(f.img);f.img=true},live,put);return ()=>lyHave(T,'s')},
-    say:()=>t('lySat'),note:()=>lyLate(60)||t('lySatNote'),cr:'lyCrE',legend:()=>`<i class="lysat"></i><div class="lym"><span class="a">${esc(t('lySat0'))}</span><span class="z">${esc(t('lySat1'))}</span></div>`},
+    say:()=>t('lySat'),note:()=>lyLate(60)||lyTilt(t('lySatNote')),cr:'lyCrE',legend:()=>`<i class="lysat"></i><div class="lym"><span class="a">${esc(t('lySat0'))}</span><span class="z">${esc(t('lySat1'))}</span></div>`},
   // Lightning from the satellite: every picture holds the flashes of 5 minutes, and a frame shows those of the last half hour, the newest brightest
-  lit:{img:true,last:true,async load(first,live,put){const end=await lySatTime('li_afa'),T=[];for(let i=0;i<18;i++)T.push(end-i*300);await lyShots('z','li_afa',T,413,'image/png',f=>{f.m=lyFlash(f.img);f.img=true},live,null);
+  lit:{img:true,last:true,async load(first,live,put){const end=await lySatTime('li_afa'),T=[];for(let i=0;i<18;i++)T.push(end-i*300);await lyShots('z','li_afa',T,rdA.lit,'image/png',f=>{f.m=lyFlash(f.img);f.img=true},live,null);
       // All the pictures of the last half hour have to be here: a missing one is not "no lightning"
       return ()=>{const L=lyHave(T,'z');if(T.slice(0,6).some(t=>!L.some(f=>f.t===t)))throw new Error('a picture is missing');L.forEach(f=>{if(f.c===undefined)f.c=lyBolts(L.filter(q=>q.t<=f.t&&q.t>f.t-1800),f.t)});return L.filter(f=>f.t>end-3600)}},
     near(){const f=rd.fr[rd.now];return f?Math.min(1e9,...(lyMem.lit||[]).filter(q=>q.t<=f.t&&q.t>f.t-1800).map(q=>q.m.d)):null},
     say(){const d=this.near();return d==null?'':lyLate(40)||(d<10?t('lyLitIn'):d<=lyFar()?t('lyLitAt',{k:lyKm(d)}):t('lyLitNo',{k:lyKm(lyFar())}))},
-    wet(){const d=this.near();return d!=null&&!lyLate(40)&&d<=lyFar()},note:()=>t('lyLitNote'),cr:'lyCrE',
+    wet(){const d=this.near();return d!=null&&!lyLate(40)&&d<=lyFar()},note:()=>lyTilt(t('lyLitNote')),cr:'lyCrE',
     legend:()=>`<i class="lylit"></i><div class="lym"><span class="a">${esc(t('rdNow'))}</span><span class="z">${esc(t('rdAgo',{m:30}))}</span></div>`}
 };
+// Far north the satellite looks from the side (18 degrees above the horizon in Moscow): a cloud 10 km high is drawn about 30 km away from where it is
+const lyTilt=x=>rdA.no?x+' '+t('lyTilt'):x;
 const lyNowS=()=>Date.now()/1000,lyAge=m=>{rd.old=m.fail?m.at/1000:0};
 const LY_AG={hi:['#5eead4','lyGhi'],md:['#fbbf24','lyGmd'],lo:['#f472b6','lyGlo']};
 // Shapes for the three levels, so they are told apart without colour: a circle with a tick, a square with a wave, a diamond with a mark
@@ -179,7 +182,7 @@ const lyClock=s=>fmtH(lyIso(s)),lyWhen=w=>{const f=s=>{const i=lyIso(s);return i
 async function lyPeek(){try{await lyWarnings();const id=lyRegion(rd.p.lat,rd.p.lon),l=Math.max(0,...lyMem.warn.w.filter(w=>w.r.includes(id)&&w.a<=lyNowS()&&(!w.b||w.b>lyNowS())).map(w=>w.l)),b=$('#lyBar [data-ly=warn]');if(!b)return;b.classList.toggle('al',l>0);if(!l)b.removeAttribute('aria-label');else{b.style.setProperty('--al',LY_WCOL[l]);b.setAttribute('aria-label',t('ly_warn')+', '+t('lyW'+l+'n'))}}catch(e){}}
 
 // ----- Pictures from the satellite -----
-// EUMETSAT's open map service (EUMETView), asked by the browser for the whole map, always the same area: nothing about the place of the person is sent.
+// EUMETSAT's open map service (EUMETView), asked by the browser for the whole map of the area, always the same: nothing about the place of the person is sent.
 const LY_EUM='https://view.eumetsat.int/geoserver/';
 async function lySatTime(layer){
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
@@ -196,8 +199,13 @@ async function lyShots(k,layer,T,w,fmt,make,live,put){
 }
 const lyCorner=o=>({o,x0:RD_BOX.map.w,x1:RD_BOX.map.e,y0:mercY(RD_BOX.map.n),y1:mercY(RD_BOX.map.s)});
 // Infrared grey to cloud: warm ground (dark) is see-through, cold high cloud (bright) is white
-function lyCloudPx(d){for(let i=0;i<d.length;i+=4){const v=d[i],q=Math.max(0,Math.min(1,(v-72)/88)),a=q*q*(3-2*q);d[i]=200+55*a;d[i+1]=214+41*a;d[i+2]=234+21*a;d[i+3]=Math.round(a*242)}}
-function lyCloud(I){const w=I.naturalWidth,h=I.naturalHeight,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(I,0,0);const d=g.getImageData(0,0,w,h);lyCloudPx(d.data);g.putImageData(d,0,0);return lyCorner(o)}
+// from: the grey where cloud begins, to: where it is full white
+function lyCloudPx(d,from=72,to=160){for(let i=0;i<d.length;i+=4){const v=d[i],q=Math.max(0,Math.min(1,(v-from)/(to-from))),a=q*q*(3-2*q);d[i]=200+55*a;d[i+1]=214+41*a;d[i+2]=234+21*a;d[i+3]=Math.round(a*242)}}
+// In a Russian winter the ground itself is as cold as a low cloud, and would be painted as one. The grey of the picture is close to 80 - 2.35 for every degree
+// (seas of a known temperature, 24.12.2026), so there cloud begins about 9 degrees under the air of now. In Israel the fixed numbers are right all year.
+function lyCloudAt(T){if(!rdA.no)return [72,160];const a=Math.max(72,Math.min(150,100-2.35*(T==null?0:T)));return [a,Math.max(160,a+65)]}
+function lyAir(){const d=state.data;if(!d||!d.hourly)return null;const h=new Date(Date.now()+(d.utc_offset_seconds||0)*1000).toISOString().slice(0,13),i=(d.hourly.time||[]).findIndex(x=>x.slice(0,13)===h),v=i<0?[]:lyN(lySer(d.hourly,'temperature_2m',MODELS.map(m=>m.id)),i);return v.length?med(v):null}
+function lyCloud(I){const w=I.naturalWidth,h=I.naturalHeight,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(I,0,0);const d=g.getImageData(0,0,w,h);lyCloudPx(d.data,...lyCloudAt(rdA.no?lyAir():null));g.putImageData(d,0,0);return lyCorner(o)}
 // The flashes of one picture: a mask to paint (null when there are none), and how far the nearest one is from the person's place
 function lyFlash(I){
   const w=I.naturalWidth,h=I.naturalHeight,B=RD_BOX.map,yn=mercY(B.n),ys=mercY(B.s),a=rdRead(I,0,0,w,h),m=new ImageData(w,h);let d=1e9,n=0;
@@ -216,9 +224,9 @@ const lyLate=m=>{const f=rd.fr[rd.now];return f&&(lyNowS()-f.t)/60>m?t('rdLate',
 // ----- Towns with a number -----
 // The number sits on the town itself and the name under it. The first that fits wins, so big towns come before small ones.
 function lyTowns(g,W,H,used,hit,px,py){
-  const L=lyNow(),v=rd.v,pts=L.pts?L.pts():RD_CITY.map((q,i)=>[q[0],q[1],q[2],i,i]);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-  for(const p of pts){if(p[2]===2&&v.k<125||p[2]===3&&v.k<235)continue;const X=rdX(v,p[1],W),Y=rdY(v,p[0],H);if(X<-30||X>W+30||Y<-10||Y>H+20||!L.pts&&Math.hypot(X-px,Y-py)<16)continue;
-    const q=L.pill(p[3]);if(!q)continue;const nm=lyName(RD_CITY[p[4]]),z=p[2]===1?12.5:11;g.direction='ltr';g.font='700 13px Heebo,system-ui,sans-serif';const ic=q.dir!==undefined||q.mark?17:0,w=Math.max(28,g.measureText(q.txt).width+13+ic),h=21;
+  const L=lyNow(),v=rd.v,pts=L.pts?L.pts():rdA.city.map((q,i)=>[q[0],q[1],q[2],i,i]);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  for(const p of pts){if(rdHid(p[2],v))continue;const X=rdX(v,p[1],W),Y=rdY(v,p[0],H);if(X<-30||X>W+30||Y<-10||Y>H+20||!L.pts&&Math.hypot(X-px,Y-py)<16)continue;
+    const q=L.pill(p[3]);if(!q)continue;const nm=lyName(rdA.city[p[4]]),z=p[2]===1?12.5:11;g.direction='ltr';g.font='700 13px Heebo,system-ui,sans-serif';const ic=q.dir!==undefined||q.mark?17:0,w=Math.max(28,g.measureText(q.txt).width+13+ic),h=21;
     g.font=`${p[2]===1?600:500} ${z}px Heebo,system-ui,sans-serif`;const nw=g.measureText(nm).width,hw=Math.max(w,nw+4)/2+1,b=[X-hw,Y-h/2-1,X+hw,Y+h/2+z+4];if(hit(b))continue;used.push(b);
     const c=`rgb(${q.col.join()})`;g.beginPath();g.roundRect(X-w/2,Y-h/2,w,h,h/2);g.fillStyle=q.line?'rgba(11,20,36,.92)':c;g.fill();g.lineWidth=q.line?1.6:1;g.strokeStyle=q.line?c:'rgba(8,15,27,.75)';g.stroke();
     const ink=q.line?'#f8fafc':lyInk(q.col);let tx=X;if(ic){lyGlyph(g,X-w/2+12,Y,q,q.line?c:ink);tx=X+ic/2-1}
@@ -257,26 +265,26 @@ const lyDay=iso=>{const d=iso.slice(0,10),a=lyIso(lyNowS()).slice(0,10),b=lyIso(
 // ----- Switching -----
 // The frame closest to a time (0 = the first one)
 const lyNear=(F,t)=>{let i=0;if(t)F.forEach((f,j)=>{if(Math.abs(f.t-t)<Math.abs(F[i].t-t))i=j});return i};
-const LY_SAVE='mm_layer';
+const lySave=()=>'mm_layer'+(rdA.no?'_'+rdA.id:''); // the layer that was open last, for each area
 const lyKeep=['old','fr','all','i','now','ready','fcin','nofc','sp','d'];
 function lyChips(){
-  $('#lyBar').innerHTML=LY_IDS.filter(k=>LY[k]).map(k=>`<button data-ly="${k}" aria-pressed="${k===rd.ly}">${lyIco(k)}<span>${esc(t('ly_'+k))}</span></button>`).join('');
+  $('#lyBar').innerHTML=LY_IDS.filter(k=>rdA.ly.includes(k)).map(k=>`<button data-ly="${k}" aria-pressed="${k===rd.ly}">${lyIco(k)}<span>${esc(t('ly_'+k))}</span></button>`).join('');
   document.querySelectorAll('#lyBar button').forEach(b=>b.onclick=()=>lySet(b.dataset.ly));lyChipIn();
 }
 function lyChipIn(){const b=$('#lyBar [aria-pressed=true]'),p=$('#lyBar');if(!b)return;const a=b.getBoundingClientRect(),c=p.getBoundingClientRect();p.scrollBy({left:a.left+a.width/2-c.left-c.width/2,behavior:rdCalm()?'auto':'smooth'})}
 function lySet(id){
-  if(id===rd.ly||!LY[id])return;rdPlay(false);rd.run++; // whatever is still loading for the old layer stops
+  if(id===rd.ly||!rdA.ly.includes(id))return;rdPlay(false);rd.run++; // whatever is still loading for the old layer stops
   if(rd.fr[0]&&rd.fr[0].k==='h')rd.hr=rd.i===rd.now?0:rd.fr[rd.i].t; // the hour that was chosen stays when moving between temperature, wind and waves
   if(rd.ly==='rain')for(const f of rd.fr)delete f.c; // the painted rain is big: painted again when it is looked at
   rd.st[rd.ly]=Object.fromEntries(lyKeep.map(k=>[k,rd[k]]));const s=rd.st[id]||{fr:[],all:[],i:0,now:0,ready:false,fcin:false,nofc:false,sp:null,d:null};for(const k of lyKeep)rd[k]=s[k];if(!rd.fr.length&&!(LY[id].still&&rd.d))rd.ready=false;
-  rd.ly=id;rd.fade=null;try{localStorage.setItem(LY_SAVE,JSON.stringify(id))}catch(e){};document.querySelectorAll('#lyBar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ly===id));lyChipIn();lyFrame();
+  rd.ly=id;rd.fade=null;try{localStorage.setItem(lySave(),JSON.stringify(id))}catch(e){};document.querySelectorAll('#lyBar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ly===id));lyChipIn();lyFrame();
   if(rd.fr.length){if(rd.fr[0].k==='h')rd.i=lyNear(rd.fr,rd.hr);rdNow()}else rdPoint(),rdNote();rdDraw();rdGet(!rd.fr.length); // with pictures already here it is only a refresh: the rain does not start to play again
 }
 // The parts of the bottom panel that belong to a layer: the bar, the colour scale and the credits
 function lyFrame(){
   const L=lyNow(),bar=!L.still;$('#rdErr').hidden=true;$('#rdBox').hidden=false;$('.rdc').hidden=!bar;const rtl=document.documentElement.dir==='rtl',to=`to ${rtl?'left':'right'}`;
   if(!rd.fr.length){$('#rdTr').innerHTML='';$('#rdClock').innerHTML='&nbsp;';$('#rdAgo').textContent='';$('#rdBub').classList.remove('fc')}
-  let h='';if(L.legend)h=L.legend();else if(L.marks){const S=LY_COL[rd.ly],a=L.marks[0],b=L.marks[L.marks.length-1],p=v=>(v-a)/(b-a)*100;
+  let h='';if(L.legend)h=L.legend();else if(L.marks){const S=lyCol(rd.ly),a=L.marks[0],b=L.marks[L.marks.length-1],p=v=>(v-a)/(b-a)*100;
     h=`<i style="background:linear-gradient(${to},${[...S.filter(q=>q[0]<b).map(q=>`${q[1]} ${p(q[0]).toFixed(1)}%`),`rgb(${lyRgb(S,b).join()}) 100%`].join(',')})"></i><div class="lym">${L.marks.map((v,i)=>`<span style="inset-inline-start:${p(v)}%"${i?i===L.marks.length-1?' class="z"':'':' class="a"'}>${esc(String(L.mark(v)))}${i===L.marks.length-1&&L.unit?' '+esc(L.unit()):''}</span>`).join('')}</div>`}
   else if(rd.ly==='rain')h=`<i style="background:linear-gradient(${to},${RD_PAL.map(q=>`${q[1]} ${q[0]*100}%`).join(',')})"></i><div>${['rdL1','rdL2','rdL3','rdL4'].map(k=>`<span>${esc(t(k))}</span>`).join('')}</div>`;
   $('#rdLeg').innerHTML=h;$('#rdLeg').className='rdl'+(L.legend&&!L.img?' keep':'');$('#rdLeg').hidden=!h;$('#rdCr').textContent=t(L.cr||'rdCredit');$('#rdErr p').textContent=t(rd.ly==='rain'?'rdFail':'lyFail');$('#rdStage').setAttribute('aria-label',t('ly_'+rd.ly));
@@ -304,4 +312,4 @@ const LY_ICO={
   sat:'<path d="M7 18a4 4 0 1 1 .6-7.9A5.2 5.2 0 0 1 17.5 11.5a3.4 3.4 0 0 1-.4 6.5z"/><path d="M12 5.5A4 4 0 0 1 19 7.5a2.8 2.8 0 0 1 1.8 3"/>',
   lit:'<path d="M13.5 3L6 13.5h5L10 21l8-11h-5.2z"/>'};
 const lyIco=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LY_ICO[k]}</svg>`;
-if(typeof module!=='undefined'&&module.exports)module.exports={lyInRing,lyShift,lyCloudPx,LY_COL,LY_SEA,LY_IDS,lyRgb,lyInk,lyDir,lyAgree,lyGrid,lyField};
+if(typeof module!=='undefined'&&module.exports)module.exports={lyCloudAt,lyInRing,lyShift,lyCloudPx,LY_COL,LY_SEA,LY_IDS,lyRgb,lyInk,lyDir,lyAgree,lyGrid,lyField};

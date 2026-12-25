@@ -9,7 +9,7 @@ ok('colours: the ends stay, the middle is between its neighbours', () => {
 });
 ok('text on a colour can always be read (contrast of 4 and up)', () => {
   const lum = c => c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0), cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05) };
-  for (const k of ['temp', 'sea']) { const S = L.LY_COL[k]; for (let v = S[0][0]; v <= S[S.length - 1][0]; v += .25) { const c = L.lyRgb(S, v), i = L.lyInk(c); assert(cr(c, i === '#ffffff' ? [255, 255, 255] : [11, 20, 36]) >= 4, `${k} ${v} ${cr(c, i === '#ffffff' ? [255, 255, 255] : [11, 20, 36]).toFixed(2)}`); } }
+  for (const [k, S] of [['temp', L.LY_COL.temp], ['sea', L.LY_COL.sea], ['temp in Moscow', R.RD_AREA.mow.temp]]) { for (let v = S[0][0]; v <= S[S.length - 1][0]; v += .25) { const c = L.lyRgb(S, v), i = L.lyInk(c); assert(cr(c, i === '#ffffff' ? [255, 255, 255] : [11, 20, 36]) >= 4, `${k} ${v} ${cr(c, i === '#ffffff' ? [255, 255, 255] : [11, 20, 36]).toFixed(2)}`); } }
 });
 ok('wind direction: the mean goes around north, a missing model is left out, opposite winds have none', () => {
   assert(Math.abs((L.lyDir([350, 10], [10, 10]) + 180) % 360 - 180) < .01); assert(Math.abs(L.lyDir([90, null, 90], [5, 5, 20]) - 90) < .01); assert.strictEqual(L.lyDir([0, 180], [10, 10]), null); assert.strictEqual(L.lyDir([null], [3]), null);
@@ -25,10 +25,14 @@ ok('field: a town keeps its own value, a missing town is filled by its neighbour
 ok('two answers from both sides of midnight are read at the same hour', () => { assert.deepStrictEqual(L.lyShift({ a: [1, 2, 3], x: 5 }, 0, 7200, 5), { a: [null, null, 1, 2, 3] }); assert.deepStrictEqual(L.lyShift({ a: [1, 2, 3] }, 3600, 0, 3), { a: [2, 3, null] }); });
 ok('regions: inside and outside a border', () => { const q = [[31, 34], [31, 35], [32, 35], [32, 34]]; assert(L.lyInRing(31.5, 34.5, q)); assert(!L.lyInRing(31.5, 35.5, q)); assert(!L.lyInRing(30.5, 34.5, q)); });
 ok('clouds: warm ground is see-through, cold high cloud is white', () => { const d = new Uint8ClampedArray([40, 40, 40, 255, 170, 170, 170, 255]); L.lyCloudPx(d); assert.strictEqual(d[3], 0); assert(d[7] > 235 && d[4] === 255); });
+ok('clouds in the cold: the ground is not a cloud, and Israel keeps its numbers', () => {
+  global.rdA = R.RD_AREA.il; assert.deepStrictEqual(L.lyCloudAt(-20), [72, 160]); global.rdA = R.RD_AREA.mow; for (const T of [-25, -10, 0, 10, 28]) { const [a, b] = L.lyCloudAt(T), d = new Uint8ClampedArray([80 - 2.35 * T, 0, 0, 255, 200 + (T < -20 ? 10 : 0), 0, 0, 255]); L.lyCloudPx(d, a, b); assert(b > a + 50 && d[3] < 12 && d[7] > 225, T + ': ' + [a, b, d[3], d[7]]); }
+  assert.deepStrictEqual(L.lyCloudAt(null), L.lyCloudAt(0)); global.rdA = R.RD_AREA.il;
+});
 ok('points of the sea carry the name of a town', () => { for (const p of L.LY_SEA) assert(p[2] < 0 || Math.hypot(p[0] - R.RD_CITY[p[2]][0], p[1] - R.RD_CITY[p[2]][1]) < .3, JSON.stringify(p)); });
 ok('every text of the layers is there in the 14 languages, with its variables', () => {
   const s = fs.readFileSync(path.join(__dirname, '../src/i18n_v3.js'), 'utf8'), c = {}; vm.createContext(c); vm.runInContext('const L={length:14},S={};' + s + ';this.S=S', c);
-  const src = fs.readFileSync(path.join(__dirname, '../src/layers.js'), 'utf8'), K = [...L.LY_IDS.map(k => 'ly_' + k), 'lyW1n', 'lyW2n', 'lyW3n', 'lyMap', 'lyMapSub', 'lyBar', ...['2', '5', '6', '7', '8', '9', '10', '11', '33', '53', '54'].map(x => 'wt' + x), ...[...src.matchAll(/t\('(ly[A-Z]\w*)'/g)].map(m => m[1]).filter(k => k !== 'lyW')];
+  const src = fs.readFileSync(path.join(__dirname, '../src/layers.js'), 'utf8'), K = [...L.LY_IDS.map(k => 'ly_' + k), 'lyW1n', 'lyW2n', 'lyW3n', 'lyMap', 'lyMapSub', 'lyMapSub2', 'lyNoHere', 'lyBar', ...['2', '5', '6', '7', '8', '9', '10', '11', '33', '53', '54'].map(x => 'wt' + x), ...[...src.matchAll(/t\('(ly[A-Z]\w*)'/g)].map(m => m[1]).filter(k => k !== 'lyW')];
   for (const k of new Set(K)) { const a = c.S[k]; assert(a && a.length === 14, k); const v = x => (x.match(/\{\w\}/g) || []).sort().join(); for (const x of a) { assert(x && v(x) === v(a[0]), k + ': ' + x); assert(!/[\u2013\u2014]/.test(x), k) } }
 });
 ok('map/land.webp is there and light', () => assert(fs.statSync(path.join(__dirname, '../map/land.webp')).size < 40000));

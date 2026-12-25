@@ -54,8 +54,18 @@ const fc = s => [...s].map((c, i) => ({ m: 8 + i * 10, wet: c === '1' })), say =
 ok(say(false, '000000') === '["rdPtNo",55]' && say(false, '001110') === '["rdPtIn",30]' && say(true, '111111') === '["rdPtNow"]' && say(true, '110000') === '["rdPtStop",30]', 'no rain, rain in 30 minutes, raining, stops in 30 minutes');
 ok(say(true, '100110') === '["rdPtStop",60]' && say(false, '1000') === '["rdPtIn",10]', 'a break in the rain is not the end of it; rain in the next frame');
 ok(say(false, '0') === 'null' && say(false, '00') === '["rdPtNo",15]' && say(false, '0000') === '["rdPtNo",35]' && say(true, '00') === '["rdPtNow"]' && say(null, '000000') === 'null', 'a short forecast says only as far as it goes, and no measurement says nothing');
-ok(R.radarHere({ lat: 32.47, lon: 34.97 }) && !R.radarHere({ lat: 48.85, lon: 2.35 }) && !R.radarHere(null), 'shown in Israel only');
+ok(R.radarHere({ lat: 32.47, lon: 34.97 }) && !R.radarHere({ lat: 48.85, lon: 2.35 }) && !R.radarHere(null), 'shown in Israel, not in Paris');
 const fs = require('fs'), J = JSON.parse(fs.readFileSync(__dirname + '/../map/lines.json', 'utf8')), big = fs.statSync(__dirname + '/../map/base.webp').size;
 ok(['coast', 'lakes', 'major', 'minor', 'urban'].every(k => J[k].length > 3 && J[k].every(r => r.length % 2 === 0 && r.length >= 4)) && big > 5e4 && big < 2e5, 'map files: complete and light (' + Math.round(big / 1000) + ' KB of relief)');
 ok(R.RD_CITY.every(c => c.length === 7 && c[0] > M.s && c[0] < M.n && c[1] > M.w && c[1] < M.e && [1, 2, 3].includes(c[2]) && c.slice(3).every(n => n)) && new Set(R.RD_CITY.map(c => c[4])).size === R.RD_CITY.length, R.RD_CITY.length + ' towns, each with its names');
+{ // Every area: its own map files, towns inside the picture, and room around the places it opens for. One place is never in two areas.
+  const A = Object.values(R.RD_AREA), id = (la, lo) => (R.rdAreaOf({ lat: la, lon: lo }) || {}).id;
+  ok(id(55.75, 37.62) === 'mow' && id(32.47, 34.97) === 'il' && id(59.94, 30.31) === undefined && R.rdAreaOf(null) === null, 'areas: Moscow, Israel, and none for Saint Petersburg');
+  for (const a of A) { const b = a.box, d = __dirname + '/../' + a.dir, L = JSON.parse(fs.readFileSync(d + 'lines.json', 'utf8')), z = f => fs.statSync(d + f).size, t = a.city;
+    ok(t.every(c => c.length === 7 && c[0] > b.s && c[0] < b.n && c[1] > b.w && c[1] < b.e && [1, 2, 3].includes(c[2]) && c.slice(3).every(n => n)) && [4, 6].every(k => new Set(t.map(c => c[k])).size === t.length), a.id + ': ' + t.length + ' towns with their names, inside the map');
+    ok(L.major.length > 3 && L.urban.length > 3 && L.lakes.length > 1 && z('base.webp') > 4e4 && z('base.webp') < 2e5 && z('land.webp') < 4e4 && z('lines.json') < 15e4, a.id + ': map files, complete and light');
+    ok(a.here[0] > b.s && a.here[1] < b.n && a.here[2] > b.w && a.here[3] < b.e && a.ly.length > 3 && a.k < a.kmax, a.id + ': the places it opens for are inside the picture');
+    ok(t.every(c => c[2] > 2 || t.every(q => q === c || Math.hypot((q[0] - c[0]) * 111, (q[1] - c[1]) * 111 * Math.cos(c[0] * Math.PI / 180)) > 5)), a.id + ': no town twice') }
+  const M0 = R.RD_BOX.map; R.rdUse(R.RD_AREA.mow); const v = R.rdHome({ lat: 55.755, lon: 37.617 }, 127, 393, 850, 110, 190); ok(v.k === 127 && near(R.rdX(v, 37.617, 393), 196.5, .5) && near(R.rdY(v, 55.755, 850), 385, 1), 'Moscow opens in the middle of the open part of the map');
+  R.rdUse(R.RD_AREA.il); ok(R.RD_BOX.map === M0 && R.RD_BOX.s === M0, 'and Israel is as it was') }
 console.log(failed ? 'SOME FAILED' : 'all radar tests passed'); process.exit(failed ? 1 : 0);

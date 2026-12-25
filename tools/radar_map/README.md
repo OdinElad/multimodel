@@ -12,3 +12,7 @@ In one work folder:
 6. Copy `base_2048.webp` to `map/base.webp` and `vec.json` to `map/lines.json`
 
 The area is written at the top of each script and in `RD_BOX.map` in `src/radar.js`: they must be the same.
+
+## Another area (Moscow, 2.10.0)
+
+`python3 area.py mow <work folder>` does all of it at once, with the same `gs/` and Natural Earth files; it downloads the heights by itself and writes `map/mow/`. A new area needs a line in `AREAS` there and one in `RD_AREA` in `src/radar.js` (the box must be the same), with its towns, its clock and the layers whose sources cover it.

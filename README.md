@@ -11,6 +11,7 @@ A free, open-source weather app that compares forecasts from five numerical weat
 - Everyday answers: laundry, running, watering the garden, what to wear, driving conditions and more, each one can be shown or hidden
 - Rain radar for Israel: the last hour as measured and the next hour as forecast (Israel Meteorological Service), on a full-screen map with relief, roads and towns, with one line that says about when rain starts or stops at your place
 - More layers on the same map: temperature, wind and agreement between the models beside each town for the next five days, waves along the coast, official warnings by region, satellite clouds and lightning
+- The map also opens for places in the Moscow region, with the layers whose sources cover it: temperature, wind, agreement, satellite clouds and lightning. It says in words what is not there (rain radar, official warnings and waves)
 - Sea conditions (off by default, only near the sea): wave height and water temperature
 - Notifications: unusual weather, rain starting or stopping, and a daily summary of the topics you choose, with quiet hours
 - Which model was most accurate near you in the last week, checked against a real station
