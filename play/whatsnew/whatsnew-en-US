@@ -1,5 +1,5 @@
 What's new in Tahazit 2.10.0:
 • Rain radar for Israel on a weather map, and a map for the Moscow region (without radar)
 • Alerts you choose: rain starting and stopping, laundry, dust and more
-• The bars at the top and bottom of the screen use the app's color
+• The black bar behind the navigation buttons now has the app's color
 • Fixed: after a reinstall or on a new phone, the request to allow notifications and location might not appear

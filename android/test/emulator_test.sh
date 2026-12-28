@@ -162,8 +162,4 @@ KEEP=1 run_case "detect, second tap" "am start -a android.intent.action.VIEW -d 
 
 echo
 [ $FAIL -eq 0 ] && echo "ALL PASS" || echo "SOME FAILED"
-
-
-# TEMP
-for f in $SHOTS/*.png; do echo "SHOT $(basename $f) $(python3 -c "import base64,sys;print(base64.b64encode(open(sys.argv[1],\"rb\").read()).decode())" $f)"; done
 exit $FAIL
