@@ -49,6 +49,8 @@ jobs:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
+          # A phone with navigation buttons on the screen (the default emulator has none)
+          profile: pixel_5
           disable-animations: true
           script: OLD_APK=/tmp/old/android/app/build/outputs/apk/debug/app-debug.apk SHOTS=/tmp/shots bash android/test/emulator_test.sh
       - name: Keep the pictures of the screen
