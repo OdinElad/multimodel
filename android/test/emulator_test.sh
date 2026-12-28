@@ -8,7 +8,42 @@ FAIL=0
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 echo "API $API"
 
+# --- Update over the release that testers have now (OLD_APK, built from its commit in the workflow) ---
+SHOTS=${SHOTS:-/tmp/shots}; mkdir -p "$SHOTS"
+# Chrome without its first-run screens, and trusting the debug signature, so the app opens as it does from Google Play
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+echo '_ --disable-fre --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url="https://odinelad.github.io"' > /tmp/chrome-flags
+adb push /tmp/chrome-flags /data/local/tmp/chrome-command-line >/dev/null
+adb shell am set-debug-app --persistent com.android.chrome 2>/dev/null
+adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton 2>/dev/null
+shot() { # NAME: opens the app from its icon and keeps a picture of the screen
+  adb shell am force-stop com.android.chrome; adb shell am force-stop $PKG
+  adb shell am start -n $PKG/.EntryActivity >/dev/null; sleep 40
+  adb exec-out screencap -p > "$SHOTS/$1-api$API.png"
+  echo "  $1: on top: $(adb shell dumpsys activity activities | grep -E 'ResumedActivity' | head -1 | tr -d '\r')"
+}
+ver() { adb shell dumpsys package $PKG | grep -oE 'versionCode=[0-9]+|versionName=[0-9.]+' | tr '\n' ' '; }
+if [ -n "${OLD_APK:-}" ]; then
+  echo "== update from the previous release"
+  adb install -r -g "$OLD_APK" || { echo "old install failed"; exit 1; }
+  echo "  before: $(ver)"
+  adb shell cmd uimode night no >/dev/null; shot old-light
+  adb shell cmd uimode night yes >/dev/null; shot old-dark
+  adb shell run-as $PKG ls shared_prefs | tr '\n' ' '; echo
+fi
 adb install -r -g "$APK" || { echo "install failed"; exit 1; }
+if [ -n "${OLD_APK:-}" ]; then
+  echo "  after: $(ver)"
+  [ "$(ver)" != "" ] && adb shell dumpsys package $PKG | grep -q "versionCode=${NEW_CODE:-15} " && echo "  PASS updated in place" || { echo "  FAIL not updated"; FAIL=1; }
+  shot new-dark
+  adb shell cmd uimode night no >/dev/null; shot new-light
+fi
+
+# --- Nothing of the app is kept in Android's backup (2.1.8) ---
+echo "== backup"
+adb shell bmgr enable true >/dev/null 2>&1
+B=$(adb shell bmgr backupnow $PKG 2>&1 | tr -d '\r'); echo "$B" | sed 's/^/  /'
+if adb shell dumpsys package $PKG | grep -E 'pkgFlags|^ *flags=' | grep -q ALLOW_BACKUP; then echo "  FAIL backup allowed"; FAIL=1; else echo "  PASS backup off"; fi
 
 loc_on() {
   adb shell cmd location set-location-enabled true 2>/dev/null

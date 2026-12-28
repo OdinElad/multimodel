@@ -27,11 +27,11 @@ def twaManifest = [
     name: 'Tahazit: Weather Forecast', // The application name.
     launcherName: 'Tahazit', // The name shown on the Android Launcher.
     themeColor: '#070B16', // The color used for the status bar.
-    themeColorDark: '#000000', // The color used for the dark status bar.
-    navigationColor: '#000000', // The color used for the navigation bar.
-    navigationColorDark: '#000000', // The color used for the dark navbar.
-    navigationDividerColor: '#000000', // The navbar divider color.
-    navigationDividerColorDark: '#000000', // The dark navbar divider color.
+    themeColorDark: '#070B16', // The color used for the dark status bar.
+    navigationColor: '#070B16', // The color used for the navigation bar.
+    navigationColorDark: '#070B16', // The color used for the dark navbar.
+    navigationDividerColor: '#070B16', // The navbar divider color.
+    navigationDividerColorDark: '#070B16', // The dark navbar divider color.
     backgroundColor: '#070B16', // The color used for the splash screen background.
     enableNotifications: true, // Set to true to enable notification delegation.
     // Every shortcut must include the following fields:
@@ -57,8 +57,8 @@ android {
         applicationId "io.github.odinelad.multimodel"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 14
-        versionName "2.1.7"
+        versionCode 15
+        versionName "2.1.8"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
@@ -76,7 +76,7 @@ android {
             // The URL the Web Manifest for the Progressive Web App that the TWA points to. This
             // is used by Chrome OS and Meta Quest to open the Web version of the PWA instead of
             // the TWA, as it will probably give a better user experience for non-mobile devices.
-            resValue "string", "webManifestUrl", 'http://localhost:8799/multimodel/manifest.json'
+            resValue "string", "webManifestUrl", 'https://odinelad.github.io/multimodel/manifest.json'
         
 
         
