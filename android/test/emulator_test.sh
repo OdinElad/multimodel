@@ -83,8 +83,11 @@ tap_text() {
 # run_case NAME START_CMD EXPECT_REGEX [ACTION_WHILE_WAITING]
 run_case() {
   local name=$1 start=$2 expect=$3 action=${4:-}
-  adb shell am force-stop $PKG
-  adb shell input keyevent KEYCODE_HOME
+  if [ -z "${KEEP:-}" ]; then # KEEP=1: the app stays open, as when "detect" is tapped again on the page
+    adb shell am force-stop com.android.chrome # the page's own window belongs to Chrome and outlives the app
+    adb shell am force-stop $PKG
+    adb shell input keyevent KEYCODE_HOME
+  fi
   sleep 1
   adb logcat -c
   # A marker per case: only lines after it count (logcat -c is not always done in time on older Android)
@@ -144,6 +147,18 @@ adb shell pm clear-permission-flags $PKG android.permission.ACCESS_FINE_LOCATION
 adb shell pm clear-permission-flags $PKG android.permission.ACCESS_COARSE_LOCATION user-set user-fixed 2>/dev/null
 adb shell run-as $PKG rm -f shared_prefs/tahazit.xml 2>/dev/null
 run_case "button no permission -> refused" "am start -a android.intent.action.VIEW -d tahazit://location" "#locerr=denied&via=btn" "tap_text \"Don.t allow|Deny|DENY\""
+
+# 8. As on a phone: open from the icon, then tap "detect" twice without closing the app
+adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION
+adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
+loc_on; fix
+run_case "open, then detect" "am start -n $PKG/.EntryActivity" "&via=open"
+sleep 15; fix
+tasks() { adb shell dumpsys activity activities | grep -E "Task\{|\* Task|Hist|realActivity|intent=\{" | grep -iE "tahazit|multimodel|chrome" | head -8 | cut -c1-200 | sed 's/^/    /'; }
+tasks
+KEEP=1 run_case "detect, first tap" "am start -a android.intent.action.VIEW -d tahazit://location" "#loc=32\.33,34\.86&via=btn" "$ACCEPT"
+sleep 15; fix; tasks
+KEEP=1 run_case "detect, second tap" "am start -a android.intent.action.VIEW -d tahazit://location" "#loc=32\.33,34\.86&via=btn" "$ACCEPT"
 
 echo
 [ $FAIL -eq 0 ] && echo "ALL PASS" || echo "SOME FAILED"
