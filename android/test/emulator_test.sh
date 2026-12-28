@@ -4,6 +4,8 @@
 set -u
 PKG=io.github.odinelad.multimodel
 APK=android/app/build/outputs/apk/debug/app-debug.apk
+# 2.10.0 -> 2100000, the same rule as in android/app/build.gradle (the last two digits are androidRev)
+NEW_CODE=$(python3 -c "import json;a,b,c=map(int,json.load(open('version.json'))['v'].split('.'));print((a*10000+b*100+c))")
 FAIL=0
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 echo "API $API"
@@ -20,6 +22,15 @@ shot() { # NAME: opens the app from its icon and keeps a picture of the screen
   adb shell am force-stop com.android.chrome; adb shell am force-stop $PKG
   adb shell am start -n $PKG/.EntryActivity >/dev/null; sleep 40
   adb exec-out screencap -p > "$SHOTS/$1-api$API.png"
+  # Color of the system bars: the pixel at the left edge, near the bottom and at the top
+  adb exec-out screencap > /tmp/raw; BARS=$(python3 - <<'PY'
+import struct
+d=open('/tmp/raw','rb').read(); w,h=struct.unpack('<II',d[:8]); o=len(d)-w*h*4
+px=lambda x,y:'#%02X%02X%02X'%tuple(d[o+(y*w+x)*4:][:3])
+print('top',px(3,3),'bottom',px(3,h-4))
+PY
+)
+  echo "  $1: bars: $BARS"
   echo "  $1: on top: $(adb shell dumpsys activity activities | grep -E 'ResumedActivity' | head -1 | tr -d '\r')"
 }
 ver() { adb shell dumpsys package $PKG | grep -oE 'versionCode=[0-9]+|versionName=[0-9.]+' | tr '\n' ' '; }
@@ -34,8 +45,9 @@ fi
 adb install -r -g "$APK" || { echo "install failed"; exit 1; }
 if [ -n "${OLD_APK:-}" ]; then
   echo "  after: $(ver)"
-  [ "$(ver)" != "" ] && adb shell dumpsys package $PKG | grep -q "versionCode=${NEW_CODE:-15} " && echo "  PASS updated in place" || { echo "  FAIL not updated"; FAIL=1; }
+  [ "$(ver)" != "" ] && adb shell dumpsys package $PKG | grep -qE "versionCode=${NEW_CODE}[0-9]{2} " && echo "  PASS updated in place" || { echo "  FAIL not updated"; FAIL=1; }
   shot new-dark
+  if [ "$API" -ge 30 ]; then [ "$BARS" = "top #070B16 bottom #070B16" ] && echo "  PASS bars in the app's color" || { echo "  FAIL bars: $BARS"; FAIL=1; }; fi
   adb shell cmd uimode night no >/dev/null; shot new-light
 fi
 
@@ -135,4 +147,8 @@ run_case "button no permission -> refused" "am start -a android.intent.action.VI
 
 echo
 [ $FAIL -eq 0 ] && echo "ALL PASS" || echo "SOME FAILED"
+
+
+# TEMP
+for f in $SHOTS/*.png; do echo "SHOT $(basename $f) $(python3 -c "import base64,sys;print(base64.b64encode(open(sys.argv[1],\"rb\").read()).decode())" $f)"; done
 exit $FAIL

@@ -72,7 +72,14 @@
 
 ## 7. אחרי ההעלאה הראשונה
 - Setup > App signing: להעתיק את SHA-256 של App signing key ולשלוח ל-Claude כדי להוסיף ל-assetlinks.json. בלי זה תופיע שורת כתובת באפליקציה שמותקנת מפליי
-- בכל העלאה חדשה: להעלות versionCode
+
+### קובץ לחנות עם כל גרסה חדשה (מ-28.12.2026)
+- מספר הגרסה של הקובץ נלקח מ-version.json, אותו מספר כמו התוכן: 2.10.0 הופך ל-versionCode 2100000. לא מעלים ידנית
+- כל מיזוג ל-main שמשנה את version.json או את android/ בונה לבד קובץ חתום (Actions > Build Android app, artifact בשם multimodel-android, נשמר 90 יום). שום דבר לא עולה לחנות לבד
+- כשמשתנה רק android/ והתוכן נשאר באותה גרסה: להעלות את androidRev באחד ב-android/app/build.gradle, ולהחזיר ל-0 בגרסת התוכן הבאה
+- לפני כל גרסה: לעדכן את play/whatsnew/ (עברית, אנגלית, רוסית, עד 500 תווים)
+- העלאה לבודקים: רק אחרי אישור של אלעד לאותה גרסה. Run workflow על main עם track=alpha
+- אחרי שהגרסה זמינה בחנות: לעדכן את APK_LATEST ב-src/v2.js ל-versionCode שלה
 
 ## 8. הגשה לפרסום (אחרי 14 ימים עם 12 בודקים לפחות)
 Dashboard > Apply for production. גוגל שואלת על הבדיקה. כדאי לענות בפירוט:

@@ -1,13 +1,22 @@
 name: Build Android app
 
+# Every new version on main (version.json) or change in android/ builds a signed file for Google Play with the
+# same version number. It is never uploaded by itself: uploading is only by hand, with track "alpha", after
+# Elad said yes to that version.
 on:
+  push:
+    branches: [main]
+    paths: ['version.json', 'android/**', '.github/workflows/android.yml']
   workflow_dispatch:
     inputs:
       track:
-        description: 'Google Play track to upload to (alpha = closed testing; none = build only)'
-        default: alpha
-  push:
-    tags: ['v*']
+        description: 'none = build only; alpha = also upload to the closed test on Google Play'
+        type: choice
+        options: [none, alpha]
+        default: none
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -35,6 +44,20 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon bundleRelease assembleRelease || (echo 'Retrying once in 60s (Maven rate limit)'; sleep 60; ./gradlew --no-daemon bundleRelease assembleRelease)
+      - name: Check the file
+        run: |
+          want=$(cd android && ./gradlew --no-daemon -q printVersion | tail -1)
+          apk=$(ls android/app/build/outputs/apk/release/*.apk)
+          aab=$(ls android/app/build/outputs/bundle/release/*.aab)
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          got=$("$bt/aapt2" dump badging "$apk" | sed -nE "s/^package:.* versionCode='([0-9]+)' versionName='([^']+)'.*/\2 \1/p")
+          echo "version: wanted $want, in the file $got"
+          [ "$want" = "$got" ]
+          "$bt/apksigner" verify "$apk"
+          jarsigner -verify "$aab" | grep -q 'jar verified'
+          python3 -c 'import glob; bad=[f for f in glob.glob("play/whatsnew/whatsnew-*") if len(open(f,encoding="utf-8").read())>500]; assert not bad, bad'
+          { echo "### Android $got"; echo "Signed file: artifact multimodel-android. SHA-256 of the bundle: $(sha256sum "$aab" | cut -d' ' -f1)"; } >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$aab"; ls -l "$aab"
       - name: Upload key fingerprint
         env:
           PW: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -47,14 +70,15 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
       - name: Upload to Google Play
         # Needs the PLAY_SERVICE_ACCOUNT_JSON secret (service account github-upload@tahazit-play, testing tracks only)
-        if: ${{ env.PLAY_JSON != '' && (github.event.inputs.track || 'alpha') != 'none' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.track == 'alpha' && github.ref == 'refs/heads/main' && env.PLAY_JSON != '' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: io.github.odinelad.multimodel
           releaseFiles: android/app/build/outputs/bundle/release/*.aab
-          track: ${{ github.event.inputs.track || 'alpha' }}
+          track: alpha
           status: completed
+          whatsNewDirectory: play/whatsnew
       - name: Remove key
         if: always()
         run: rm -f android/app/upload.jks
