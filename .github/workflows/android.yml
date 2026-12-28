@@ -1,7 +1,7 @@
 name: Build Android app
 
 # Every new version on main (version.json) or change in android/ builds a signed file for Google Play with the
-# same version number. It is never uploaded by itself: uploading is only by hand, with track "alpha", after
+# same version number. It is never uploaded by itself: uploading is only by hand (Run workflow), with track "alpha", after
 # Elad said yes to that version.
 on:
   push:
@@ -70,7 +70,7 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
       - name: Upload to Google Play
         # Needs the PLAY_SERVICE_ACCOUNT_JSON secret (service account github-upload@tahazit-play, testing tracks only)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.track == 'alpha' && github.ref == 'refs/heads/main' && env.PLAY_JSON != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.track == 'alpha' && env.PLAY_JSON != '' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}

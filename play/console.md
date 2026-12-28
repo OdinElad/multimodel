@@ -78,7 +78,7 @@
 - כל מיזוג ל-main שמשנה את version.json או את android/ בונה לבד קובץ חתום (Actions > Build Android app, artifact בשם multimodel-android, נשמר 90 יום). שום דבר לא עולה לחנות לבד
 - כשמשתנה רק android/ והתוכן נשאר באותה גרסה: להעלות את androidRev באחד ב-android/app/build.gradle, ולהחזיר ל-0 בגרסת התוכן הבאה
 - לפני כל גרסה: לעדכן את play/whatsnew/ (עברית, אנגלית, רוסית, עד 500 תווים)
-- העלאה לבודקים: רק אחרי אישור של אלעד לאותה גרסה. Run workflow על main עם track=alpha
+- העלאה לבודקים: רק אחרי אישור של אלעד לאותה גרסה. Run workflow עם track=alpha
 - אחרי שהגרסה זמינה בחנות: לעדכן את APK_LATEST ב-src/v2.js ל-versionCode שלה
 
 ## 8. הגשה לפרסום (אחרי 14 ימים עם 12 בודקים לפחות)
