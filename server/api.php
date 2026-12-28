@@ -296,6 +296,21 @@ function obs_history(array $cands): void {
     if (defined('MM_COLLECT')) $db->prepare('DELETE FROM obs WHERE t < ?')->execute([time() - 120 * 86400]);
   } catch (Throwable $e) { log_issue('HIST', $e->getMessage()); }
 }
+// Two more areas for one week (hills and south), to check the median of the stations against the current correction there too.
+// The same request the app makes for these places, once an hour, with the same caches. Ends by itself.
+const EXTRA_AREAS = ['Jerusalem' => [31.78, 35.20], 'Beer Sheva' => [31.25, 34.79]];
+const EXTRA_UNTIL = '2027-01-05T00:00:00Z';
+function collect_extra(string $tok, int $now): array {
+  $out = [];
+  if ($tok === '' || $now >= strtotime(EXTRA_UNTIL)) return $out;
+  foreach (EXTRA_AREAS as $name => [$la, $lo]) {
+    $c = ims_candidates($la, $lo, $tok);
+    if (!$c) continue;
+    obs_history(add_model_temps($c));
+    $out[] = $name . ' ' . count($c);
+  }
+  return $out;
+}
 // The accuracy card needs a week of readings that this server kept itself, so it used to exist only around Pardes Hanna.
 // Now a station the app asks about is collected hourly too, from the moment it is asked and as long as someone near it opens the app.
 // The list holds station numbers only (never who asked or from where), at most MM_WATCH_MAX of them, each for 14 days after the last ask.
@@ -611,6 +626,7 @@ $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT);
 $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
 if (!is_float($lat) || !is_float($lon) || abs($lat) > 90 || abs($lon) > 180) out(['ok' => false, 'error' => 'bad_coords'], 400);
 $lat = round($lat, 2); $lon = round($lon, 2);
+if (defined('MM_COLLECT')) { try { $xn = collect_extra($IMS_TOKEN, time()); if ($xn) echo 'extra areas: ', implode(', ', $xn), "\n"; } catch (Throwable $e) { log_issue('HIST', $e->getMessage()); } }
 if (defined('MM_COLLECT')) { cache_clean(); try { $wn = collect_watched($IMS_TOKEN); if ($wn) echo "watched stations: $wn\n"; } catch (Throwable $e) { log_issue('HIST', $e->getMessage()); } }
 $key = 'obs3_' . str_replace(['.', '-'], ['p', 'm'], $lat . '_' . $lon);
 $hit = cache_get($key, 600);

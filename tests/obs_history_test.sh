@@ -49,4 +49,11 @@ rm -f "$ROOT"/multimodel-cache/*; mkdir -p "$ROOT/ims"; C=$(MM_TEST_IMS_DIR="$RO
 [ "$(date +%M)" -lt 30 ] && W1=1 || W1=0
 check "cron collects in the first half hour only" "$(echo "$C" | grep -c '^collect: ok')" $W1
 check "no php warnings" "$(echo "$C$R" | grep -ci 'warning\|fatal')" 0
+# the two extra areas: collected until their end date, then never again
+sed -i 's/\[3, 31.0, 35.0\]/[3, 31.70, 35.20]/' "$ROOT/stub.php"
+sed -i "s/^const EXTRA_UNTIL.*/const EXTRA_UNTIL = '2099-01-01T00:00:00Z';/" api.php; rm -f "$ROOT"/multimodel-cache/*
+check "extra area collected" "$($P api.php collect | tr '\n' ' ')" "extra areas: Jerusalem 1 collect: ok, 2 stations "
+check "extra area saved" "$(q 'SELECT count(*) FROM obs WHERE id=3')" 1
+sed -i "s/^const EXTRA_UNTIL.*/const EXTRA_UNTIL = '2020-01-01T00:00:00Z';/" api.php; rm -f "$ROOT"/multimodel-cache/*; : > "$CALLS"
+check "extra area ends by itself" "$($P api.php collect | tr '\n' ' ')$(grep -c 'stations/3/' "$CALLS")" "collect: ok, 2 stations 0"
 exit $fail
