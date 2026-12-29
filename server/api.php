@@ -478,25 +478,34 @@ if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === 'verify') {
 // The site has no CORS, so the list and the images go through here: IMS gets one list request in 2 minutes and one request per image,
 // however many people look. Nothing about the user is sent or kept.
 const RADAR_BASE = 'https://ims.gov.il';
-const RADAR_KINDS = [ // product name => kind, how many frames are kept, folder, file name
-  'IMSRadar' => ['m', 13, '/sites/default/files/ims_data/map_images/IMSRadar4GIS/', '/^IMSRadar4GIS_\d{10,14}_\d{1,2}\.png$/'],
-  'forecast' => ['f', 6, '/sites/default/files/ims_data/map_images/model_maps/inca/', '/^INCA_RAIN-HYBRID_\d{10,14}_\d{10,14}\.png$/']];
+const RADAR_KINDS = [ // kind => how many frames are kept, folder, file name, the area of the picture as the app draws it (north, east, south, west: RD_BOX in src/radar.js)
+  'm' => [13, '/sites/default/files/ims_data/map_images/IMSRadar4GIS/', '/^IMSRadar4GIS_\d{10,14}_\d{1,2}\.png$/', [34.627, 37.653, 29.387, 31.976]],
+  'f' => [6, '/sites/default/files/ims_data/map_images/model_maps/inca/', '/^INCA_RAIN-HYBRID_\d{10,14}_\d{10,14}\.png$/', [33.99, 36.5, 28.78, 33.46]]];
+/** The names of the lists in the answer are the source's own and can change (at the end of December 2026 'IMSRadar' became 'radarForecast'),
+ *  so what an image is, is decided by its folder and file name. A picture marked as a forecast is never taken as a measurement,
+ *  and a picture of another area is left out, because the rain would be drawn in the wrong place. */
 function radar_parse(array $j): array {
-  $tz = new DateTimeZone('Asia/Jerusalem'); $out = [];
-  foreach (RADAR_KINDS as $prod => [$kind, $keep, $dir, $re]) {
+  $tz = new DateTimeZone('Asia/Jerusalem'); $out = []; $moved = 0;
+  $all = []; foreach ((array)($j['data']['products'] ?? []) as $list) foreach ((array)$list as $x) if (is_array($x) && is_string($x['file'] ?? null)) $all[] = $x;
+  foreach (RADAR_KINDS as $kind => [$keep, $dir, $re, $box]) {
     $fr = [];
-    foreach ((array)($j['data']['products'][$prod] ?? []) as $x) {
-      $p = (string)($x['file'] ?? ''); $f = basename($p);
-      if ($p !== $dir . $f || !preg_match($re, $f)) continue;
-      $d = DateTime::createFromFormat('Y-m-d H:i:s', (string)($x['time'] ?? ''), $tz);
+    foreach ($all as $x) {
+      $f = basename($x['file']);
+      if ($x['file'] !== $dir . $f || !preg_match($re, $f) || ($kind === 'm' && !empty($x['forecast']))) continue;
+      $bo = $x['bounds'] ?? null; $n = is_array($bo) ? [$bo[0][0] ?? null, $bo[0][1] ?? null, $bo[1][0] ?? null, $bo[1][1] ?? null] : null;
+      if ($n) foreach ($n as $i => $v) if (!is_numeric($v) || abs((float)$v - $box[$i]) > .01) { $moved++; continue 2; }
+      $d = DateTime::createFromFormat('Y-m-d H:i:s', is_string($x['time'] ?? null) ? $x['time'] : '', $tz);
       if ($d) $fr[$d->getTimestamp()] = ['t' => $d->getTimestamp(), 'k' => $kind, 'f' => $f];
     }
     ksort($fr); $fr = array_values($fr);
     if ($kind === 'f') { $last = $out ? end($out)['t'] : 0; $fr = array_values(array_filter($fr, fn($x) => $x['t'] > $last)); } // the forecast starts where the measurements end
     $out = array_merge($out, $kind === 'm' ? array_slice($fr, -$keep) : array_slice($fr, 0, $keep));
   }
+  if ($moved) log_issue('RADAR', "$moved images left out: they cover another area than the app draws");
   return $out;
 }
+/** For the log: the names of the lists in an answer that could not be used. */
+function radar_names(array $j): string { return substr((string)preg_replace('/[^\w,]/', '', implode(',', array_keys((array)($j['data']['products'] ?? [])))), 0, 100); }
 /** The current list, from the cache or from IMS. After a failure the last list is used for up to 20 minutes, then the radar is "not available". */
 function radar_list(): ?array {
   $c = cache_get('radar_list', 120); if ($c !== null) return (array)$c['v'];
@@ -505,9 +514,9 @@ function radar_list(): ?array {
   $old = cache_get('radar_list', 1200);
   if (cache_get('radar_fail', 60) === null) {
     [$code, $body, $err] = http_get(RADAR_BASE . '/he/radar_satellite_frames/radar', ['Accept: application/json'], 10);
-    $l = $code === 200 ? radar_parse((array)json_decode($body, true)) : [];
+    $j = $code === 200 ? (array)json_decode($body, true) : []; $l = radar_parse($j);
     if (array_filter($l, fn($x) => $x['k'] === 'm')) { cache_put('radar_list', $l); return $l; }
-    log_issue('RADAR', "list failed: HTTP $code $err"); cache_put('radar_fail', 1);
+    log_issue('RADAR', "list failed: HTTP $code $err" . ($code === 200 ? 'no measured image in the answer, its lists: ' . radar_names($j) : '')); cache_put('radar_fail', 1);
   }
   return $old !== null ? (array)$old['v'] : null;
 }
@@ -519,7 +528,7 @@ function radar_image(string $f): ?string {
   $p = $dir . '/' . $f; if (is_file($p)) return $p;
   $lock = @fopen($GLOBALS['CACHE'] . '/radar_img.lock', 'c'); if ($lock) flock($lock, LOCK_EX);
   clearstatcache(true, $p); if (is_file($p)) return $p;
-  $folder = ''; foreach (RADAR_KINDS as $k) if ($k[0] === $x['k']) $folder = $k[2];
+  $folder = RADAR_KINDS[$x['k']][1] ?? '';
   [$code, $body, $err] = http_get(RADAR_BASE . $folder . $f, [], 10);
   if ($code !== 200 || !str_starts_with($body, "\x89PNG\r\n\x1a\n") || strlen($body) > 3000000) { log_issue('RADAR', "image $f failed: HTTP $code $err"); return null; }
   $tmp = $p . '.' . getmypid(); if (@file_put_contents($tmp, $body) === false) return null;
@@ -531,12 +540,15 @@ function radar_image(string $f): ?string {
 // copying with a visible credit and the disclaimer (both are on the map screen). One request in 5 minutes for everyone; nothing about the user.
 // Shown: warnings for the general public (group 18), weather types only, yellow, orange and red, that have not ended yet.
 const WARN_TYPES = ['2', '5', '6', '7', '8', '9', '10', '11', '33', '53', '54']; // as MM_IMS_TYPES in alerts_lib.php
-/** Level of a warning: 1 yellow, 2 orange, 3 red, 0 none, null = cannot tell. The name that the source itself gives to the number decides; the numbers known for orange and red are the backup. */
-function warn_level(string $id, array $meta): ?int {
+/** Level of a warning: 1 yellow, 2 orange, 3 red, 0 none, null = cannot tell. The name that the source itself gives to the number decides. Since the end of
+ *  December 2026 the answer has no such names, so next comes the level that the warning's own text opens with ("Yellow Warning of ..."), and last the known numbers. */
+function warn_level(string $id, array $meta, string $en = '', string $he = ''): ?int {
   $e = $meta['warning_severity'][$id] ?? null; $n = '';
   foreach (is_array($e) ? $e : ['name' => $e] as $k => $v) if (is_string($v) && str_contains((string)$k, 'name')) $n .= ' ' . mb_strtolower($v);
   foreach ([3 => 'red|אדומה|אדום', 2 => 'orange|כתומה|כתום', 1 => 'yellow|צהובה|צהוב', 0 => 'green|ירוקה|ירוק|none|no'] as $l => $w) if (preg_match('/(?<!\p{L})(' . $w . ')(?!\p{L})/u', $n)) return $l;
-  return ['4' => 2, '5' => 2, '6' => 3, '7' => 3][$id] ?? null;
+  if (preg_match('/^\W*(?:update\W+)?(yellow|orange|red)\b/i', strip_tags($en), $m)) return ['yellow' => 1, 'orange' => 2, 'red' => 3][strtolower($m[1])];
+  if (preg_match('/^[^\p{L}]*(?:עדכון[^\p{L}]+)?(?:אזהרה|התרעה|התראה)(?:\s+מוקדמת)?\s+(צהובה|כתומה|אדומה)(?!\p{L})/u', strip_tags($he), $m)) return ['צהובה' => 1, 'כתומה' => 2, 'אדומה' => 3][$m[1]];
+  return ['2' => 1, '3' => 1, '4' => 2, '5' => 2, '6' => 3, '7' => 3][$id] ?? null;
 }
 /** null = the answer is not in the expected form (never shown as "no warnings"). */
 function warn_parse(array $j, int $now): ?array {
@@ -547,7 +559,7 @@ function warn_parse(array $j, int $now): ?array {
   $ts = function ($v) use ($tz): int { try { return $v ? (new DateTime((string)$v, $tz))->getTimestamp() : 0; } catch (Throwable $e) { return 0; } };
   foreach ($all as $w) {
     if (!in_array('18', array_map('strval', (array)($w['groups'] ?? [])), true) || !in_array((string)$w['warning_type_id'], WARN_TYPES, true)) continue;
-    $l = warn_level((string)$w['severity_id'], (array)($d['warnings_metadata'] ?? [])); $b = $ts($w['valid_to'] ?? ''); if ($b && $b <= $now) continue;
+    $l = warn_level((string)$w['severity_id'], (array)($d['warnings_metadata'] ?? []), (string)($w['full_en'] ?? ''), (string)($w['full_he'] ?? '')); $b = $ts($w['valid_to'] ?? ''); if ($b && $b <= $now) continue;
     if ($l === null) { log_issue('WARN', 'unknown severity ' . mb_substr((string)$w['severity_id'], 0, 10)); return null; } // a warning is never left out in silence
     if (!$l) continue;
     $txt = fn($k) => mb_substr(trim((string)preg_replace('/\s+/u', ' ', strip_tags((string)($w[$k] ?? '')))), 0, 600);

@@ -15,7 +15,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
     s.setHeader('Content-Type', f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'); s.end(fs.readFileSync(p));
   }).listen(0);
   const base = 'http://127.0.0.1:' + srv.address().port, br = await chromium.launch();
-  const IDS = M, H0 = Math.floor(Date.now() / 36e5) * 3600, day = t => Math.floor(t / 86400) * 86400, T = Array.from({ length: 144 }, (_, i) => day(H0) - 7200 + i * 3600);
+  const IDS = M, H0 = Math.floor(Date.now() / 36e5) * 3600, day = t => Math.floor(t / 86400) * 86400, T = Array.from({ length: 144 }, (_, i) => day(H0 + 7200) - 7200 + i * 3600);
   // Temperature = 10 + number of the town / 10, the five models 0, 1, 2, 3, 4 degrees apart at the first town and equal at the others; wind from the west, 20 km/h, one more every hour
   const town = (i, u) => { const h = { time: T }; IDS.forEach((m, k) => { if (u.includes('temperature_2m')) h['temperature_2m_' + m] = T.map((t, j) => 10 + i / 10 + (i ? 0 : k)); else { h['wind_speed_10m_' + m] = T.map(t => 20 + Math.max(0, (t - H0) / 3600)); h['wind_gusts_10m_' + m] = T.map(() => 41); h['wind_direction_10m_' + m] = T.map(() => 270) } }); return { hourly: h } };
   const box = (a, b, c, d) => [a, b, a, d, c, d, c, b].map(x => Math.round(x * 1000)), now = Math.floor(Date.now() / 1000);
