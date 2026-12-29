@@ -5,7 +5,7 @@ set -e
 ROOT=$(mktemp -d); W="$ROOT/public_html/weather"; FX="$ROOT/fx"; mkdir -p "$W" "$FX"
 cp "$(dirname "$0")"/../server/*.php "$(dirname "$0")"/../server/rules.json "$W/"
 trap 'rm -rf "$ROOT"' EXIT
-python3 - "$FX" <<'P'
+TZ=Europe/Rome python3 - "$FX" <<'P'
 import json,sys,datetime
 fx=sys.argv[1];M='ecmwf_ifs025,gfs_seamless,icon_seamless,ukmo_seamless,meteofrance_seamless'.split(',')
 d0=datetime.date.today();days=[str(d0+datetime.timedelta(i)) for i in range(3)]

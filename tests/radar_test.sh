@@ -15,11 +15,20 @@ function http_get(string $u, array $h = [], int $t = 8): array {
   if (str_ends_with($u, '/he/radar_satellite_frames/radar')) {
     $tz = new DateTimeZone('Asia/Jerusalem'); $m = []; $f = []; $b = intdiv(time(), 300) * 300;
     for ($i = 21; $i >= 0; $i--) { $d = (new DateTime('@' . ($b - $i * 300)))->setTimezone($tz); $m[] = ['time' => $d->format('Y-m-d H:i:s'), 'file' => '/sites/default/files/ims_data/map_images/IMSRadar4GIS/IMSRadar4GIS_' . $d->format('YmdHi') . '_0.png']; }
+    if (getenv('NEW')) { // the form since the end of December 2026: another list name, the area of each picture, a forecast mark
+      $box = [[34.627, 37.653], [29.387, 31.976]]; $m = array_map(fn($x) => $x + ['status' => '0', 'bounds' => $box, 'forecast' => false], $m);
+      $n = fn($min, $o) => $o + ['time' => (new DateTime('@' . ($b + $min * 60)))->setTimezone($tz)->format('Y-m-d H:i:s'), 'file' => '/sites/default/files/ims_data/map_images/IMSRadar4GIS/IMSRadar4GIS_' . (new DateTime('@' . ($b + $min * 60)))->setTimezone($tz)->format('YmdHi') . '_0.png', 'bounds' => $box, 'forecast' => false];
+      $m[] = $n(10, ['forecast' => true]); $m[] = $n(15, ['bounds' => [[34.1, 37.0], [29.1, 31.9]]]); $m[] = $n(20, ['bounds' => 'x', 'file' => ['a']]);
+      if (getenv('NEW') === 'none') $m = [$n(10, ['forecast' => true])];
+      return [200, json_encode(['data' => ['group' => 'radar', 'products' => ['radarForecast' => $m, 'composite' => [['time' => '2026-12-30 01:20:00', 'file' => '/sites/default/files/ims_data/map_images/radarComposite/radarComposite_202612300120.gif']], 'odd' => 'x']]]), '']; }
     $m[] = ['time' => '2026-01-01 00:00:00', 'file' => '/etc/passwd']; $m[] = ['time' => '2026-01-01 00:00:00', 'file' => 'https://evil.example/IMSRadar4GIS_202601010000_0.png'];
     for ($i = 0; $i <= 6; $i++) { $d = (new DateTime('@' . ($b + $i * 600)))->setTimezone($tz); $f[] = ['time' => $d->format('Y-m-d H:i:s'), 'file' => '/sites/default/files/ims_data/map_images/model_maps/inca/INCA_RAIN-HYBRID_202601010000_' . $d->format('YmdHi') . '.png']; }
     return [200, json_encode(['data' => ['products' => ['IMSRadar' => $m, 'forecast' => $f]]]), '']; }
   if (str_ends_with($u, '/he/regions')) { $o = []; for ($i = 1; $i <= 40; $i++) { $c = []; for ($k = 0; $k <= 200; $k++) $c[] = [31 + $i / 100 + min($k, 100) / 1000, 35 + max(0, $k - 100) / 1000]; $o[] = ['rid' => sprintf('r_%d', $i), 'name' => "R$i", 'lat' => 31, 'lon' => 35, 'polygons' => json_encode($i % 2 ? $c : [$c])]; } return [200, json_encode(['data' => $o]), '']; }
   if (str_ends_with($u, '/he/warnings')) { if (getenv('ODD') === '1') return [200, '{"data":{"other":1}}', '']; $z = fn($h) => (new DateTime(sprintf("%+d hours", $h), new DateTimeZone('Asia/Jerusalem')))->format('Y-m-d H:i:s'); $w = fn($id, $ty, $s, $a, $b, $g) => ['wid' => $id, 'warning_type_id' => $ty, 'severity_id' => $s, 'groups' => $g, 'regions' => ['1', 2], 'valid_from' => $z($a), 'valid_to' => $z($b), 'full_he' => "טקסט\n $id", 'full_en' => "<b>text</b> $id"];
+    if (getenv('NEW')) { $t = fn($w, $en, $he) => ['full_en' => $en, 'full_he' => $he] + $w; // no names for the numbers
+      return [200, json_encode(['data' => ['full_warnings_data' => ['2026-12-30' => ['r-103' => [$t($w(1, '53', '3', -1, 5, ['18']), ' Yellow Warning of SIGNIFICANT PRECIPITATION in Gush Dan, was Red', 'אזהרה צהובה על כמות'), $t($w(2, '11', '3', -1, 6, ['17', '18']), ' update: Orange Warning of THUNDERSTORMS', 'x')],
+        'r-76' => [$t($w(3, '7', '9', 1, 7, ['18']), '', ' אזהרה אדומה על הצפות'), $t($w(4, '2', '3', 2, 8, ['18']), 'Warning of WIND, prepared for red', 'אזהרה'), $t($w(5, '3', '4', -1, 9, ['18']), 'Orange Warning of HIGH SEA', 'x')]]], 'distinct_warnings' => []]]), '']; }
     return [200, json_encode(['data' => ['warnings_metadata' => ['warning_severity' => ['2' => ['severity_name' => 'אזהרה צהובה'], '4' => ['severity_name' => 'התרעה מוקדמת כתומה', 'text' => 'prepared for red'], '6' => ['severity_name' => 'אזהרה אדומה'], '9' => ['severity_name' => 'ירוק']]],
       'full_warnings_data' => ['x' => ['2026' => [$w(1, 5, 2, -1, 5, ['18']), $w(2, '11', '6', 1, 9, [18, 3]), $w(3, 2, 4, -2, 3, ['18']), $w(4, 2, 4, -9, -1, ['18']), $w(5, 2, 4, -1, 3, ['7']), $w(6, 99, 4, -1, 3, ['18']), $w(7, 2, 9, -1, 3, ['18']), $w(8, 2, getenv('ODD') ? 12 : 9, -1, 3, ['18'])]], 'y' => [$w(1, 5, 2, -1, 5, ['18'])]]]]), '']; }
   if (str_contains($u, 'IMSRadar4GIS_')) return [200, PNG, ''];
@@ -74,6 +83,16 @@ check "warnings: a level nobody named is not dropped in silence" "$(ODD=2 ask 'w
 rm -f "$ROOT/multimodel-cache/$(php -r 'echo sha1("warn_list_fail");').json"
 check "warnings: an answer in another form is not 'no warnings'" "$(ODD=1 ask 'warn=1' | j '$j["error"]')" no_warnings
 
+rm -f "$ROOT/multimodel-cache/"*.json; : > "$ROOT/multimodel-cache/monitor.log"
+L2=$(NEW=1 ask 'radar=1')
+check "new form, radar: 13 measured by file name, a forecast or another area is never shown as a measurement" "$(echo "$L2" | j 'implode("",array_column($j["frames"],"k"))."/".(end($j["frames"])["t"]<=$j["now"]?"past":"ahead")')" "mmmmmmmmmmmmm/past"
+check "new form, radar: the image is served" "$(NEW=1 ask "radar_img=$(echo "$L2" | j 'end($j["frames"])["f"]')" | tail -c 4)" rest
+check "new form, radar: pictures of another area are logged" "$(grep -c 'another area' "$ROOT/multimodel-cache/monitor.log")" 1
+rm -f "$ROOT/multimodel-cache/"*.json
+check "new form, radar: only a forecast is not a radar, and the log says which lists came" "$(NEW=none ask 'radar=1' | j '$j["error"]')/$(grep -c 'its lists: radarForecast,composite,odd' "$ROOT/multimodel-cache/monitor.log")" "no_radar/1"
+W2=$(NEW=1 ask 'warn=1')
+check "new form, warnings: the level from the text, then from the number" "$(echo "$W2" | j 'implode(",",array_map(fn($w)=>$w["y"]."/".$w["l"],$j["warn"]))')" "7/3,11/2,53/1,2/1"
+rm -f "$ROOT/multimodel-cache/"*.json
 : > "$CALLS"; A=$(ask 'lat=48.85&lon=2.35'); B=$(ask 'lat=48.80&lon=2.40')
 check "METAR: two people in one square, one request" "$(grep -c 'metar?' "$CALLS")$(echo "$A$B" | grep -o '"icao":"LFPO"' | wc -l | tr -d ' ')" "14"
 
@@ -91,5 +110,5 @@ cat > ttl.php <<'T'
 echo implode(",", [mm_ttl($s, 1800, $d("12:00")), mm_ttl($s, 1800, $d("21:45")), mm_ttl($s, 7200, $d("20:00")), mm_ttl($s, 7200, $d("21:30")), mm_ttl(["qf" => 5, "qt" => 5], 7200, $d("21:30")), mm_ttl(["qf" => 20, "qt" => 7], 7200, $d("20:00")), mm_ttl(["qf" => 0, "qt" => 6], 7200, $d("23:00")), mm_fmt_temp(-3, false) === "\u{2066}-3°C\u{2069}" ? "iso" : "no"]);
 T
 check "late delivery stops at the start of the quiet hours" "$($P ttl.php)" "1800,900,7200,1800,7200,7200,3600,iso"
-check "no php warnings" "$(echo "$L$A$V$W1$R1" | grep -ci 'warning\|fatal\|deprecated')" 0
+check "no php warnings" "$(echo "$L$A$V$W1$R1$L2" | grep -ci 'warning\|fatal\|deprecated')$(echo "$W2" | grep -c 'Warning: \|Fatal error\|Deprecated: ')" 00
 exit $fail
