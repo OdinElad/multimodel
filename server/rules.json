@@ -225,7 +225,7 @@
     "ims_heavy_mm10": 2.0,
     "fc_heavy_mm_h": 4.0,
     "station_km": 10,
-    "station_max_age_min": 30,
+    "station_max_age_min": 60,
     "ims_stop_dry_runs": 2,
     "laundry_in_ahead_h": 2,
     "laundry_in_from_h": 8,
