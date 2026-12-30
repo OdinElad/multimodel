@@ -116,13 +116,20 @@ function mm_client_key(): string {
   return hash_hmac('sha256', $bin !== false ? bin2hex($bin) : 'unknown', mm_rl_secret());
 }
 
-function mm_http_json(string $url, int $timeout = 20): ?array {
+/** $waits: seconds to wait before asking again after a passing server fault (no answer, 500, 502, 503, 504). Never after a limit (429) or any other refusal,
+ *  and at most 4 repeats in one run, so a long outage neither floods the source nor holds the run. */
+function mm_http_json(string $url, int $timeout = 20, array $waits = []): ?array {
+  static $repeats = 0;
   $t = getenv('MM_TEST_HTTP_DIR'); // tests only (CLI): answer from saved files named by host, never the network
   if ($t && PHP_SAPI === 'cli') { $j = json_decode((string)@file_get_contents($t . '/' . parse_url($url, PHP_URL_HOST) . '.json'), true); return is_array($j) ? $j : null; }
-  $ch = curl_init($url);
-  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 6,
-    CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4, CURLOPT_USERAGENT => 'MultiModel/1.0 (free personal weather app)']);
-  $b = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  while (true) {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 6,
+      CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4, CURLOPT_USERAGENT => 'MultiModel/1.0 (free personal weather app)']);
+    $b = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    if (!$waits || $repeats >= 4 || !in_array($code, [0, 500, 502, 503, 504], true)) break;
+    $repeats++; $w = (int)array_shift($waits); mm_log("HTTP $code, asking again in $w s: " . parse_url($url, PHP_URL_HOST)); sleep($w);
+  }
   if ($code !== 200 || !is_string($b)) { mm_log("HTTP $code $url"); return null; }
   $j = json_decode($b, true);
   return is_array($j) ? $j : null;
@@ -503,8 +510,8 @@ function mm_texts(): array {
     'rStartTitle' => ['he'=>'התחיל לרדת גשם ב{p}','en'=>'Rain has started in {p}','ar'=>'بدأ المطر في {p}','ru'=>'Начался дождь: {p}','zh'=>'{p}开始下雨了','ja'=>'{p}で雨が降り始めました','fr'=>'La pluie a commencé à {p}','de'=>'In {p} hat es angefangen zu regnen','es'=>'Empezó a llover en {p}','it'=>'Ha iniziato a piovere a {p}','pt'=>'Começou a chover em {p}','nl'=>'Het is gaan regenen in {p}','pl'=>'Zaczęło padać: {p}','uk'=>'Почався дощ: {p}'],
     'rHeavyTitle' => ['he'=>'גשם חזק ב{p}','en'=>'Heavy rain in {p}','ar'=>'مطر غزير في {p}','ru'=>'Сильный дождь: {p}','zh'=>'{p}正在下大雨','ja'=>'{p}で強い雨','fr'=>'Forte pluie à {p}','de'=>'Starker Regen in {p}','es'=>'Lluvia fuerte en {p}','it'=>'Pioggia forte a {p}','pt'=>'Chuva forte em {p}','nl'=>'Zware regen in {p}','pl'=>'Silny deszcz: {p}','uk'=>'Сильний дощ: {p}'],
     'rStopTitle' => ['he'=>'הגשם נפסק ב{p}','en'=>'The rain has stopped in {p}','ar'=>'توقف المطر في {p}','ru'=>'Дождь прекратился: {p}','zh'=>'{p}雨停了','ja'=>'{p}の雨がやみました','fr'=>'La pluie s\'est arrêtée à {p}','de'=>'In {p} hat der Regen aufgehört','es'=>'Dejó de llover en {p}','it'=>'Ha smesso di piovere a {p}','pt'=>'Parou de chover em {p}','nl'=>'De regen is gestopt in {p}','pl'=>'Przestało padać: {p}','uk'=>'Дощ припинився: {p}'],
-    'rNowIms' => ['he'=>'נמדדו {v} גשם ב-10 הדקות האחרונות בתחנת {s} של השירות המטאורולוגי.','en'=>'{v} of rain measured in the last 10 minutes at the {s} station of the Israel Meteorological Service.','ar'=>'تم قياس {v} من المطر في آخر 10 دقائق في محطة {s} التابعة لخدمة الأرصاد الجوية الإسرائيلية.','ru'=>'За последние 10 минут на станции {s} Метеослужбы Израиля выпало {v}.','zh'=>'以色列气象局{s}站过去10分钟测得降雨{v}。','ja'=>'イスラエル気象局の{s}観測所で、直近10分間に{v}の雨を観測。','fr'=>'{v} de pluie mesurés ces 10 dernières minutes à la station {s} du Service météorologique israélien.','de'=>'{v} Regen in den letzten 10 Minuten an der Station {s} des Israelischen Wetterdienstes gemessen.','es'=>'{v} de lluvia medidos en los últimos 10 minutos en la estación {s} del Servicio Meteorológico de Israel.','it'=>'{v} di pioggia misurati negli ultimi 10 minuti alla stazione {s} del Servizio meteorologico israeliano.','pt'=>'{v} de chuva medidos nos últimos 10 minutos na estação {s} do Serviço Meteorológico de Israel.','nl'=>'{v} regen gemeten in de afgelopen 10 minuten bij station {s} van de Israëlische weerdienst.','pl'=>'{v} deszczu zmierzone w ostatnich 10 minutach na stacji {s} Izraelskiej Służby Meteorologicznej.','uk'=>'За останні 10 хвилин на станції {s} Метеослужби Ізраїлю випало {v}.'],
-    'rStopIms' => ['he'=>'בתחנת {s} של השירות המטאורולוגי לא נמדד גשם בחצי השעה האחרונה.','en'=>'No rain measured in the last half hour at the {s} station of the Israel Meteorological Service.','ar'=>'لم يُقَس أي مطر في آخر نصف ساعة في محطة {s} التابعة لخدمة الأرصاد الجوية الإسرائيلية.','ru'=>'За последние полчаса на станции {s} Метеослужбы Израиля осадков не было.','zh'=>'以色列气象局{s}站过去半小时未测得降雨。','ja'=>'イスラエル気象局の{s}観測所では、直近30分間雨は観測されていません。','fr'=>'Aucune pluie mesurée cette dernière demi-heure à la station {s} du Service météorologique israélien.','de'=>'Kein Regen in der letzten halben Stunde an der Station {s} des Israelischen Wetterdienstes.','es'=>'Sin lluvia en la última media hora en la estación {s} del Servicio Meteorológico de Israel.','it'=>'Nessuna pioggia nell\'ultima mezz\'ora alla stazione {s} del Servizio meteorologico israeliano.','pt'=>'Sem chuva na última meia hora na estação {s} do Serviço Meteorológico de Israel.','nl'=>'Geen regen gemeten in het afgelopen halfuur bij station {s} van de Israëlische weerdienst.','pl'=>'Brak deszczu w ostatnich 30 minutach na stacji {s} Izraelskiej Służby Meteorologicznej.','uk'=>'За останні пів години на станції {s} Метеослужби Ізраїлю опадів не було.'],
+    'rNowIms' => ['he'=>'בשעה {t} נמדדו {v} גשם ב-10 דקות, בתחנת {s} של השירות המטאורולוגי.','en'=>'{v} of rain in 10 minutes, measured at {t} at the {s} station of the Israel Meteorological Service.','ar'=>'تم قياس {v} من المطر خلال 10 دقائق، الساعة {t}، في محطة {s} التابعة لخدمة الأرصاد الجوية الإسرائيلية.','ru'=>'По измерению в {t}, на станции {s} Метеослужбы Израиля за 10 минут выпало {v}.','zh'=>'以色列气象局{s}站{t}的观测：10分钟降雨{v}。','ja'=>'イスラエル気象局の{s}観測所、{t}の観測：10分間に{v}の雨。','fr'=>'{v} de pluie en 10 minutes, mesurés à {t} à la station {s} du Service météorologique israélien.','de'=>'{v} Regen in 10 Minuten, gemessen um {t} an der Station {s} des Israelischen Wetterdienstes.','es'=>'{v} de lluvia en 10 minutos, medidos a las {t} en la estación {s} del Servicio Meteorológico de Israel.','it'=>'{v} di pioggia in 10 minuti, misurati alle {t} alla stazione {s} del Servizio meteorologico israeliano.','pt'=>'{v} de chuva em 10 minutos, medidos às {t} na estação {s} do Serviço Meteorológico de Israel.','nl'=>'{v} regen in 10 minuten, gemeten om {t} bij station {s} van de Israëlische weerdienst.','pl'=>'{v} deszczu w 10 minut, pomiar z godziny {t} na stacji {s} Izraelskiej Służby Meteorologicznej.','uk'=>'За вимірюванням о {t}, на станції {s} Метеослужби Ізраїлю за 10 хвилин випало {v}.'],
+    'rStopIms' => ['he'=>'במדידה של {t} לא נמדד גשם בתחנת {s} של השירות המטאורולוגי.','en'=>'No rain in the {t} reading of the {s} station of the Israel Meteorological Service.','ar'=>'لم يُقَس أي مطر في قراءة الساعة {t} في محطة {s} التابعة لخدمة الأرصاد الجوية الإسرائيلية.','ru'=>'По измерению в {t}, на станции {s} Метеослужбы Израиля дождя нет.','zh'=>'以色列气象局{s}站{t}的观测：无降雨。','ja'=>'イスラエル気象局の{s}観測所、{t}の観測：雨なし。','fr'=>'Pas de pluie à la mesure de {t} de la station {s} du Service météorologique israélien.','de'=>'Kein Regen in der Messung von {t} an der Station {s} des Israelischen Wetterdienstes.','es'=>'Sin lluvia en la medición de las {t} de la estación {s} del Servicio Meteorológico de Israel.','it'=>'Nessuna pioggia nella misurazione delle {t} alla stazione {s} del Servizio meteorologico israeliano.','pt'=>'Sem chuva na medição das {t} da estação {s} do Serviço Meteorológico de Israel.','nl'=>'Geen regen in de meting van {t} bij station {s} van de Israëlische weerdienst.','pl'=>'Brak deszczu w pomiarze z godziny {t} na stacji {s} Izraelskiej Służby Meteorologicznej.','uk'=>'За вимірюванням о {t}, на станції {s} Метеослужби Ізраїлю дощу немає.'],
     'rNowFc' => ['he'=>'לפי התחזית לשעה הזו: {k} מתוך {m} מודלים צופים גשם.','en'=>'By the forecast for this hour: {k} of {m} models expect rain.','ar'=>'حسب توقعات هذه الساعة: {k} من {m} نماذج تتوقع المطر.','ru'=>'По прогнозу на этот час: дождь ожидают {k} из {m} моделей.','zh'=>'根据本小时的预报：{m}个模型中有{k}个预计有雨。','ja'=>'この時間の予報：{m}モデル中{k}が雨を予想。','fr'=>'Selon la prévision pour cette heure : {k} modèles sur {m} prévoient de la pluie.','de'=>'Laut Vorhersage für diese Stunde: {k} von {m} Modellen erwarten Regen.','es'=>'Según el pronóstico para esta hora: {k} de {m} modelos prevén lluvia.','it'=>'Secondo la previsione per quest\'ora: {k} modelli su {m} prevedono pioggia.','pt'=>'Segundo a previsão para esta hora: {k} de {m} modelos preveem chuva.','nl'=>'Volgens de verwachting voor dit uur: {k} van {m} modellen verwachten regen.','pl'=>'Według prognozy na tę godzinę: {k} z {m} modeli przewiduje deszcz.','uk'=>'За прогнозом на цю годину: дощ очікують {k} з {m} моделей.'],
     'rStopFc' => ['he'=>'לפי התחזית, רוב המודלים לא צופים גשם בשעה הקרובה.','en'=>'By the forecast, most models expect no rain in the next hour.','ar'=>'حسب التوقعات، لا تتوقع معظم النماذج مطرًا في الساعة القادمة.','ru'=>'По прогнозу, большинство моделей не ждут дождя в ближайший час.','zh'=>'根据预报，多数模型预计未来一小时无雨。','ja'=>'予報では、大半のモデルが今後1時間は雨なしと予想。','fr'=>'Selon la prévision, la plupart des modèles ne prévoient pas de pluie dans l\'heure.','de'=>'Laut Vorhersage erwarten die meisten Modelle in der nächsten Stunde keinen Regen.','es'=>'Según el pronóstico, la mayoría de los modelos no prevé lluvia en la próxima hora.','it'=>'Secondo la previsione, la maggior parte dei modelli non prevede pioggia nella prossima ora.','pt'=>'Segundo a previsão, a maioria dos modelos não prevê chuva na próxima hora.','nl'=>'Volgens de verwachting verwachten de meeste modellen het komende uur geen regen.','pl'=>'Według prognozy większość modeli nie przewiduje deszczu w najbliższej godzinie.','uk'=>'За прогнозом, більшість моделей не очікують дощу найближчу годину.'],
     'imsShort' => ['he'=>'מקור: השירות המטאורולוגי, שאינו אחראי למידע ואינו צד לפרסומו.','en'=>'Source: Israel Meteorological Service, which is not responsible for this information and is not a party to its publication.','ar'=>'المصدر: خدمة الأرصاد الجوية الإسرائيلية، وهي ليست مسؤولة عن هذه المعلومات وليست طرفًا في نشرها.','ru'=>'Источник: Метеослужба Израиля, которая не отвечает за эти данные и не является стороной их публикации.','zh'=>'来源：以色列气象局，其不对该信息负责，也不是发布方。','ja'=>'出典：イスラエル気象局（本情報に責任を負わず、公開の当事者ではありません）。','fr'=>'Source : Service météorologique israélien, qui n\'est pas responsable de ces informations et n\'est pas partie à leur publication.','de'=>'Quelle: Israelischer Wetterdienst, der für diese Angaben nicht verantwortlich und nicht an ihrer Veröffentlichung beteiligt ist.','es'=>'Fuente: Servicio Meteorológico de Israel, que no es responsable de esta información ni parte en su publicación.','it'=>'Fonte: Servizio meteorologico israeliano, che non è responsabile di queste informazioni e non è parte della loro pubblicazione.','pt'=>'Fonte: Serviço Meteorológico de Israel, que não é responsável por esta informação nem parte na sua publicação.','nl'=>'Bron: Israëlische weerdienst, die niet verantwoordelijk is voor deze informatie en geen partij is bij de publicatie ervan.','pl'=>'Źródło: Izraelska Służba Meteorologiczna, która nie odpowiada za te informacje i nie jest stroną ich publikacji.','uk'=>'Джерело: Метеослужба Ізраїлю, яка не відповідає за ці дані й не є стороною їх публікації.'],
@@ -665,8 +672,14 @@ function mm_hourly(float $lat, float $lon): ?array {
   $f = mm_data_dir() . '/' . sha1($key) . '.json';
   if (is_file($f) && time() - filemtime($f) < 25 * 60) { $j = json_decode((string)file_get_contents($f), true); if ($j) return $j; }
   $j = mm_http_json('https://api.open-meteo.com/v1/forecast?latitude=' . $lat . '&longitude=' . $lon .
-    '&hourly=precipitation,uv_index&models=' . MM_MODELS . '&timezone=auto&past_days=1&forecast_days=3');
-  if (!$j || empty($j['hourly']['time'])) return null;
+    '&hourly=precipitation,uv_index&models=' . MM_MODELS . '&timezone=auto&past_days=1&forecast_days=3', 20, [8, 25]);
+  if (!$j || empty($j['hourly']['time'])) { // the source is down: the forecast of the last 3 hours still covers this hour, and is better than nothing
+    $age = is_file($f) ? time() - filemtime($f) : PHP_INT_MAX;
+    $old = $age < 3 * 3600 ? json_decode((string)file_get_contents($f), true) : null;
+    if (!is_array($old) || empty($old['time'])) return null;
+    mm_log(sprintf('hourly %.1f,%.1f: forecast from %d minutes ago used', $lat, $lon, intdiv($age, 60)));
+    return $old;
+  }
   $out = ['off' => (int)($j['utc_offset_seconds'] ?? 0), 'time' => $j['hourly']['time'], 'p' => []];
   foreach (explode(',', MM_MODELS) as $m) if (isset($j['hourly']["precipitation_$m"])) $out['p'][$m] = $j['hourly']["precipitation_$m"];
   $out['uv'] = []; foreach (explode(',', MM_MODELS) as $m) if (isset($j['hourly']["uv_index_$m"])) $out['uv'][$m] = $j['hourly']["uv_index_$m"];
@@ -737,7 +750,7 @@ function mm_ims_rain(float $lat, float $lon): ?array {
       if (strcasecmp((string)($ch['name'] ?? ''), 'Rain') === 0 && (!isset($ch['valid']) || $ch['valid']) && is_numeric($ch['value'] ?? null)) { $mm = (float)$ch['value']; break; }
     // IMS times are Israel local time without an offset
     try { $ts = (new DateTime((string)($row['datetime'] ?? ''), new DateTimeZone('Asia/Jerusalem')))->getTimestamp(); } catch (Throwable $e) { $ts = 0; }
-    if ($mm === null || !$ts || time() - $ts > 60 * (int)($R['station_max_age_min'] ?? 30)) continue;
+    if ($mm === null || !$ts || time() - $ts > 60 * (int)($R['station_max_age_min'] ?? 60)) continue;
     return ['src' => 'ims', 'station' => ucwords(strtolower($s['name'])), 'km' => round($s['d'], 1), 'mm10' => $mm, 'ts' => $ts];
   }
   return null;
@@ -746,10 +759,13 @@ function mm_ims_rain(float $lat, float $lon): ?array {
 /** Rain state of one cell, updated once per run. Returns the events of this run: start, heavy, stop (each with the episode id). */
 function mm_rain_step(string $cell, ?array $obs, ?array $h, int $now, bool $persist = true): array {
   $R = mm_rules()['rain_rt'] ?? []; $db = mm_db();
-  $db->exec('CREATE TABLE IF NOT EXISTS rain_cells (cell TEXT PRIMARY KEY, raining INTEGER, since INTEGER, dry_runs INTEGER, heavy INTEGER, src TEXT, upd INTEGER)');
+  $db->exec('CREATE TABLE IF NOT EXISTS rain_cells (cell TEXT PRIMARY KEY, raining INTEGER, since INTEGER, dry_runs INTEGER, heavy INTEGER, src TEXT, upd INTEGER, obs_ts INTEGER DEFAULT 0)');
+  if (!in_array('obs_ts', array_column($db->query('PRAGMA table_info(rain_cells)')->fetchAll(PDO::FETCH_ASSOC), 'name'), true)) $db->exec('ALTER TABLE rain_cells ADD COLUMN obs_ts INTEGER DEFAULT 0');
   $q = $db->prepare('SELECT * FROM rain_cells WHERE cell=?'); $q->execute([$cell]);
   $row = $q->fetch(PDO::FETCH_ASSOC); $first = !$row; // first look at this cell: record the state, announce nothing (the rain may have started long ago)
-  $st = $row ?: ['raining' => 0, 'since' => 0, 'dry_runs' => 0, 'heavy' => 0, 'src' => ''];
+  $st = $row ?: ['raining' => 0, 'since' => 0, 'dry_runs' => 0, 'heavy' => 0, 'src' => '', 'obs_ts' => 0];
+  $same = $obs && (int)($obs['ts'] ?? 0) <= (int)$st['obs_ts']; // the station has sent nothing new since the last run: one dry reading must not count twice
+  $obsTs = max((int)$st['obs_ts'], (int)($obs['ts'] ?? 0));
   $i = $h ? mm_hour_index($h, $now) : -1;
   $cur = $i >= 0 ? mm_hour_stat($h, $i, (float)(mm_rules()['rain_mm_h'] ?? 0.2)) : null;
   $next = $i >= 0 && isset($h['time'][$i + 1]) ? mm_hour_stat($h, $i + 1, (float)(mm_rules()['rain_mm_h'] ?? 0.2)) : null;
@@ -762,13 +778,13 @@ function mm_rain_step(string $cell, ?array $obs, ?array $h, int $now, bool $pers
     else $st['dry_runs'] = 0;
     if ($heavy && !(int)$st['heavy']) { $st['heavy'] = 1; $ev[] = 'heavy'; }
   } elseif ((int)$st['raining']) {
-    $st['dry_runs'] = (int)$st['dry_runs'] + 1;
+    if (!$same) $st['dry_runs'] = (int)$st['dry_runs'] + 1;
     $need = $src === 'ims' ? (int)($R['ims_stop_dry_runs'] ?? 2) : 1;
     if ($st['dry_runs'] >= $need && !($next && $next['maj'])) { $ev[] = 'stop'; $ep = (int)$st['since']; $st = ['raining' => 0, 'since' => $ep, 'dry_runs' => 0, 'heavy' => 0, 'src' => $src]; }
   }
   if ($first) $ev = [];
-  if ($persist) $db->prepare('INSERT OR REPLACE INTO rain_cells (cell, raining, since, dry_runs, heavy, src, upd) VALUES (?,?,?,?,?,?,?)')
-    ->execute([$cell, (int)$st['raining'], (int)$st['since'], (int)$st['dry_runs'], (int)$st['heavy'], $src, $now]);
+  if ($persist) $db->prepare('INSERT OR REPLACE INTO rain_cells (cell, raining, since, dry_runs, heavy, src, upd, obs_ts) VALUES (?,?,?,?,?,?,?,?)')
+    ->execute([$cell, (int)$st['raining'], (int)$st['since'], (int)$st['dry_runs'], (int)$st['heavy'], $src, $now, $obsTs]);
   return ['state' => $st, 'events' => $ev, 'src' => $src, 'cur' => $cur, 'i' => $i];
 }
 
@@ -790,9 +806,10 @@ function mm_rain_message(string $kind, array $s, array $info): array {
   $ims = ($info['src'] ?? '') === 'ims';
   if ($kind === 'laundry_in') return [mm_t('lInTitle', $lang, ['p' => $place]), mm_t('lInBody', $lang, ['t' => mm_fmt_hour($info['t'], $imp), 'k' => $info['k'], 'm' => $info['n']])];
   $title = mm_t($kind === 'stop' ? 'rStopTitle' : ($kind === 'heavy' || !empty($info['heavy']) ? 'rHeavyTitle' : 'rStartTitle'), $lang, ['p' => $place]);
-  if ($ims) {
-    $b = $kind === 'stop' ? mm_t('rStopIms', $lang, ['s' => $info['station']])
-      : mm_t('rNowIms', $lang, ['s' => $info['station'], 'v' => ($imp ? number_format($info['mm10'] / 25.4, 2) . ' in' : $info['mm10'] . ' ' . (['he' => 'מ"מ', 'ru' => 'мм', 'uk' => 'мм', 'ar' => 'مم'][$lang] ?? 'mm'))]);
+  if ($ims) { // readings arrive late (rules rain_rt.station_max_age_min), so the text gives the time of the reading, in Israel time
+    $at = (new DateTime('@' . (int)$info['ts']))->setTimezone(new DateTimeZone('Asia/Jerusalem'))->format($imp ? 'g:i A' : 'H:i');
+    $b = $kind === 'stop' ? mm_t('rStopIms', $lang, ['s' => $info['station'], 't' => $at])
+      : mm_t('rNowIms', $lang, ['s' => $info['station'], 't' => $at, 'v' => ($imp ? number_format($info['mm10'] / 25.4, 2) . ' in' : $info['mm10'] . ' ' . (['he' => 'מ"מ', 'ru' => 'мм', 'uk' => 'мм', 'ar' => 'مم'][$lang] ?? 'mm'))]);
     $b .= ' ' . mm_t('imsShort', $lang, []);
   } else {
     $b = $kind === 'stop' ? mm_t('rStopFc', $lang, []) : mm_t('rNowFc', $lang, ['k' => $info['cur']['k'] ?? 0, 'm' => $info['cur']['n'] ?? 0]);

@@ -128,7 +128,7 @@ foreach ($rtCells as $cell => $list) {
   $st = $r['state'];
   $wetNow = $st && (int)$st['raining'];
   $lin = ($h && ($r['i'] ?? -1) >= 0) ? mm_laundry_in($h, $r['i'], $wetNow) : null;
-  mm_log(sprintf('rain %s: %s %s -> %s%s', $cell, $obs ? 'ims ' . $obs['station'] . ' ' . $obs['mm10'] . 'mm/10min' : 'forecast',
+  mm_log(sprintf('rain %s: %s %s -> %s%s', $cell, $obs ? 'ims ' . $obs['station'] . ' ' . $obs['mm10'] . 'mm/10min' . ' (' . intdiv(max(0, $rtNow - $obs['ts']), 60) . ' min old)' : 'forecast',
     $st ? ($wetNow ? 'raining' : 'dry') : 'unknown', $r['events'] ? implode('+', $r['events']) : 'no change', $lin ? ' | laundry_in ' . $lin['t'] : ''));
   if (!$st) continue;
   $info = ['src' => $r['src'], 'cur' => $r['cur'], 'heavy' => (int)$st['heavy']] + ($obs ?: []);

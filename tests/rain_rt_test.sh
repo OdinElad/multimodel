@@ -59,13 +59,23 @@ station 2.6 5; OUT=$(run)
 check "heavy rain: to the rain subscriber" "$(cnt "$OUT" https://x/all)" 1
 check "heavy rain: to the heavy-only subscriber" "$(cnt "$OUT" https://x/heavy)" 1
 echo "$OUT" | grep -q "Heavy rain in Hadera" && echo "ok   English heavy title" || { echo "FAIL English heavy"; fail=1; }
-station 0 5; OUT=$(run)
+station 0 4; OUT=$(run)
 check "first dry reading: no stop yet" "$(pushes "$OUT" | wc -l | tr -d ' ')" 0
-station 0 5; fx "next"; OUT=$(run)
+station 0 6; OUT=$(run)
+check "no newer reading since: the same dry reading is not counted twice" "$(pushes "$OUT" | wc -l | tr -d ' ')" 0
+station 0 3; fx "next"; OUT=$(run)
 check "second dry reading but rain again next hour: no stop" "$(pushes "$OUT" | wc -l | tr -d ' ')" 0
-station 0 5; fx ""; OUT=$(run)
+station 0 1; fx ""; OUT=$(run)
 check "dry and next hour dry: stop sent" "$(cnt "$OUT" https://x/all)" 1
+echo "$OUT" | grep -Eq "במדידה של [0-9]{2}:[0-9]{2} לא נמדד גשם בתחנת En Hahoresh" && echo "ok   stop text gives the time of the reading" || { echo "FAIL stop text"; echo "$OUT"; fail=1; }
 echo "$OUT" | grep -q "הגשם נפסק בחדרה" && echo "ok   stop title" || { echo "FAIL stop title"; fail=1; }
+# readings reach the server about 30 to 40 minutes after they were taken: they still count, and the text says when
+php -r '$d=new PDO("sqlite:'"$DB"'");$d->exec("UPDATE rain_cells SET obs_ts=0"); $d->exec("DELETE FROM sent_log");'
+sleep 1; station 0.4 45; fx ""; OUT=$(run)
+check "reading of 45 minutes ago: rain start by the station" "$(cnt "$OUT" https://x/all)" 1
+AT=$(TZ=Asia/Jerusalem date -d '45 minutes ago' +%H:%M); AT1=$(TZ=Asia/Jerusalem date -d '46 minutes ago' +%H:%M)
+echo "$OUT" | grep -Eq "בשעה ($AT|$AT1) נמדדו 0.4" && echo "ok   the text gives the time of the reading" || { echo "FAIL reading time"; echo "$OUT"; fail=1; }
+php -r '$d=new PDO("sqlite:'"$DB"'");$d->exec("UPDATE rain_cells SET raining=0, since=0, obs_ts=0");'
 # backup: the station reading is stale, the forecast decides (and the text says forecast, not measured)
 sleep 1; station 0.5 90; fx "now"; OUT=$(run)
 check "stale station: forecast backup starts rain" "$(cnt "$OUT" https://x/all)" 1
@@ -85,6 +95,24 @@ check "summary: rain tomorrow -> no" "$(php -r "$LN"' $p=array_fill(0,48,0);$p[3
 check "summary: dry after a rainy day -> dry line" "$(php -r "$LN"' $p=array_fill(0,48,0);$p[10]=1;$h=["off"=>0,"time"=>$t,"p"=>["a"=>$p,"b"=>$p,"c"=>array_fill(0,48,0)]]; echo mm_topic_laundry(["lang"=>"en"],"tomorrow",["hourly"=>$h,"date"=>"2026-12-16"]);')" "🧺 Laundry: a dry day after the rain, good for hanging it outside."
 check "summary: plain dry day -> nothing to say" "$(php -r "$LN"' $p=array_fill(0,48,0);$h=["off"=>0,"time"=>$t,"p"=>["a"=>$p,"b"=>$p,"c"=>$p]]; var_export(mm_topic_laundry(["lang"=>"en"],"tomorrow",["hourly"=>$h,"date"=>"2026-12-16"]));')" "NULL"
 # the station is read at most once per 10 minutes (shared cache with api.php)
+# the forecast source answers with a fault: asked again after a passing fault, never after a limit; else the last forecast (up to 3 hours) is used
+FB="$ROOT/fb"; mkdir -p "$FB"; cat > "$FB/r.php" <<'P'
+<?php $n = (int)@file_get_contents(__DIR__ . '/n') + 1; file_put_contents(__DIR__ . '/n', $n);
+$bad = (int)($_GET['bad'] ?? 0); if ($n <= $bad) { http_response_code((int)$_GET['code']); exit('x'); } echo '{"ok":1}';
+P
+php -S 127.0.0.1:8791 "$FB/r.php" >/dev/null 2>&1 & SRV=$!; trap 'kill $SRV 2>/dev/null; rm -rf "$ROOT"' EXIT; sleep 1
+ask() { rm -f "$FB/n"; env -u MM_TEST_HTTP_DIR php -r 'require "alerts_lib.php"; echo mm_http_json("http://127.0.0.1:8791/?bad='"$1"'&code='"$2"'", 5, '"$3"') ? "ok" : "none";'; echo " $(cat "$FB/n")"; }
+check "503 once: the second try answers" "$(ask 1 503 '[0,0]')" "ok 2"
+check "503 always: three tries, then none" "$(ask 9 503 '[0,0]')" "none 3"
+check "429 (limit): not asked again" "$(ask 9 429 '[0,0]')" "none 1"
+check "without waits: asked once, as before" "$(ask 9 503 '[]')" "none 1"
+rm -f "$FB/n"; check "at most 4 repeats in one run" "$(env -u MM_TEST_HTTP_DIR php -r 'require "alerts_lib.php"; for($i=0;$i<5;$i++) mm_http_json("http://127.0.0.1:8791/?bad=99&code=503", 5, [0,0]);'; cat "$FB/n")" 9
+fx "now"; HF="$ROOT/multimodel-data/$(php -r 'echo sha1("hourly2_32.4_34.9");').json"; HRS='require "alerts_lib.php"; $h=mm_hourly(32.4,34.9); echo $h && mm_hour_index($h) >= 0 ? "yes" : "none";'
+check "forecast read and kept" "$(php -r "$HRS")" yes
+mv "$FX/api.open-meteo.com.json" "$FX/off"; touch -d '100 minutes ago' "$HF"
+check "source down: the forecast of 100 minutes ago is used" "$(php -r "$HRS")" yes
+touch -d '4 hours ago' "$HF"; check "source down: a forecast of 4 hours ago is not used" "$(php -r "$HRS")" none
+mv "$FX/off" "$FX/api.open-meteo.com.json"
 check "station cache file is api.php's key" "$(ls "$ROOT/multimodel-cache/$(php -r 'echo sha1("ims_45");').json" >/dev/null 2>&1 && echo yes || echo no)" yes
 cat "$ROOT/multimodel-data/alerts.log" | grep rain | tail -5
 if [ $fail = 0 ]; then echo "ALL OK"; else echo "SOME FAILED"; exit 1; fi
