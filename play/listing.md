@@ -8,44 +8,122 @@ App name per language (max 30 chars):
 - zh: Tahazit：天气预报
 - ja: Tahazit：天気予報
 - ar: Tahazit: توقعات الطقس
+In the store: Hebrew, English and Russian (the texts below, published on Dec 30, 2026). The other four languages are not in the store, and their texts below are from November.
 Package: io.github.odinelad.multimodel (unchanged)
 Category: Weather. Price: Free. Ads: No. Privacy policy: https://odinelad.github.io/multimodel/privacy.html
 
 ## עברית (he-IL)
-Short: השוואה בין חמישה מודלים לחיזוי מזג אוויר, עם התראות על חריגות.
+Short: חמישה מודלי תחזית זה לצד זה, והתראה כשמתחיל גשם או כשכדאי להוריד כביסה
 Full:
-תחזית משווה בין חמישה מודלי חיזוי (ECMWF, GFS, ICON, UKMO, Météo-France) ומציג את החציון ואת מידת ההסכמה ביניהם.
-• מדד הסכמה לכל יום, לפי הפער בין המודלים
-• התראת סערה רק כשרוב המודלים מסכימים
-• מדידות אמת מתחנות: השירות המטאורולוגי בישראל, ותחנות METAR בעולם
-• התראה ערב קודם (בסביבות 20:00 שעון מקומי) על קור או חום חריגים לאזור שלך, ביחס לנורמה של המקום
-• 14 שפות, יחידות לפי אזור
-אפליקציה עצמאית, אינה שירות אזהרות רשמי. התראות Push נשלחות כשצפוי מזג אוויר חריג או מסוכן. בישראל ההתראות מעבירות את האזהרות הכתומות והאדומות של השירות המטאורולוגי.
-חינמית, ללא פרסומות, קוד פתוח. נבנתה על ידי אלעד אלימלך.
+תחזית מציגה חמישה מודלים לחיזוי מזג אוויר זה לצד זה (ECMWF, GFS, ICON, UKMO, Météo-France), ומראה עד כמה הם מסכימים ביניהם.
+
+תחזית
+• 7 ימים קדימה: החציון של המודלים ומידת ההסכמה לכל יום (חלק מהמודלים מגיעים לפחות ימים)
+• פירוט לפי שעה ולפי מודל, וטבלת סערות לשבוע
+• הטמפרטורה עכשיו מתוקנת לפי תחנות מדידה באזור, כשיש תחנות קרובות
+• איזה מודל היה הכי קרוב למדידות אצלך בימים האחרונים, כשיש תחנה מתאימה
+
+התראות (כבויות עד שמפעילים אותן בהגדרות)
+• גשם מתחיל, גשם חזק וגשם נפסק: בישראל לפי תחנה קרובה של השירות המטאורולוגי, ובלי תחנה כזו או מחוץ לישראל לפי התחזית
+• להוריד כביסה: בשעות היום, כשיבש עכשיו ורוב המודלים צופים גשם בשעתיים הקרובות
+• מזג אוויר חריג או מסוכן: בישראל אזהרות כתומות ואדומות של השירות המטאורולוגי, ובשאר העולם הודעה בערב שלפני, בסביבות 20:00, כשרוב המודלים מסכימים
+• סיכום ערב או בוקר בנושאים שבחרת, ושעות שקט
+הגשם נבדק בערך כל חצי שעה, ולכן התראה יכולה להגיע באיחור.
+
+מפת מזג האוויר
+• בישראל: מכ"ם גשם של השעה האחרונה ותחזית מכ"ם לשעה הקרובה, וגם טמפרטורה, רוח, הסכמה בין המודלים, גלים, אזהרות רשמיות, עננים וברקים
+• במוסקבה והסביבה: טמפרטורה, רוח, הסכמה בין המודלים, עננים וברקים, בלי מכ"ם ובלי אזהרות רשמיות
+• במקומות אחרים אין מפה
+
+ליום יום
+• כביסה, ריצה, השקיית הגינה ואיכות אוויר. אפשר להוסיף מה ללבוש, תנאי נהיגה, מצב הים ועוד
+• תאריך עברי וזמני כניסת שבת וחג
+• 14 שפות, ויחידות לפי האזור
+
+מקורות המידע
+• מדידות, מכ"ם ואזהרות בישראל: השירות המטאורולוגי, https://ims.gov.il
+• מדידות בשאר העולם (METAR): https://aviationweather.gov
+• תחזיות: https://open-meteo.com
+• תמונות לוויין: EUMETSAT
+
+אפליקציה עצמאית. היא אינה שירות אזהרות רשמי ואינה מייצגת גוף ממשלתי. השירות המטאורולוגי אינו אחראי למידע או לשימוש בו, ואינו צד לפרסומו באפליקציה.
+
+ללא פרסומות, קוד פתוח. נבנתה על ידי אלעד אלימלך.
 
 ## English (en-US)
-Short: Compare five weather forecast models side by side, with unusual-weather alerts.
+Short: Five forecast models side by side, plus alerts when rain starts or stops
 Full:
-Tahazit compares five forecast models (ECMWF, GFS, ICON, UKMO, Météo-France) and shows their median and how much they agree.
-• Daily agreement score based on model spread
-• Storm alerts only when most models agree
-• Live station observations (Israel Meteorological Service, and METAR worldwide)
-• An evening-before alert (about 20:00 local time) when tomorrow looks unusually cold or hot for your area, compared with its normal climate
+Tahazit shows five weather forecast models side by side (ECMWF, GFS, ICON, UKMO, Météo-France) and how much they agree with each other.
+
+Forecast
+• 7 days ahead: the median of the models and how much they agree on each day (some models cover fewer days)
+• Details by hour and by model, and a storm table for the week
+• The current temperature is corrected by measuring stations in the area, when there are stations nearby
+• Which model was closest to the measurements near you in recent days, when there is a suitable station
+
+Notifications (off until you turn them on in the settings)
+• Rain starting, heavy rain and rain stopping: in Israel from a nearby station of the Israel Meteorological Service, and from the forecast when there is no such station or outside Israel
+• Take the laundry in: during the day, when it is dry now and most models expect rain within two hours
+• Unusual or dangerous weather: in Israel the orange and red warnings of the Israel Meteorological Service, and elsewhere a message the evening before, around 20:00, when most models agree
+• An evening or morning summary of the topics you choose, and quiet hours
+Rain is checked about every half hour, so a notification can arrive late.
+
+Weather map
+• Israel: rain radar for the past hour and a radar forecast for the next hour, plus temperature, wind, model agreement, waves, official warnings, clouds and lightning
+• Moscow and its surroundings: temperature, wind, model agreement, clouds and lightning, with no radar and no official warnings
+• There is no map for other places
+
+Everyday life
+• Laundry, running, watering the garden and air quality. You can add what to wear, driving conditions, sea conditions and more
+• Hebrew date, and Shabbat and holiday times (optional)
 • 14 languages, units by region
-An independent app, not an official warning service. Push notifications are sent when unusual or dangerous weather is expected. In Israel they pass on the orange and red warnings of the Israel Meteorological Service.
-Free, no ads, open source. Built by Elad Elimelech.
+
+Sources
+• Measurements, radar and warnings in Israel: Israel Meteorological Service, https://ims.gov.il
+• Measurements elsewhere (METAR): https://aviationweather.gov
+• Forecasts: https://open-meteo.com
+• Satellite images: EUMETSAT
+
+An independent app. It is not an official warning service and does not represent any government entity. The Israel Meteorological Service is not responsible for the information or its use, and is not a party to its publication in the app.
+
+No ads, open source. Built by Elad Elimelech.
 
 ## Русский (ru-RU)
-Short: Сравнение пяти моделей прогноза погоды с оповещениями о необычной погоде.
+Short: Пять моделей прогноза рядом и уведомления о начале и конце дождя
 Full:
-Tahazit сравнивает пять моделей прогноза (ECMWF, GFS, ICON, UKMO, Météo-France) и показывает медиану и степень их согласия.
-• Ежедневная оценка согласия моделей по их разбросу
-• Штормовые предупреждения, только когда большинство моделей согласны
-• Реальные данные метеостанций (Израильская метеослужба и METAR по всему миру)
-• Оповещение накануне вечером (около 20:00 по местному времени), если завтра будет необычно холодно или жарко для вашего региона
-• 14 языков, единицы по региону
-Независимое приложение, не официальная служба предупреждений. Push-уведомления приходят, когда ожидается необычная или опасная погода. В Израиле приложение передаёт оранжевые и красные предупреждения Израильской метеослужбы.
-Бесплатно, без рекламы, открытый код. Автор: Элад Элимелех.
+Tahazit показывает рядом пять моделей прогноза погоды (ECMWF, GFS, ICON, UKMO, Météo-France) и то, насколько они согласны между собой.
+
+Прогноз
+• На 7 дней: медиана моделей и степень их согласия на каждый день (некоторые модели охватывают меньше дней)
+• Подробности по часам и по моделям, таблица непогоды на неделю
+• Текущая температура уточняется по метеостанциям в вашем районе, если они есть поблизости
+• Какая модель в последние дни была ближе всего к измерениям рядом с вами, если есть подходящая станция
+
+Уведомления (выключены, пока вы не включите их в настройках)
+• Начало дождя, сильный дождь и конец дождя: в Израиле по данным ближайшей станции Метеослужбы Израиля, а без такой станции и за пределами Израиля по прогнозу
+• Снять бельё: днём, когда сейчас сухо, но большинство моделей ждёт дождь в ближайшие два часа
+• Необычная или опасная погода: в Израиле оранжевые и красные предупреждения Метеослужбы Израиля, в остальном мире сообщение накануне вечером, около 20:00, если большинство моделей согласны
+• Вечерняя или утренняя сводка по выбранным темам и тихие часы
+Дождь проверяется примерно раз в полчаса, поэтому уведомление может прийти с опозданием.
+
+Карта погоды
+• Израиль: радар дождя за последний час и радарный прогноз на ближайший час, а также температура, ветер, согласие моделей, волны, официальные предупреждения, облака и молнии
+• Москва и окрестности: температура, ветер, согласие моделей, облака и молнии, без радара и без официальных предупреждений
+• Для других мест карты нет
+
+На каждый день
+• Стирка, пробежка, полив сада и качество воздуха. Можно добавить: что надеть, условия на дорогах, состояние моря и другое
+• 14 языков, единицы измерения по региону
+
+Источники данных
+• Измерения, радар и предупреждения в Израиле: Метеослужба Израиля, https://ims.gov.il
+• Измерения в остальном мире (METAR): https://aviationweather.gov
+• Прогнозы: https://open-meteo.com
+• Спутниковые снимки: EUMETSAT
+
+Независимое приложение. Оно не является официальной службой предупреждений и не представляет никакой государственный орган. Метеослужба Израиля не несёт ответственности за информацию и её использование и не является стороной её публикации в приложении.
+
+Без рекламы, открытый код. Автор: Элад Элимелех.
 
 ## Español (es-ES)
 Short: Compara cinco modelos de pronóstico del tiempo, con avisos de tiempo inusual.
